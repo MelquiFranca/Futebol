@@ -430,5 +430,18 @@ int main(){
     }
     check(reactionsValid,"bilateral reaction clips registry finite playback and recovery");
     check(characters::sample_clip(characters::lab_clip(42),.88f).rootOffset.y<-.6f,"fall lowers root toward ground");
+    characters::AnimationPlayer lodPlayer;lodPlayer.select(characters::walk_clip());lodPlayer.seek(.101f);
+    auto fullPose=lodPlayer.pose();unsigned fullCount=lodPlayer.poseEvaluations;
+    auto cachedFull=lodPlayer.pose_for_distance(40,true);
+    bool lodValid=lodPlayer.poseEvaluations==fullCount;
+    for(unsigned j=0;j<characters::joint_count;++j){auto delta=fullPose.position(j)-cachedFull.position(j);lodValid=lodValid&&dot(delta,delta)<1e-8f;}
+    lodPlayer.pose_for_distance(30);unsigned reducedCount=lodPlayer.reducedEvaluations;
+    lodPlayer.seek(.11f);lodPlayer.pose_for_distance(30);
+    lodValid=lodValid&&lodPlayer.reducedEvaluations==reducedCount;
+    lodPlayer.seek(.21f);lodPlayer.pose_for_distance(30);
+    lodValid=lodValid&&lodPlayer.reducedEvaluations==reducedCount+1;
+    lodPlayer.pose();lodValid=lodValid&&lodPlayer.poseEvaluations==fullCount+1;
+    check(lodValid&&characters::animation_lod(12)==characters::AnimationLOD::Medium&&characters::animation_lod(25)==characters::AnimationLOD::Far,"animation LOD sampling and exact priority pose cache");
+    check(characters::animation_sample_time(1.2f,1.2f,characters::AnimationLOD::Far)==1.2f,"LOD preserves terminal pose");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

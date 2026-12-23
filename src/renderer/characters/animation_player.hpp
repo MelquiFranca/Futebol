@@ -39,6 +39,7 @@ inline void reach_keeper_hand(RigPose& p,bool left,V3 target,float weight){
  // Local rotations are composed with the current orientation rather than reset.
  RigPose best=p;
  for(unsigned iteration=0;iteration<10;++iteration){
+  if(leg_error(best.position(palm),target)<.000025f)break;
   const unsigned chain[]={wrist,elbow,shoulder};for(unsigned j:chain){
    auto origin=best.position(j);V3 from=best.position(palm)-origin,to=target-origin;
    if(dot(from,from)<1e-8f||dot(to,to)<1e-8f)continue;
@@ -62,6 +63,15 @@ inline void keeper_reach(RigPose& p,const AnimationClip& c,float time){
   reach_keeper_hand(p,left,target,w);
  }
 }
+enum class AnimationLOD { Full, Medium, Far };
+inline AnimationLOD animation_lod(float distance,bool priority=false){
+ return priority||distance<12?AnimationLOD::Full:distance<25?AnimationLOD::Medium:AnimationLOD::Far;
+}
+inline float animation_sample_time(float time,float duration,AnimationLOD lod){
+ if(lod==AnimationLOD::Full||time>=duration||time<=0)return time;
+ float hz=lod==AnimationLOD::Medium?30.f:15.f;
+ return float(unsigned(time*hz))/hz;
+}
 enum class PlaybackState : unsigned { Stopped, Playing, Paused, Finished };
 struct AnimationPlayer {
  const AnimationClip* clip=&diagnostic_clip();
@@ -70,8 +80,8 @@ struct AnimationPlayer {
  PlaybackState state=PlaybackState::Stopped;
  RigPose source{};float fadeTime=0,fadeDuration=0;
  void select(const AnimationClip& c){clip=&c;stop();}
- void transition(const AnimationClip& c,float duration){if(!valid_clip(c)||c.duration<=0)return;source=pose();clip=&c;time=0;fadeTime=0;fadeDuration=duration>0?duration:0;play();}
- void stop(){fadeDuration=0;time=0;state=PlaybackState::Stopped;}
+ void transition(const AnimationClip& c,float duration){if(!valid_clip(c)||c.duration<=0)return;source=pose();cachedClip=nullptr;reducedClip=nullptr;clip=&c;time=0;fadeTime=0;fadeDuration=duration>0?duration:0;play();}
+ void stop(){cachedClip=nullptr;reducedClip=nullptr;fadeDuration=0;time=0;state=PlaybackState::Stopped;}
  void play(){if(!valid_clip(*clip)||clip->duration<=0){state=PlaybackState::Finished;return;}if(state==PlaybackState::Finished||time>=clip->duration)time=0;state=PlaybackState::Playing;}
  void pause(){if(state==PlaybackState::Playing)state=PlaybackState::Paused;}
  void seek(float seconds){fadeDuration=0;time=clamp(seconds>=0?seconds:0,0,clip->duration);state=PlaybackState::Paused;}
@@ -80,12 +90,12 @@ struct AnimationPlayer {
  void advance(float dt){
  if(state!=PlaybackState::Playing||!(dt>0))return;
  // Bound suspension gaps; normal frames use elapsed seconds.
- float delta=clamp(dt,0,.25f);fadeTime+=delta;time+=delta*speed;
+ float delta=clamp(dt,0,.25f);if(fadeDuration>0)fadeTime=clamp(fadeTime+delta,0,fadeDuration);time+=delta*speed;
  if(time>=clip->duration){if(loop&&clip->cyclic){while(time>=clip->duration)time-=clip->duration;}else{time=clip->duration;fadeDuration=0;state=PlaybackState::Finished;}}
  }
  // Deterministic lab contact anchors sampled at the start of each stance.
  // No persistent state: seeking, looping and pause produce the same pose.
- RigPose pose()const{
+ RigPose evaluate_pose()const{
   auto target=sample_clip(*clip,time);
   keeper_reach(target,*clip,time);
   if(fadeDuration>0&&fadeTime<fadeDuration)return blend_poses(source,target,fadeTime/fadeDuration);
@@ -123,6 +133,32 @@ struct AnimationPlayer {
   }
   return target;
  }
+ // Exact cache keys also cover direct public timeline edits and transitions.
+ mutable RigPose cachedPose{};
+ mutable const AnimationClip* cachedClip=nullptr;
+ mutable float cachedTime=-1,cachedFade=-1,cachedDuration=-1;
+ mutable unsigned poseEvaluations=0;
+ RigPose pose()const{
+  if(cachedClip!=clip||cachedTime!=time||cachedFade!=fadeTime||cachedDuration!=fadeDuration){
+   cachedPose=evaluate_pose();cachedClip=clip;cachedTime=time;cachedFade=fadeTime;cachedDuration=fadeDuration;++poseEvaluations;
+  }
+  return cachedPose;
+ }
+ // Distant actors use authored poses at reduced sampling frequency.
+ // Priority actors and the lab retain full IK and exact timeline sampling.
+ RigPose pose_for_distance(float distance,bool priority=false)const{
+  auto lod=animation_lod(distance,priority);
+  if(lod==AnimationLOD::Full||fadeDuration>0&&fadeTime<fadeDuration)return pose();
+  float at=animation_sample_time(time,clip->duration,lod);
+  if(reducedClip!=clip||reducedTime!=at){
+   reducedPose=sample_clip(*clip,at);reducedClip=clip;reducedTime=at;++reducedEvaluations;
+  }
+  return reducedPose;
+ }
+ mutable RigPose reducedPose{};
+ mutable const AnimationClip* reducedClip=nullptr;
+ mutable float reducedTime=-1;
+ mutable unsigned reducedEvaluations=0;
 };
 enum class AnimationState : unsigned { Idle, Walk, Run, Sprint, Action };
 struct AnimationStateMachine {
