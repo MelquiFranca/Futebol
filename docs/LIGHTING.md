@@ -12,3 +12,6 @@ Ray marching de 16 amostras por pixel na composição HDR, limitado pela profund
 
 ## SSAO
 Oclusão ambiental em espaço de tela no passe de composição HDR: reconstrução de posição pelo depth buffer, normal geométrica por diferenças de profundidade com seleção do vizinho mais próximo, 16 amostras hemisféricas determinísticas, raio de 0,18 a 1 m, bias de 3,5 cm e redução máxima de 42%. Aplicada antes do bloom e da dispersão volumétrica; não altera a física. Desktop HDR e navegador alto compatível. Sem filtro temporal ou bilateral dedicado; não considera geometria fora da tela. Custo e aparência em GPU física pendentes.
+
+## PBR metallic-roughness
+No HDR, iluminação direta Cook–Torrance com distribuição GGX, geometria Smith-Schlick, Fresnel Schlick e difusão Lambert com conservação aproximada de energia. Parâmetros por camada de material, albedo convertido para linear, normal geométrica e direção de visão reconstruída pela matriz VP. Quatro refletores com PCF. Ambiente aproximado, sem IBL, mapas de normal, transparência ou reflexões de vidro; fallback LDR anterior. Uniformes e bola ainda usam Plain quando não têm material próprio. Valores iniciais precisam de ajuste visual.

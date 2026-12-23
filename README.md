@@ -153,3 +153,5 @@ PC é a plataforma principal. Navegador é laboratório auxiliar. Desktop usa sh
 HDR/Bloom: renderização intermediária RGBA16F, blur separável e tone mapping ACES aproximado no desktop e no modo alto WebGL compatível.
 
 SSAO: oclusão de contato por profundidade com 16 amostras hemisféricas, integrada à composição HDR no desktop e navegador alto compatível.
+
+PBR: BRDF Cook–Torrance/GGX no HDR, com rugosidade e metalicidade por material e fallback LDR.
