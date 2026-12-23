@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.0.7 Team Play
+# Futebol 2.0 — 0.0.8 Match
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
 
@@ -87,6 +87,12 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Tab/LB: troca de jogador. Recepção azul seleciona automaticamente o recebedor por padrão (opção web). Q/LT protege, E/Y desarma. F3 alterna tática no desktop; seletor no web. F2 alterna equipe, duelo, treino e laboratório.
 - Passe assistido considera direção, distância e espaço; companheiro tenta receber a bola em movimento. Goleiro acompanha lateralmente e pode dominar bolas baixas. Placar por equipe e estatísticas.
 - Ainda é treino por lances: B reinicia mantendo placar. Não há relógio, faltas, impedimento, laterais/córner ou reinício automático. Consulte docs/TEAM_PLAY.md.
+
+## Match — partida 5 × 5
+- Modo padrão: dois tempos de 3 minutos (ajustável no navegador). Enter/B inicia ou continua após intervalo; R reinicia a sessão. F2 percorre partida, equipe, duelo, treino e laboratório.
+- Relógio em ticks C++ a 120 Hz; pausa, reposições e intervalo não consomem tempo. Gol, lateral, escanteio e tiro de meta têm reposição automática. Último toque registrado em domínio, chute e colisão com personagem.
+- Placar e estatísticas por equipe: posse controlada, chutes, passes completos e defesas. Resultado final no navegador. Sem prorrogação, faltas, impedimento ou troca de lado no intervalo. Lateral por chute (regra reduzida), sem animação.
+- Consulte docs/MATCH.md.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

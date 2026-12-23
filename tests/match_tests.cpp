@@ -1,0 +1,36 @@
+#include "core/simulation.hpp"
+#include <iostream>
+#include <cmath>
+using namespace futebol;
+using namespace futebol::gameplay;
+int main(){
+ int n=0,f=0;auto check=[&](bool ok,const char* name){++n;if(!ok)++f;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};
+ Simulation s;auto tick=[&](int count){for(int i=0;i<count;++i)s.advance(Simulation::step,{});};
+ auto fresh=[&](){s.set_match(true);s.reset();s.match().configure(30);};
+ auto start=[&](){fresh();s.match_begin();tick(120);};
+ fresh();tick(100);check(s.match().phase==MatchPhase::Ready&&s.match().played==0,"ready freezes clock");
+ s.match_begin();check(s.match().phase==MatchPhase::Restart&&s.match().restart.kind==RestartKind::Kickoff&&s.match().restart.side==0,"first kickoff");
+ tick(119);check(s.match().played==0&&s.match().phase==MatchPhase::Restart,"restart stops clock");
+ tick(1);check(s.match().playing()&&s.ball().velocity.x>0,"kickoff release");
+ tick(120);check(s.match().elapsed_seconds()==1,"fixed match clock");
+ auto clock=s.match().played;s.pause(true);tick(120);check(s.match().played==clock,"pause stops clock");s.pause(false);
+ s.match().played=3599;tick(1);check(s.match().phase==MatchPhase::Interval&&s.match().half==1,"halftime");
+ auto goals=s.team().blue_goals;s.match_begin();check(s.match().half==2&&s.match().restart.side==1&&s.team().blue_goals==goals,"second kickoff preserves score");
+ tick(120);s.match().played=3599;tick(1);check(s.match().phase==MatchPhase::Finished,"full time");
+ clock=s.match().played;tick(120);check(s.match().played==clock,"full time freezes play");
+ s.match_begin();check(s.match().half==1&&s.team().blue_goals==0&&s.match().played==0,"new match");
+ const auto& c=s.config();
+ auto r=Match::classify({2,.11,12.11},false,4,c);check(r.kind==RestartKind::Touchline&&r.side==1&&r.aim.z<0,"touchline last touch");
+ r=Match::classify({20.11,.11,8},false,7,c);check(r.kind==RestartKind::Corner&&r.side==0,"corner after defender");
+ r=Match::classify({20.11,3,0},false,4,c);check(r.kind==RestartKind::GoalKick&&r.side==1,"goal kick after attacker");
+ r=Match::classify({-20.11,.11,8},false,2,c);check(r.kind==RestartKind::Corner&&r.side==1,"opposite end corner");
+ start();s.team().owner=-1;s.team().last_touch=4;s.ball().reset({19.95,.11,1.8});s.ball().launch({24,0,0},{});tick(4);
+ check(s.team().blue_goals==1&&s.match().restart.kind==RestartKind::Goal&&s.match().restart.side==1&&s.match().phase==MatchPhase::Restart,"goal automatic kickoff");
+ tick(240);check(s.match().playing()&&s.team().blue_goals==1,"goal counted once and resumed");
+ start();s.team().owner=-1;s.team().last_touch=4;s.ball().reset({0,.11,11.95});s.ball().launch({0,0,24},{});tick(4);check(s.match().phase==MatchPhase::Restart&&s.match().restart.kind==RestartKind::Touchline&&s.match().restart.side==1,"live touchline restart");
+ tick(120);check(s.match().playing()&&s.ball().velocity.z<0,"automatic kick-in");
+ start();s.team().owner=4;s.team().players[4].position={-1,0};s.ball().reset({-.32,.11,0});tick(1);check(s.match().possession_ticks[0]>0,"possession statistic");
+ s.set_team(true);check(!s.match().enabled&&s.team().enabled,"team practice preserved");
+ s.set_match(true);s.set_sandbox(false);check(!s.match().enabled&&!s.team().enabled,"isolated lab");
+ std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
+}

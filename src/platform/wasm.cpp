@@ -85,4 +85,22 @@ unsigned game_team_tackles(){return sim.team().tackles;}
 unsigned game_team_cooldown(){return sim.team().tackle_cooldown;}
 double game_team_x(int i){return i>=0&&i<10?sim.team().players[i].position.x:0;}
 double game_team_z(int i){return i>=0&&i<10?sim.team().players[i].position.z:0;}
+void game_match_mode(int enabled){sim.set_match(enabled!=0);}
+int game_match_enabled(){return sim.match().enabled?1:0;}
+void game_match_begin(){sim.match_begin();}
+void game_match_config(int seconds){sim.match().configure(seconds<0?30:static_cast<unsigned>(seconds));}
+unsigned game_match_phase(){return static_cast<unsigned>(sim.match().phase);}
+unsigned game_match_half(){return sim.match().half;}
+unsigned game_match_seconds(){return sim.match().elapsed_seconds();}
+unsigned game_match_remaining(){return sim.match().remaining_seconds();}
+unsigned game_match_duration(){return sim.match().half_seconds;}
+unsigned game_match_delay(){return sim.match().delay;}
+unsigned game_match_restart_kind(){return static_cast<unsigned>(sim.match().restart.kind);}
+int game_match_restart_side(){return sim.match().restart.side;}
+unsigned game_match_possession(int side){return side>=0&&side<2?sim.match().possession_ticks[side]:0;}
+unsigned game_match_passes(int side){return side>=0&&side<2?sim.team().passes_by_side[side]:0;}
+unsigned game_match_completed(int side){return side>=0&&side<2?sim.team().completed_by_side[side]:0;}
+unsigned game_match_shots(int side){return side>=0&&side<2?sim.team().shots_by_side[side]:0;}
+unsigned game_match_saves(int side){return side>=0&&side<2?sim.team().saves_by_side[side]:0;}
+unsigned game_match_restarts(int kind){return kind>=0&&kind<5?sim.match().restarters[kind]:0;}
 }

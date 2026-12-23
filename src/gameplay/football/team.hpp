@@ -10,9 +10,10 @@ public:
  bool enabled=false,auto_select=true,shield=false;
  Formation formation=Formation::Balanced;
  State players[count]{};
- int active=4,owner=-1,receiver=-1,last_passer=-1;
+ int active=4,owner=-1,receiver=-1,last_passer=-1,last_touch=-1;
  unsigned lock=0,decision=0,tackle_buffer=0,tackle_cooldown=0,ai_cooldown=0;
  unsigned blue_goals=0,red_goals=0,completed=0,interceptions=0,saves=0,switches=0,tackles=0;
+ unsigned passes_by_side[2]{},shots_by_side[2]{},completed_by_side[2]{},saves_by_side[2]{};
  Vec2 targets[count]{};
  static int side(int i){return i<5?0:1;}
  static double direction(int i){return i<5?1:-1;}
@@ -29,12 +30,12 @@ public:
     return {sign*x*c.half_length,z*c.half_width};
  }
  void reset(const Config& c,physics::Ball& b,bool keep=false){
-    active=4;owner=receiver=last_passer=-1;lock=decision=tackle_buffer=tackle_cooldown=ai_cooldown=0;shield=false;
+    active=4;owner=receiver=last_passer=last_touch=-1;lock=decision=tackle_buffer=tackle_cooldown=ai_cooldown=0;shield=false;
     for(int i=0;i<count;++i){players[i]={};players[i].position=players[i].previous=home(i,c);
         if(i==4)players[i].position=players[i].previous={-1.2,0};
         if(i==9)players[i].position=players[i].previous={3,0};
         players[i].facing=players[i].previous_facing={direction(i),0};targets[i]=players[i].position;}
-    if(!keep)blue_goals=red_goals=completed=interceptions=saves=switches=tackles=0;
+    if(!keep){blue_goals=red_goals=completed=interceptions=saves=switches=tackles=0;for(int i=0;i<2;++i)passes_by_side[i]=shots_by_side[i]=completed_by_side[i]=saves_by_side[i]=0;}
     if(enabled)b.reset({-.52,physics::Ball::radius,0});
  }
  void cancel(){shield=false;tackle_buffer=0;}
@@ -97,12 +98,12 @@ public:
             aim=unit(aim*(1-s.config.pass_assist)+unit(lead)*s.config.pass_assist);
             speed=clamp_value(7+magnitude(delta)*.45,8,19);receiver=dest;last_passer=from;}
         if(action==Action::Lob){speed*=.85;vertical=7;}
-        ++s.passes;s.event=action==Action::Lob?Event::Lob:Event::Pass;
+        ++passes_by_side[side(from)];++s.passes;s.event=action==Action::Lob?Event::Lob:Event::Pass;
     }else{
         double strength=10+(s.config.shot_max-10)*s.last_power;speed=strength*.94;vertical=strength*.342;
-        ++s.shots;s.event=Event::Shot;
+        ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
-    b.launch(Sandbox::xyz(aim*speed,vertical),{});owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
+    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
     (void)c;
  }
  bool can_receive(int i,const physics::Ball& b,const Sandbox& s)const{
@@ -115,9 +116,9 @@ public:
       &&(dist<.40||i==receiver||i%5==0||dot(unit(d),p.facing)>-.6);
  }
  void acquire(int i,Sandbox& s,physics::Ball& b){
-    if(last_passer>=0&&i!=last_passer){if(side(i)==side(last_passer))++completed;else ++interceptions;}
-    if(i%5==0&&magnitude(flat(b.velocity))>4)++saves;
-    owner=i;receiver=last_passer=-1;lock=12;b.velocity=b.velocity*.2;b.spin={};
+    if(last_passer>=0&&i!=last_passer){if(side(i)==side(last_passer)){++completed;++completed_by_side[side(i)];}else ++interceptions;}
+    if(i%5==0&&magnitude(flat(b.velocity))>4){++saves;++saves_by_side[side(i)];}
+    owner=i;last_touch=i;receiver=last_passer=-1;lock=12;b.velocity=b.velocity*.2;b.spin={};
     if(i<5){++s.controls;s.event=Event::Control;if(auto_select)select(i);}
  }
  void tick(Sandbox& s,physics::Ball& b,const Config& c,Input input,double dt){
@@ -171,9 +172,10 @@ public:
         if(b.position.y>.20)b.velocity.y=clamp_value(b.velocity.y,-3,0);
         b.spin.y*=.9;
     }
-    physics::Capsule bodies[count]{};int n=0;
-    for(int i=0;i<count;++i)if(i!=owner&&i!=receiver){auto p=players[i].position;bodies[n++]={{p.x,.30,p.z},{p.x,1.15,p.z},.29};}
+    physics::Capsule bodies[count]{};int ids[count]{};int n=0;
+    for(int i=0;i<count;++i)if(i!=owner&&i!=receiver){auto p=players[i].position;ids[n]=i;bodies[n++]={{p.x,.30,p.z},{p.x,1.15,p.z},.29};}
     b.step(dt,c.half_length,c.half_width,bodies,c.collisions?n:0);
+    if(b.last_body_hit>=0&&b.last_body_hit<n)last_touch=ids[b.last_body_hit];
     s.possession=owner==active?Possession::Controlled:Possession::Free;
     s.after(b,c);
     if(s.terminal()){if(s.possession==Possession::Goal){if(b.position.x>0)++blue_goals;else ++red_goals;}owner=receiver=-1;cancel();}

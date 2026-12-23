@@ -29,11 +29,12 @@ struct Ball {
     V3 trail[trail_capacity]{{2,radius,0}};
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
     bool grounded=true;
+    int last_body_hit=-1;
     void configure(BallConfig c){
         config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
     }
     void reset(V3 p={2,radius,0}){
-        position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};
+        position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};last_body_hit=-1;
         grounded=position.y<=radius+1e-7;trail_count=trail_head=trail_tick=contacts=0;sample();
     }
     // Impulse (N s), angular velocity (rad/s). Cap diagnostic launch speeds.
@@ -69,7 +70,7 @@ struct Ball {
     }
     void step(double dt,double half_length=20,double half_width=12,const Capsule* bodies=nullptr,int body_count=0){
         if(!(dt>0&&dt<=.05))return;
-        previous=position;
+        previous=position;last_body_hit=-1;
         double speed=length(velocity);
         V3 aero=velocity*(-config.drag*speed)+cross(spin,velocity)*config.magnus;
         if(grounded&&position.y<=radius+1e-6&&velocity.y<=.05){
@@ -106,7 +107,7 @@ struct Ball {
             }
             position=position+velocity*hit;remaining-=hit;
             if(collider<0)break;
-            ++contacts;double vn=dot(velocity,normal);
+            ++contacts;double vn=dot(velocity,normal);if(collider>6&&vn<0)last_body_hit=collider-7;
             if(collider==6){
                 position.y=radius;
                 if(vn<0){velocity.y=-vn*config.restitution;velocity.x*=.90;velocity.z*=.90;}

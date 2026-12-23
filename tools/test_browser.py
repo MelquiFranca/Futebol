@@ -31,6 +31,14 @@ with sync_playwright() as p:
         page.locator('#footballtests').click();page.wait_for_function("document.querySelector('#footballResults').dataset.passed !== undefined")
         assert page.locator('#footballResults').get_attribute('data-passed')=='true', page.locator('#footballResults').inner_text()
         assert '12/12' in page.locator('#footballResults').inner_text()
+        page.locator('#matchtests').click();page.wait_for_function("document.querySelector('#matchResults').dataset.passed !== undefined")
+        assert page.locator('#matchResults').get_attribute('data-passed')=='true', page.locator('#matchResults').inner_text()
+        assert '12/12' in page.locator('#matchResults').inner_text()
+        page.locator('#matchMode').click()
+        page.locator('#matchDuration').select_option('30')
+        page.locator('#matchBegin').click()
+        page.wait_for_function("document.querySelector('#matchPhase').dataset.phase === '2'")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#teamtests').click();page.wait_for_function("document.querySelector('#teamResults').dataset.passed !== undefined")
         assert page.locator('#teamResults').get_attribute('data-passed')=='true', page.locator('#teamResults').inner_text()
         assert '12/12' in page.locator('#teamResults').inner_text()
@@ -83,6 +91,6 @@ with sync_playwright() as p:
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 12/12, match 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
         context.close()
     browser.close()
