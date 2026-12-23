@@ -98,5 +98,28 @@ inline const AnimationClip& run_clip(){
  static const AnimationKey keys[]={run_key(0),run_key(1),run_key(2),run_key(3),run_key(4),run_key(5),run_key(6),run_key(7),run_key(8)};
  static const AnimationClip c{"Run",keys[8].time,keys,9};return c;
 }
+// Sprint: short stance, strong recovery, opposite arm drive, in-place.
+inline AnimationKey sprint_key(unsigned frame){
+ constexpr float hip[]={.46f,.18f,-.23f,-.34f,-.24f,.15f,.48f,.57f};
+ constexpr float knee[]={-.14f,-.23f,-.09f,-.48f,-.95f,-1.05f,-.62f,-.25f};
+ constexpr float ankle[]={-.12f,.09f,.32f,.25f,.10f,-.09f,-.16f,-.13f};
+ constexpr float height[]={-.02f,-.035f,.035f,.085f};
+ unsigned l=frame%8,r=(l+4)%8;
+ AnimationKey k;k.time=float(frame)*.08f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,0,0,hip[l]);set(Joint::HipR,0,0,hip[r]);
+ set(Joint::KneeL,0,0,knee[l]);set(Joint::KneeR,0,0,knee[r]);
+ set(Joint::AnkleL,0,0,ankle[l]);set(Joint::AnkleR,0,0,ankle[r]);
+ set(Joint::ShoulderL,-.045f,0,-hip[l]*.95f);set(Joint::ShoulderR,.045f,0,-hip[r]*.95f);
+ set(Joint::ElbowL,0,0,.78f+.12f*hip[l]);set(Joint::ElbowR,0,0,.78f+.12f*hip[r]);
+ float twist=(hip[l]-hip[r])*.065f;
+ set(Joint::Pelvis,0,twist,-.025f);set(Joint::Spine,0,0,-.10f);
+ set(Joint::Chest,0,-twist*1.5f,-.055f);set(Joint::Head,0,0,.075f);
+ k.rootOffset={0,height[l%4],0};return k;
+}
+inline const AnimationClip& sprint_clip(){
+ static const AnimationKey keys[]={sprint_key(0),sprint_key(1),sprint_key(2),sprint_key(3),sprint_key(4),sprint_key(5),sprint_key(6),sprint_key(7),sprint_key(8)};
+ static const AnimationClip c{"Sprint",keys[8].time,keys,9};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }

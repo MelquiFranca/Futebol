@@ -234,5 +234,10 @@ int main(){
     check(characters::valid_clip(run)&&runLoop&&run.duration<walk.duration&&characters::quat_dot(runStart.rotations[leftHip],runHalf.rotations[rightHip])>.99999f&&characters::quat_dot(runStart.rotations[rightHip],runHalf.rotations[leftHip])>.99999f,"run cycle closure and alternating legs");
     auto runSwing=characters::sample_clip(run,.5f),runAir=characters::sample_clip(run,.3f);
     check(runSwing.rotations[unsigned(characters::Joint::KneeL)].z<-.5f&&runStart.rotations[unsigned(characters::Joint::Spine)].z<0&&runAir.rootOffset.y>.05f,"run recovery forward lean and airborne lift");
+    const auto& sprint=characters::sprint_clip();auto sprintStart=characters::sample_clip(sprint,0),sprintHalf=characters::sample_clip(sprint,sprint.duration*.5f),sprintEnd=characters::sample_clip(sprint,sprint.duration);
+    bool sprintLoop=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=sprintStart.position(i)-sprintEnd.position(i);sprintLoop=sprintLoop&&dot(delta,delta)<1e-8f;}
+    check(characters::valid_clip(sprint)&&sprintLoop&&sprint.duration<run.duration&&characters::quat_dot(sprintStart.rotations[leftHip],sprintHalf.rotations[rightHip])>.99999f&&characters::quat_dot(sprintStart.rotations[rightHip],sprintHalf.rotations[leftHip])>.99999f,"sprint cycle closure and alternating legs");
+    auto sprintSwing=characters::sample_clip(sprint,.4f),sprintAir=characters::sample_clip(sprint,.24f);
+    check(sprintSwing.rotations[unsigned(characters::Joint::KneeL)].z<runSwing.rotations[unsigned(characters::Joint::KneeL)].z&&sprintStart.rotations[unsigned(characters::Joint::Spine)].z<runStart.rotations[unsigned(characters::Joint::Spine)].z&&sprintAir.rootOffset.y>runAir.rootOffset.y,"sprint stronger recovery lean and airborne lift");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

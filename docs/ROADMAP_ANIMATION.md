@@ -23,3 +23,5 @@ Correção 09: pesos por região de origem da geometria, lado explícito dos mem
 16: Walk in-place, ciclo de 1,2 s, 9 keyframes, alternância bilateral, flexão de joelhos/tornozelos, contrabalanço dos braços, rotação da pelve e oscilação vertical. Seleção no Animation Lab desktop/web e crossfade existente. Contato exato dos pés, sincronização com velocidade e integração em partida ficam para etapas posteriores. CI da etapa 15 aprovado; novo CI pendente.
 
 17: Run in-place, ciclo de 0,8 s, 9 keyframes, recuperação com flexão acentuada dos joelhos, braços flexionados, inclinação anterior do tronco, rotação alternada e elevação da raiz para simular fase aérea. Seleção desktop/web e crossfade. Contato físico dos pés e integração na partida pendentes. CI novo pendente.
+
+18: Sprint in-place, ciclo de 0,64 s, 9 keyframes, maior cadência, flexão de recuperação, extensão no impulso, inclinação anterior, contrabalanço dos braços e elevação da raiz. Seleção desktop/web e crossfade existente. Contato físico dos pés e integração em partida pendentes. CI anterior ainda em execução na consulta; novo CI pendente.
