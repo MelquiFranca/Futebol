@@ -6,3 +6,6 @@ Desktop: four 2048² depth layers, each rendered from one floodlight every frame
 
 ## HDR e bloom
 Desktop usa framebuffer RGBA16F com profundidade, extração de brilho acima de 1, blur gaussiano separável em meia resolução, composição e curva aproximada ACES com gamma. Web em qualidade alta usa o mesmo pipeline se EXT_color_buffer_float e framebuffer completo; fallback direto. Emissão dos refletores identificada por posição e cor do painel existente, não material emissivo genérico. Sem volumetria real nesta entrega; névoa anterior preservada. Sem medição de GPU física.
+
+## Volumetria
+Ray marching de 16 amostras por pixel na composição HDR, limitado pela profundidade da cena e pela altura da névoa. Quatro cones, atenuação e consulta aos mapas de sombra, densidade exponencial por altura. Desktop e Web alto com HDR e sombras disponíveis. Não há ainda densidade local vinculada às partículas; custo e banding pendentes de avaliação. Correção preventiva de ordem de inclusão de cmath no desktop após falha MSVC.

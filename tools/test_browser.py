@@ -63,6 +63,7 @@ with sync_playwright() as p:
         page.locator('#quality').select_option('high')
         page.wait_for_function("document.querySelector('#field').dataset.quality === 'high'")
         assert page.locator('#field').get_attribute('data-postprocess') in ('hdr-bloom','direct')
+        assert page.locator('#field').get_attribute('data-volumetric') in ('raymarch','off')
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#quality').select_option('low')
         page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include "core/simulation.hpp"
@@ -5,7 +6,6 @@
 #include "platform/desktop_sound.hpp"
 #include "platform/preferences.hpp"
 #include <filesystem>
-#include <cmath>
 #include <algorithm>
 #include <memory>
 #include <cstdio>
