@@ -1,8 +1,12 @@
 #include "renderer/environment/varzea.hpp"
 #include "core/simulation.hpp"
 futebol::Simulation& game_simulation();
-namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;}
+namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;futebol::render::texture::Library materialLibrary;}
 extern "C" {
+const unsigned char* game_material_pixels(){return materialLibrary.data();}
+unsigned game_material_size(){return futebol::render::material_size;}
+unsigned game_material_layers(){return futebol::render::material_layers;}
+unsigned game_vertex_stride(){return sizeof(futebol::render::Vertex); }
 const float* game_environment(){if(!environment_ready){futebol::render::varzea::build(environment);environment_ready=true;}return &environment.data[0].x;}
 unsigned game_environment_count(){game_environment();return environment.count;}
 const float* game_field(){if(!ready){futebol::render::build_field(field);futebol::render::finish_field(field);ready=true;}return &field.data[0].x;}

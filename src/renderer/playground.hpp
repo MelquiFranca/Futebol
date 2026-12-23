@@ -1,11 +1,12 @@
 #pragma once
 #include "gameplay/football/team.hpp"
+#include "renderer/materials.hpp"
 // Shared, freestanding scene geometry and camera. Y up, X length, Z width; metres.
 namespace futebol::render {
 struct V3 { float x,y,z; };
 struct RGB { float r,g,b; };
-struct Vertex { float x,y,z,r,g,b; };
-static_assert(sizeof(Vertex)==6*sizeof(float));
+struct Vertex { float x,y,z,r,g,b,u,v,material; };
+static_assert(sizeof(Vertex)==9*sizeof(float));
 struct Mat4 { float m[16]; }; // column-major, OpenGL clip space
 inline V3 operator+(V3 a,V3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 inline V3 operator-(V3 a,V3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
@@ -67,18 +68,27 @@ template<unsigned Capacity> struct MeshBuffer {
     Vertex data[capacity];
     unsigned count=0; bool overflow=false;
     void clear(){count=0;overflow=false;}
-    void tri(V3 a,V3 b,V3 c,RGB color,bool lit=false){
+    void tri(V3 a,V3 b,V3 c,RGB color,bool lit=false,Material material=Material::Plain){
         if(count+3>capacity){overflow=true;return;}
         float shade=1;
-        if(lit){V3 n=unit(cross(b-a,c-a));shade=.53f+.47f*clamp(dot(n,{-.35f,.85f,.39f}),0,1);}
-        for(int i=0;i<3;++i){V3 p=i==0?a:i==1?b:c;data[count++]={p.x,p.y,p.z,color.r*shade,color.g*shade,color.b*shade};}
+        V3 n=(lit||material!=Material::Plain)?unit(cross(b-a,c-a)):V3{0,1,0};
+        if(lit)shade=.53f+.47f*clamp(dot(n,{-.35f,.85f,.39f}),0,1);
+        float ax=n.x<0?-n.x:n.x,ay=n.y<0?-n.y:n.y,az=n.z<0?-n.z:n.z;
+        float scale=material==Material::Plain?0:material_repeat(material);
+        for(int i=0;i<3;++i){V3 p=i==0?a:i==1?b:c;
+            // Dominant-axis UVs assigned before object rotation; no stretching
+            // on vertical walls, and continuous mapping over the two quad triangles.
+            float u=ay>=ax&&ay>=az?p.x:ax>=az?p.z:p.x;
+            float v=ay>=ax&&ay>=az?p.z:p.y;
+            data[count++]={p.x,p.y,p.z,color.r*shade,color.g*shade,color.b*shade,u*scale,v*scale,float(material)};
+        }
     }
-    void quad(V3 a,V3 b,V3 c,V3 d,RGB color,bool lit=false){tri(a,b,c,color,lit);tri(a,c,d,color,lit);}
-    void ground(float x0,float z0,float x1,float z1,float y,RGB c){quad({x0,y,z0},{x0,y,z1},{x1,y,z1},{x1,y,z0},c);}
-    void box(V3 p,V3 h,RGB c){
+    void quad(V3 a,V3 b,V3 c,V3 d,RGB color,bool lit=false,Material material=Material::Plain){tri(a,b,c,color,lit,material);tri(a,c,d,color,lit,material);}
+    void ground(float x0,float z0,float x1,float z1,float y,RGB c,Material material=Material::Plain){quad({x0,y,z0},{x0,y,z1},{x1,y,z1},{x1,y,z0},c,false,material);}
+    void box(V3 p,V3 h,RGB c,Material material=Material::Plain){
         V3 a{p.x-h.x,p.y-h.y,p.z-h.z}, b{p.x+h.x,p.y-h.y,p.z-h.z}, d{p.x-h.x,p.y-h.y,p.z+h.z}, e{p.x-h.x,p.y+h.y,p.z-h.z};
         V3 g{p.x+h.x,p.y+h.y,p.z+h.z}, f{p.x+h.x,p.y+h.y,p.z-h.z}, j{p.x+h.x,p.y-h.y,p.z+h.z}, k{p.x-h.x,p.y+h.y,p.z+h.z};
-        quad(a,e,f,b,c,true);quad(d,j,g,k,c,true);quad(a,d,k,e,c,true);quad(b,f,g,j,c,true);quad(e,k,g,f,c,true);quad(a,b,j,d,c,true);
+        quad(a,e,f,b,c,true,material);quad(d,j,g,k,c,true,material);quad(a,d,k,e,c,true,material);quad(b,f,g,j,c,true,material);quad(e,k,g,f,c,true,material);quad(a,b,j,d,c,true,material);
     }
     void ring(float x,float z,float radius,float width,float y,RGB c){
         float a=1,b=0;constexpr float co=.98078528f,si=.19509032f;
@@ -98,16 +108,18 @@ template<unsigned Capacity> struct MeshBuffer {
 using Mesh=MeshBuffer<16000>;
 inline void build_field(Mesh& m,Field f={}){
     m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
-    m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass);
+    m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass,Material::Turf);
     // Broad pools of warm floodlight, worn turf and subtle patchwork, baked once.
     auto turf=[&](int i,int j){float x=-1+2.f*i/40,z=-1+2.f*j/24;
         unsigned k=unsigned(i+1)*73856093u^unsigned(j+1)*19349663u;k^=k>>13;k*=1274126177u;
         float variation=(float(k&255u)/255-.5f)*.035f;
         float light=.92f-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
-        return RGB{.35f*light+variation+wear,.43f*light+variation,.15f*light+variation*.5f};
+        float ax=x<0?-x:x;float goalWear=clamp(1-(1-ax)*9-z*z*12,0,1);
+        float centerWear=clamp(1-(x*x+z*z)*18,0,1);float dirt=.065f*goalWear+.035f*centerWear;
+        return RGB{.43f*light+variation+wear+dirt,.50f*light+variation-dirt*.35f,.19f*light+variation*.5f+dirt*.45f};
     };
     for(int i=0;i<40;++i)for(int j=0;j<24;++j){float x=-l+2*l*i/40,z=-w+2*w*j/24,dx=2*l/40,dz=2*w/24;
-        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j));
+        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j),false,Material::Turf);
         RGB colors[]={turf(i,j),turf(i,j+1),turf(i+1,j+1),turf(i,j),turf(i+1,j+1),turf(i+1,j)};
         if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}
     }

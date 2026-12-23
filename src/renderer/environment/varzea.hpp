@@ -27,23 +27,23 @@ inline void house(EnvironmentMesh& m,Random& r,float x,float y,float z,float wid
     constexpr RGB colors[]={{.53f,.34f,.26f},{.37f,.43f,.39f},{.18f,.48f,.46f},{.45f,.28f,.25f},{.48f,.47f,.42f},{.30f,.37f,.48f},{.57f,.39f,.25f},{.44f,.43f,.36f}};
     RGB wall=scale(colors[r.pick(8)],r.range(.78f,1.07f)),concrete{.29f,.30f,.30f},dark{.055f,.085f,.10f},roof{.29f,.21f,.18f};
     float h=floors*2.45f,front=z+depth*.5f;
-    m.box({x,y+h*.5f,z},{width*.5f,h*.5f,depth*.5f},wall);
+    m.box({x,y+h*.5f,z},{width*.5f,h*.5f,depth*.5f},wall,(int((x+60)*3)+int(y*4))%5==0?Material::Brick:Material::Plaster);
     for(int floor=0;floor<floors;++floor){
         float base=y+floor*2.45f;
-        m.box({x,base+2.39f,z},{width*.5f+.12f,.065f,depth*.5f+.12f},concrete);
+        m.box({x,base+2.39f,z},{width*.5f+.12f,.065f,depth*.5f+.12f},concrete,Material::Concrete);
         int windows=width>4?3:2;
         for(int i=0;i<windows;++i){float wx=x-width*.5f+width*(i+.5f)/windows;
             float wy=base+1.42f,ww=width/windows*.27f;
             m.box({wx,wy,front+.022f},{ww+.07f,.45f,.032f},dark);
             bool lit=r.value()<.60f;
             RGB pane=lit?RGB{.92f,.64f,.28f}:RGB{.09f,.14f,.19f};
-            m.quad({wx-ww,wy-.36f,front+.06f},{wx+ww,wy-.36f,front+.06f},{wx+ww,wy+.36f,front+.06f},{wx-ww,wy+.36f,front+.06f},pane);
+            m.quad({wx-ww,wy-.36f,front+.06f},{wx+ww,wy-.36f,front+.06f},{wx+ww,wy+.36f,front+.06f},{wx-ww,wy+.36f,front+.06f},pane,false,lit?Material::Plain:Material::Glass);
             m.box({wx,wy,front+.073f},{.025f,.36f,.012f},dark);
-            if(detail)m.box({wx,wy-.39f,front+.10f},{ww+.1f,.045f,.12f},concrete);
+            if(detail)m.box({wx,wy-.39f,front+.10f},{ww+.1f,.045f,.12f},concrete,Material::Concrete);
         }
         if(floor==0){m.box({x-width*.31f,base+.88f,front+.035f},{.30f,.88f,.037f},RGB{.16f,.20f,.20f});}
     }
-    m.box({x,y+h+.09f,z},{width*.5f+.18f,.10f,depth*.5f+.18f},r.pick(2)?concrete:roof);
+    bool flatRoof=r.pick(2)!=0;m.box({x,y+h+.09f,z},{width*.5f+.18f,.10f,depth*.5f+.18f},flatRoof?concrete:roof,flatRoof?Material::Concrete:Material::Roof);
     if(r.pick(3)==0){
         m.box({x+width*.20f,y+h+.47f,z-.35f},{.45f,.36f,.44f},RGB{.12f,.22f,.29f});
         m.box({x+width*.20f,y+h+.85f,z-.35f},{.47f,.035f,.46f},dark);
@@ -54,7 +54,7 @@ inline void house(EnvironmentMesh& m,Random& r,float x,float y,float z,float wid
         beam(m,{ax-.38f,ay+.82f,z},{ax+.38f,ay+.82f,z},.02f,concrete);
     }
     if(detail&&floors>1&&r.pick(3)==0){
-        m.box({x,y+2.45f,front+.40f},{width*.42f,.10f,.40f},concrete);
+        m.box({x,y+2.45f,front+.40f},{width*.42f,.10f,.40f},concrete,Material::Concrete);
         m.box({x,y+2.95f,front+.78f},{width*.42f,.05f,.04f},dark);
         for(int k=0;k<5;++k)m.box({x+width*.8f*(k/4.f-.5f),y+2.70f,front+.78f},{.025f,.26f,.025f},dark);
     }
@@ -63,20 +63,20 @@ inline void house(EnvironmentMesh& m,Random& r,float x,float y,float z,float wid
         RGB mortar=scale(wall,.70f),brick{.49f,.29f,.20f};
         if(r.pick(2)==0){
             float bx=edge+.47f,by=y+h-.65f;
-            m.quad({bx-.40f,by-.42f,front+.035f},{bx+.40f,by-.42f,front+.035f},{bx+.40f,by+.42f,front+.035f},{bx-.40f,by+.42f,front+.035f},brick);
+            m.quad({bx-.40f,by-.42f,front+.035f},{bx+.40f,by-.42f,front+.035f},{bx+.40f,by+.42f,front+.035f},{bx-.40f,by+.42f,front+.035f},brick,false,Material::Brick);
             for(int j=0;j<4;++j)m.box({bx,by-.38f+j*.24f,front+.043f},{.40f,.012f,.008f},mortar);
             for(int j=0;j<3;++j)m.box({bx+(j%2?.18f:-.10f),by-.26f+j*.24f,front+.045f},{.012f,.11f,.009f},mortar);
         }
-        m.box({edge,y+h*.5f,front+.025f},{.055f,h*.5f,.045f},concrete);
+        m.box({edge,y+h*.5f,front+.025f},{.055f,h*.5f,.045f},concrete,Material::Concrete);
         if(r.pick(3)==0){
             m.box({x+width*.18f,y+.83f,front+.045f},{width*.20f,.81f,.04f},RGB{.19f,.25f,.26f});
             for(int j=0;j<6;++j)m.box({x+width*.18f,y+.21f+j*.24f,front+.093f},{width*.20f,.014f,.009f},dark);
             m.box({x+width*.18f,y+1.80f,front+.36f},{width*.23f,.055f,.37f},scale(wall,1.08f));
         }
-        m.box({x,y+h+.24f,front+.03f},{width*.47f,.15f,.07f},concrete);
+        m.box({x,y+h+.24f,front+.03f},{width*.47f,.15f,.07f},concrete,Material::Concrete);
         if(floors>1&&r.pick(3)==0){
             float sx=x+width*.5f+.23f;
-            for(int j=0;j<7;++j)m.box({sx,y+(j+.5f)*.32f,front+.12f+j*.22f},{.23f,.16f,.16f},concrete);
+            for(int j=0;j<7;++j)m.box({sx,y+(j+.5f)*.32f,front+.12f+j*.22f},{.23f,.16f,.16f},concrete,Material::Concrete);
             beam(m,{sx+.23f,y+.48f,front+.02f},{sx+.23f,y+2.85f,front+1.6f},.026f,dark);
         }
     }
@@ -108,12 +108,12 @@ inline void flag(EnvironmentMesh& m,float x,float y,float z){
 inline constexpr float parking_start=5.f,parking_end=17.f,parking_z0=-6.4f,parking_z1=9.4f;
 inline void car(EnvironmentMesh& m,float x,float z,RGB paint){
     RGB tire{.045f,.051f,.06f},glass{.10f,.19f,.24f},trim{.30f,.33f,.34f};
-    m.box({x,.48f,z},{1.96f,.29f,.84f},paint);
-    m.box({x-.20f,.98f,z},{.91f,.31f,.76f},scale(paint,.88f));
-    m.box({x-.21f,1.03f,z+.765f},{.77f,.20f,.018f},glass);
-    m.box({x-.21f,1.03f,z-.765f},{.77f,.20f,.018f},glass);
-    m.box({x+.76f,1.03f,z},{.018f,.20f,.68f},glass);
-    m.box({x-1.14f,1.03f,z},{.018f,.20f,.68f},glass);
+    m.box({x,.48f,z},{1.96f,.29f,.84f},paint,Material::Metal);
+    m.box({x-.20f,.98f,z},{.91f,.31f,.76f},scale(paint,.88f),Material::Metal);
+    m.box({x-.21f,1.03f,z+.765f},{.77f,.20f,.018f},glass,Material::Glass);
+    m.box({x-.21f,1.03f,z-.765f},{.77f,.20f,.018f},glass,Material::Glass);
+    m.box({x+.76f,1.03f,z},{.018f,.20f,.68f},glass,Material::Glass);
+    m.box({x-1.14f,1.03f,z},{.018f,.20f,.68f},glass,Material::Glass);
     for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
         m.box({x+i*1.27f,.32f,z+j*.83f},{.32f,.30f,.16f},tire);
         m.box({x+i*1.27f,.32f,z+j*.995f},{.15f,.15f,.012f},trim);
@@ -126,13 +126,13 @@ inline void car(EnvironmentMesh& m,float x,float z,RGB paint){
 }
 inline void parking(EnvironmentMesh& m,float l,Stats& stats){
     float x0=l+parking_start,x1=l+parking_end;
-    m.ground(x0,parking_z0,x1,parking_z1,.025f,{.15f,.17f,.19f});
+    m.ground(x0,parking_z0,x1,parking_z1,.025f,{.21f,.23f,.25f},Material::Asphalt);
     RGB paint{.66f,.65f,.53f},curb{.38f,.39f,.37f};
     // Six perpendicular bays along the east edge and a clear access lane on the west.
     for(int i=0;i<=6;++i){float z=parking_z0+.25f+i*2.55f;
         m.ground(x1-5.3f,z-.035f,x1-.45f,z+.035f,.031f,paint);}
     m.ground(x1-5.3f,parking_z0+.25f,x1-5.23f,parking_z1-.25f,.031f,paint);
-    m.box({x1-.15f,.13f,(parking_z0+parking_z1)*.5f},{.15f,.13f,(parking_z1-parking_z0)*.5f},curb);
+    m.box({x1-.15f,.13f,(parking_z0+parking_z1)*.5f},{.15f,.13f,(parking_z1-parking_z0)*.5f},curb,Material::Concrete);
     constexpr RGB paints[]={{.38f,.42f,.45f},{.56f,.19f,.15f},{.22f,.30f,.43f},{.67f,.65f,.57f}};
     for(int i=0;i<6;++i){++stats.parking_spaces;if(i==1||i==4)continue;car(m,x1-2.85f,parking_z0+.25f+(i+.5f)*2.55f,paints[stats.cars]);++stats.cars;}
     m.box({x0+.5f,2.1f,parking_z1-.4f},{.055f,2.1f,.055f},curb);
@@ -142,24 +142,24 @@ inline void parking(EnvironmentMesh& m,float l,Stats& stats){
 inline void mural_building(EnvironmentMesh& m,float x,float y,float z){
     constexpr float width=5.2f,depth=4.8f,h=13.6f;
     RGB teal{.115f,.45f,.43f},shade{.095f,.34f,.35f},cement{.32f,.34f,.34f},dark{.05f,.10f,.12f};
-    m.box({x,y+h*.5f,z},{width*.5f,h*.5f,depth*.5f},teal);
-    m.box({x,y+h+.1f,z},{width*.5f+.13f,.1f,depth*.5f+.13f},cement);
+    m.box({x,y+h*.5f,z},{width*.5f,h*.5f,depth*.5f},teal,Material::Plaster);
+    m.box({x,y+h+.1f,z},{width*.5f+.13f,.1f,depth*.5f+.13f},cement,Material::Concrete);
     m.box({x+.7f,y+h+.70f,z-.35f},{1.25f,.50f,1.05f},shade);
-    m.box({x+.7f,y+h+1.25f,z-.35f},{1.36f,.07f,1.16f},cement);
+    m.box({x+.7f,y+h+1.25f,z-.35f},{1.36f,.07f,1.16f},cement,Material::Concrete);
     const float face=z+depth*.5f;
-    m.box({x-2.40f,y+h*.5f,face+.04f},{.12f,h*.5f,.045f},cement);
+    m.box({x-2.40f,y+h*.5f,face+.04f},{.12f,h*.5f,.045f},cement,Material::Concrete);
     for(int j=0;j<5;++j){
         float yy=y+1.2f+j*2.5f;
         // Side window stack; central facade remains available for the painting.
         m.box({x+2.02f,yy,face+.035f},{.34f,.40f,.04f},dark);
         m.quad({x+1.75f,yy-.31f,face+.082f},{x+2.29f,yy-.31f,face+.082f},{x+2.29f,yy+.31f,face+.082f},{x+1.75f,yy+.31f,face+.082f},j%2?RGB{.91f,.62f,.29f}:RGB{.12f,.20f,.23f});
         m.box({x+2.02f,yy,face+.09f},{.024f,.33f,.014f},dark);
-        m.box({x+2.02f,yy-.43f,face+.12f},{.44f,.045f,.14f},cement);
+        m.box({x+2.02f,yy-.43f,face+.12f},{.44f,.045f,.14f},cement,Material::Concrete);
     }
     // Hand-authored silhouette of a Brazilian footballer in motion, with the ball at his feet.
     auto P=[&](float a,float b,float layer=0.f){return V3{x-.36f+a,y+1.1f+b,face+.13f+layer};};
-    auto q=[&](float ax,float ay,float bx,float by,float cx,float cy,float dx,float dy,RGB c,float l=0.f){m.quad(P(ax,ay,l),P(bx,by,l),P(cx,cy,l),P(dx,dy,l),c);};
-    auto tri=[&](float ax,float ay,float bx,float by,float cx,float cy,RGB c,float l=0.f){m.tri(P(ax,ay,l),P(bx,by,l),P(cx,cy,l),c);};
+    auto q=[&](float ax,float ay,float bx,float by,float cx,float cy,float dx,float dy,RGB c,float l=0.f){m.quad(P(ax,ay,l),P(bx,by,l),P(cx,cy,l),P(dx,dy,l),c,false,Material::Paint);};
+    auto tri=[&](float ax,float ay,float bx,float by,float cx,float cy,RGB c,float l=0.f){m.tri(P(ax,ay,l),P(bx,by,l),P(cx,cy,l),c,false,Material::Paint);};
     RGB gold{.88f,.70f,.12f},light{.98f,.80f,.24f},green{.16f,.39f,.23f},blue{.10f,.25f,.62f},blueShade{.075f,.17f,.39f};
     RGB skin{.46f,.27f,.16f},skinLight{.65f,.40f,.23f},hair{.09f,.12f,.12f},sock{.82f,.84f,.72f};
     // Painted background accents.
@@ -193,7 +193,7 @@ inline void mural_building(EnvironmentMesh& m,float x,float y,float z){
     q(.09f,7.89f,.45f,7.89f,.45f,7.03f,.09f,7.03f,green,.09f);
     q(.20f,7.72f,.34f,7.72f,.34f,7.20f,.20f,7.20f,gold,.10f);
     float a=1,b=0;for(int i=0;i<16;++i){float na=a*.92387953f-b*.38268343f,nb=a*.38268343f+b*.92387953f;
-        m.tri(P(1.05f,.73f,.10f),P(1.05f+a*.44f,.73f+b*.44f,.10f),P(1.05f+na*.44f,.73f+nb*.44f,.10f),i%5==0?hair:sock);a=na;b=nb;}
+        m.tri(P(1.05f,.73f,.10f),P(1.05f+a*.44f,.73f+b*.44f,.10f),P(1.05f+na*.44f,.73f+nb*.44f,.10f),i%5==0?hair:sock,false,Material::Paint);a=na;b=nb;}
 }
 // A compact, sculpted Corcovado-inspired silhouette; scale is deliberately cinematic.
 inline V3 landmark_position(Field f={}){return {0,26,-f.half_width-58};}
@@ -208,8 +208,8 @@ inline void corcovado(EnvironmentMesh& m,Random& r,Field f){
     }
     for(int k=0;k<3;++k)for(int i=0;i<12;++i){int j=(i+1)%12;
         RGB rock=scale(k==2?RGB{.18f,.25f,.26f}:RGB{.09f,.19f,.17f},r.range(.78f,1.13f));
-        m.tri(rings[k][i],rings[k][j],rings[k+1][j],rock,true);
-        m.tri(rings[k][i],rings[k+1][j],rings[k+1][i],scale(rock,.92f),true);
+        m.tri(rings[k][i],rings[k][j],rings[k+1][j],rock,true,Material::Rock);
+        m.tri(rings[k][i],rings[k+1][j],rings[k+1][i],scale(rock,.92f),true,Material::Rock);
     }
     for(int i=0;i<12;++i)m.tri(peak,rings[3][i],rings[3][(i+1)%12],{.20f,.24f,.23f});
     // Small trees along the lower rocky slopes, kept behind the houses.
@@ -219,7 +219,7 @@ inline void corcovado(EnvironmentMesh& m,Random& r,Field f){
     RGB stone{.73f,.76f,.76f},fold{.54f,.59f,.61f},base{.35f,.39f,.40f};
     float x=peak.x,y=peak.y,z=peak.z;
     m.box({x,y+.28f,z},{2.10f,.28f,1.55f},base);
-    m.box({x,y+.97f,z},{1.0f,.43f,.78f},stone);
+    m.box({x,y+.97f,z},{1.0f,.43f,.78f},stone,Material::Concrete);
     // Tapered robe, broad sleeves and head, facing the pitch.
     V3 a{x-1.03f,y+1.42f,z-.55f},b{x+1.03f,y+1.42f,z-.55f},c{x+1.03f,y+1.42f,z+.55f},d{x-1.03f,y+1.42f,z+.55f};
     V3 A{x-.65f,y+5.25f,z-.38f},B{x+.65f,y+5.25f,z-.38f},C{x+.65f,y+5.25f,z+.38f},D{x-.65f,y+5.25f,z+.38f};
@@ -229,9 +229,9 @@ inline void corcovado(EnvironmentMesh& m,Random& r,Field f){
         beam(m,{x+sign*.47f,y+4.95f,z},{x+arm,y+4.93f,z},.31f,stone);
         m.tri({x+sign*.44f,y+4.98f,z+.39f},{x+arm,y+4.94f,z+.22f},{x+sign*1.02f,y+3.56f,z+.40f},fold);
         m.tri({x+sign*.44f,y+4.98f,z-.39f},{x+arm,y+4.94f,z-.22f},{x+sign*1.02f,y+3.56f,z-.40f},fold);
-        m.box({x+sign*3.57f,y+4.95f,z},{.22f,.18f,.24f},stone);
+        m.box({x+sign*3.57f,y+4.95f,z},{.22f,.18f,.24f},stone,Material::Concrete);
     }
-    m.box({x,y+5.43f,z},{.22f,.24f,.22f},stone);
+    m.box({x,y+5.43f,z},{.22f,.24f,.22f},stone,Material::Concrete);
     m.sphere({x,y+5.98f,z+.02f},.48f,stone,false,true);
     m.tri({x-.12f,y+5.93f,z+.44f},{x+.13f,y+5.93f,z+.44f},{x,y+5.77f,z+.56f},stone);
 }
@@ -243,16 +243,16 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
     // Walkways, low retaining walls and simple perimeter steel rails. Near side stays low for cameras.
     for(int sign=-1;sign<=1;sign+=2){
         float z=sign*(w+2.3f),x=sign*(l+2.65f);
-        m.ground(-l-4,z-1.0f,l+4,z+1.0f,.006f,path);
-        m.ground(x-.8f,-w-4,x+.8f,w+4,.006f,path);
-        m.box({0,.30f,sign*(w+1.28f)},{l+.85f,.30f,.12f},wall);
-        m.box({0,.64f,sign*(w+1.28f)},{l+.85f,.045f,.15f},concrete);
-        for(int i=0;i<=20;++i){float px=-l+i*2*l/20;m.box({px,.91f,sign*(w+1.28f)},{.035f,.29f,.035f},steel);}
-        m.box({0,1.18f,sign*(w+1.28f)},{l,.025f,.025f},steel);
+        m.ground(-l-4,z-1.0f,l+4,z+1.0f,.006f,path,Material::Concrete);
+        m.ground(x-.8f,-w-4,x+.8f,w+4,.006f,path,Material::Concrete);
+        m.box({0,.30f,sign*(w+1.28f)},{l+.85f,.30f,.12f},wall,Material::Plaster);
+        m.box({0,.64f,sign*(w+1.28f)},{l+.85f,.045f,.15f},concrete,Material::Concrete);
+        for(int i=0;i<=20;++i){float px=-l+i*2*l/20;m.box({px,.91f,sign*(w+1.28f)},{.035f,.29f,.035f},steel,Material::Metal);}
+        m.box({0,1.18f,sign*(w+1.28f)},{l,.025f,.025f},steel,Material::Metal);
         for(int i=0;i<2;++i){float sz=i?1.f:-1.f;
-            m.box({sign*(l+1.9f),.35f,sz*(w+3.2f)*.5f},{.11f,.35f,(w+3.2f)*.5f-1.8f},wall);
+            m.box({sign*(l+1.9f),.35f,sz*(w+3.2f)*.5f},{.11f,.35f,(w+3.2f)*.5f-1.8f},wall,Material::Plaster);
         }
-        for(int i=0;i<=12;++i){float pz=-w+i*2*w/12;if(pz>-f.half_width*.25f-1&&pz<f.half_width*.25f+1)continue;m.box({sign*(l+2.1f),.80f,pz},{.035f,.8f,.035f},steel);}
+        for(int i=0;i<=12;++i){float pz=-w+i*2*w/12;if(pz>-f.half_width*.25f-1&&pz<f.half_width*.25f+1)continue;m.box({sign*(l+2.1f),.80f,pz},{.035f,.8f,.035f},steel,Material::Metal);}
         if(config.crowd){
             for(int i=0;i<44;++i){float px=-l+.5f+i*(2*l-1)/43;spectator(m,r,px,sign*(w+2.05f+r.range(0,.65f)),false,sign>0);++stats.spectators;}
             for(int i=0;i<25;++i){float pz=-w+.4f+i*(2*w-.8f)/24;if(pz>-3.5f&&pz<3.5f)continue;spectator(m,r,sign*(l+2.7f+r.range(0,.55f)),pz,true,sign>0);++stats.spectators;}
@@ -261,7 +261,7 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
     // Four floodlight poles outside the field; light pools are baked into turf, not runtime point lights.
     if(config.lights)for(int i=0;i<4;++i){
         float x=(i&1?1.f:-1.f)*(l-2.5f),z=(i&2?1.f:-1.f)*(w+3.7f);
-        m.box({x,4.8f,z},{.10f,4.8f,.10f},steel);
+        m.box({x,4.8f,z},{.10f,4.8f,.10f},steel,Material::Metal);
         m.box({x,9.2f,z},{.95f,.38f,.16f},RGB{.13f,.16f,.17f});
         for(int j=0;j<3;++j){float px=x+(j-1)*.57f;float face=z+(z<0?.19f:-.19f);
             m.quad({px-.25f,8.99f,face},{px+.25f,8.99f,face},{px+.25f,9.43f,face},{px-.25f,9.43f,face},{1,.92f,.68f});}
@@ -274,7 +274,7 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
             for(int j=0;j<13;++j){float x=(j-6)*5.3f;
                 float height=y+r.range(.25f,1.0f);
                 RGB terrain=scale({.13f,.22f,.18f},r.range(.68f,1.02f));
-                m.box({x,height*.5f-.4f,z},{2.72f,height*.5f+.4f,3.15f},terrain);
+                m.box({x,height*.5f-.4f,z},{2.72f,height*.5f+.4f,3.15f},terrain,Material::Rock);
                 float width=r.range(3.8f,5.05f),depth=r.range(3.6f,5.3f);
                 if(row==1&&j==9){mural_building(m,x,height,z);++stats.murals;}
                 else house(m,r,x+r.range(-.38f,.38f),height,z+r.range(-.30f,.30f),width,depth,(row==0&&j==9)?1:1+r.pick(row<3?3:2),row<3);
@@ -288,7 +288,7 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
             house(m,r,x+r.range(-.25f,.25f),y,z,r.range(4.1f,5.05f),4.7f,1+r.pick(row?2:1),true,2);
             ++stats.houses;++stats.front;
         }
-        m.ground(-l-9,w+4,l+9,w+11,.009f,{.19f,.21f,.21f});
+        m.ground(-l-9,w+4,l+9,w+11,.009f,{.23f,.25f,.25f},Material::Asphalt);
         // West and east: full-length rows facing inward. The east row leaves a parking cutout.
         for(int side=-1;side<=1;side+=2)for(int row=0;row<2;++row)for(int j=0;j<6;++j){
             float z=(j-2)*5.7f,x=side*(l+8+row*14.2f),y=row*1.4f;

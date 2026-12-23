@@ -15,7 +15,7 @@ int main(){
  clear=clear&&!(std::abs(v.x)<20&&std::abs(v.z)<12&&v.y>.03f);if(v.y>highest)highest=v.y;}
  check(finite&&clear,"finite colors and clear playing area");check(highest>32,"Corcovado summit and statue");
  auto repeat=varzea::build(b);bool same=b.count==m.count&&repeat.houses==stats.houses;
- for(unsigned i=0;i<b.count&&same;++i){auto x=m.data[i],y=b.data[i];same=x.x==y.x&&x.y==y.y&&x.z==y.z&&x.r==y.r&&x.g==y.g&&x.b==y.b;}check(same,"deterministic geometry");
+ for(unsigned i=0;i<b.count&&same;++i){auto x=m.data[i],y=b.data[i];same=x.x==y.x&&x.y==y.y&&x.z==y.z&&x.r==y.r&&x.g==y.g&&x.b==y.b&&x.u==y.u&&x.v==y.v&&x.material==y.material;}check(same,"deterministic geometry");
  auto low=varzea::build(b,{}, {false,false,false,123,false,false});check(low.houses==0&&low.spectators==0&&low.lamps==0&&low.murals==0&&low.landmarks==0&&low.parking_spaces==0&&b.count<m.count&&!b.overflow,"optional layers");
  static Mesh field;build_field(field);finish_field(field);check(!field.overflow&&field.count>5000,"turf and goals budget");
  auto vp=camera(1.6f,4,0,0,1);bool safe=true;for(float x:vp.m)safe=safe&&std::isfinite(x);check(safe,"venue camera finite");

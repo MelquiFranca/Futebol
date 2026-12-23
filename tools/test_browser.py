@@ -38,11 +38,20 @@ with sync_playwright() as p:
         page.locator('#zoom').fill('1')
         page.wait_for_function("+document.querySelector('#field').dataset.environmentVertices > 30000 && document.querySelector('#field').dataset.camera === '4'")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        assert page.locator('#field').get_attribute('data-material-layers')=='11'
+        assert page.locator('#field').get_attribute('data-material-size')=='128'
         vertices=page.locator('#field').get_attribute('data-environment-vertices')
         page.wait_for_timeout(150)
         assert page.locator('#field').get_attribute('data-environment-vertices')==vertices
         screenshots=Path('artifacts/varzea');screenshots.mkdir(parents=True,exist_ok=True)
         page.locator('#field').screenshot(path=str(screenshots/('mobile.png' if mobile else 'desktop.png')))
+        page.locator('#materialToggle').click()
+        page.wait_for_function("document.querySelector('#field').dataset.textured === 'false'")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#field').screenshot(path=str(screenshots/('mobile-flat.png' if mobile else 'desktop-flat.png')))
+        page.locator('#materialToggle').click()
+        page.wait_for_function("document.querySelector('#field').dataset.textured === 'true'")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('3')
         page.wait_for_function("document.querySelector('#field').dataset.camera === '3'")
         page.locator('#field').screenshot(path=str(screenshots/('mobile-gameplay.png' if mobile else 'desktop-gameplay.png')))
