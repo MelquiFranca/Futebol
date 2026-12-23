@@ -1,4 +1,5 @@
 #pragma once
+#include "physics/ball.hpp"
 namespace futebol {
 struct Vec2 { double x{}, z{}; };
 struct Input { double x{}, z{}; bool sprint{}; };
@@ -20,7 +21,10 @@ public:
     [[nodiscard]] double alpha() const noexcept { return accumulator_ / step; }
     [[nodiscard]] unsigned dropped() const noexcept { return dropped_; }
     [[nodiscard]] double discarded_seconds() const noexcept { return discarded_; }
+    physics::Ball& ball() noexcept { return ball_; }
+    const physics::Ball& ball() const noexcept { return ball_; }
 private:
+    physics::Ball ball_{};
     void tick(Input input) noexcept;
     Config config_{};
     State state_{};

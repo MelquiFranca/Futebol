@@ -18,6 +18,12 @@ with sync_playwright() as p:
         page.locator('#camera').select_option('0');page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
         assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
         assert '12/12' in page.locator('#results').inner_text()
+        page.locator('#balltests').click();page.wait_for_function("document.querySelector('#ballResults').dataset.passed !== undefined")
+        assert page.locator('#ballResults').get_attribute('data-passed')=='true', page.locator('#ballResults').inner_text()
+        assert '12/12' in page.locator('#ballResults').inner_text()
+        page.locator('#lob').click()
+        page.wait_for_function("+document.querySelector('#ballDetail').dataset.height > 0.15")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#reset').click()
         if mobile:
             # Real Chromium touch events through CDP, emulating a phone.
@@ -29,6 +35,6 @@ with sync_playwright() as p:
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM 12/12; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12; live lob; pause; no JS errors; no horizontal overflow')
         context.close()
     browser.close()

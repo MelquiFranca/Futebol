@@ -1,0 +1,122 @@
+#pragma once
+// Pure C++, no physics engine or platform dependencies. SI units, Y up.
+namespace futebol::physics {
+struct V3 { double x{},y{},z{}; };
+inline V3 operator+(V3 a,V3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+inline V3 operator-(V3 a,V3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+inline V3 operator*(V3 a,double s){return {a.x*s,a.y*s,a.z*s};}
+inline double dot(V3 a,V3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline V3 cross(V3 a,V3 b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline double bound(double v,double lo,double hi){return !(v>=lo)?lo:v>hi?hi:v;}
+inline double absolute(double v){return v<0?-v:v;}
+inline double length(V3 a){
+    double m=absolute(a.x);if(absolute(a.y)>m)m=absolute(a.y);if(absolute(a.z)>m)m=absolute(a.z);
+    if(!(m>0))return 0;
+    V3 b=a*(1/m);double n=dot(b,b),r=n;for(int i=0;i<7;++i)r=(r+n/r)*.5;
+    return m*r;
+}
+inline V3 normalized(V3 a){double n=length(a);return n>1e-12?a*(1/n):V3{};}
+struct BallConfig {
+    double gravity=9.81, restitution=.55, rolling=.45, drag=.015, magnus=.002, spin_decay=.45;
+    double post_restitution=.72;
+};
+struct Capsule { V3 a,b; double radius; };
+struct Ball {
+    static constexpr double mass=.43,radius=.11;
+    static constexpr unsigned trail_capacity=48;
+    V3 position{2,radius,0}, previous{2,radius,0},velocity{},spin{};
+    BallConfig config{};
+    V3 trail[trail_capacity]{{2,radius,0}};
+    unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
+    bool grounded=true;
+    void configure(BallConfig c){
+        config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
+    }
+    void reset(V3 p={2,radius,0}){
+        position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};
+        grounded=position.y<=radius+1e-7;trail_count=trail_head=trail_tick=contacts=0;sample();
+    }
+    // Impulse (N s), angular velocity (rad/s). Cap diagnostic launch speeds.
+    void impulse(V3 j,V3 omega){
+        j={bound(j.x,-17.2,17.2),bound(j.y,-17.2,17.2),bound(j.z,-17.2,17.2)};
+        velocity=velocity+j*(1/mass);double v=length(velocity);if(v>40)velocity=velocity*(40/v);
+        spin={bound(omega.x,-100,100),bound(omega.y,-100,100),bound(omega.z,-100,100)};
+        if(velocity.y>.05)grounded=false;
+        trail_count=trail_head=trail_tick=0;sample();
+    }
+    void launch(V3 speed,V3 omega){
+        velocity={};impulse(speed*mass,omega);
+    }
+    V3 interpolated(double a)const{return previous+(position-previous)*bound(a,0,1);}
+    void sample(){trail[trail_head]=position;trail_head=(trail_head+1)%trail_capacity;if(trail_count<trail_capacity)++trail_count;}
+    V3 trail_at(unsigned i)const{return trail[(trail_head+trail_capacity-trail_count+i)%trail_capacity];}
+    static V3 closest(V3 p,Capsule c){V3 ab=c.b-c.a;double den=dot(ab,ab);return c.a+ab*(den>0?bound(dot(p-c.a,ab)/den,0,1):0);}
+    // Conservative advancement: distance to a capsule is 1-Lipschitz.
+    // Return earliest contact along a linear swept segment, including initial overlap.
+    static bool sweep(V3 p,V3 v,double max_time,Capsule c,double& time,V3& normal){
+        double speed=length(v),t=0,R=radius+c.radius;
+        if(speed<1e-10)return false;
+        for(int k=0;k<32;++k){
+            V3 q=p+v*t, delta=q-closest(q,c);double d=length(delta),gap=d-R;
+            if(gap<=1e-5){
+                normal=d>1e-9?delta*(1/d):normalized(v)*-1;
+                if(dot(v,normal)>=0&&gap>=-1e-5)return false;
+                time=t;return true;
+            }
+            t+=gap/speed;if(t>max_time)return false;
+        }
+        return false;
+    }
+    void step(double dt,double half_length=20,double half_width=12){
+        if(!(dt>0&&dt<=.05))return;
+        previous=position;
+        double speed=length(velocity);
+        V3 aero=velocity*(-config.drag*speed)+cross(spin,velocity)*config.magnus;
+        if(grounded&&position.y<=radius+1e-6&&velocity.y<=.05){
+            position.y=radius;velocity.y=0;
+            // Rolling resistance is a constant deceleration in the horizontal plane.
+            double h=length({velocity.x,0,velocity.z});
+            double factor=h>1e-8?bound(1-config.rolling*dt/h,0,1):0;
+            velocity.x*=factor;velocity.z*=factor;
+            aero.y=0;
+            if(h<.015){velocity.x=velocity.z=0;}
+        }else{grounded=false;aero.y-=config.gravity;}
+        velocity=velocity+aero*dt;speed=length(velocity);if(speed>50)velocity=velocity*(50/speed);
+        spin=spin*bound(1-config.spin_decay*dt,0,1);
+        // Match the visible goal: two posts and one crossbar per end.
+        const double half_goal=half_width*.25, height=2.0, post_radius=.055;
+        Capsule goals[6]{};
+        for(int i=0;i<2;++i){double x=i?half_length:-half_length;int b=i*3;
+            goals[b]={{x,0,-half_goal},{x,height,-half_goal},post_radius};
+            goals[b+1]={{x,0,half_goal},{x,height,half_goal},post_radius};
+            goals[b+2]={{x,height,-half_goal},{x,height,half_goal},post_radius};
+        }
+        double remaining=dt;
+        for(int iteration=0;iteration<6&&remaining>1e-8;++iteration){
+            double hit=remaining;V3 normal{};int collider=-1;
+            if(velocity.y<0){double t=(radius-position.y)/velocity.y;if(t<0)t=0;if(t<=hit){hit=t;normal={0,1,0};collider=6;}}
+            // Skip distant capsules before running continuous collision detection.
+            for(int i=0;i<6;++i){if(absolute(position.x-goals[i].a.x)>radius+post_radius+absolute(velocity.x)*remaining+.001)continue;
+                double t;V3 n;if(sweep(position,velocity,hit,goals[i],t,n)){hit=t;normal=n;collider=i;}
+            }
+            position=position+velocity*hit;remaining-=hit;
+            if(collider<0)break;
+            ++contacts;double vn=dot(velocity,normal);
+            if(collider==6){
+                position.y=radius;
+                if(vn<0){velocity.y=-vn*config.restitution;velocity.x*=.90;velocity.z*=.90;}
+                if(velocity.y<.30){velocity.y=0;grounded=true;}else grounded=false;
+            }else{
+                // Resolve penetration, then reflect only the approaching normal component.
+                V3 q=closest(position,goals[collider]);position=q+normal*(radius+post_radius+.0001);
+                if(vn<0)velocity=velocity-normal*((1+config.post_restitution)*vn);
+                if(velocity.y>.05)grounded=false;
+            }
+        }
+        if(position.y<radius){position.y=radius;if(velocity.y<0)velocity.y=0;grounded=true;}
+        if(absolute(position.x)>80||absolute(position.z)>80||position.y>50){reset();return;}
+        if(grounded&&length({velocity.x,0,velocity.z})<.015){velocity.x=velocity.z=0;}
+        if(++trail_tick>=6){trail_tick=0;if(trail_count==0||length(position-trail_at(trail_count-1))>.06)sample();}
+    }
+};
+}

@@ -36,6 +36,6 @@ public:
  program=createProgram();attachShader(program,vs);attachShader(program,fs);linkProgram(program);deleteShader(vs);deleteShader(fs);GLint ok=0;getProgramiv(program,GL_LINK_STATUS,&ok);if(!ok){char log[1024]{};getProgramInfoLog(program,1024,nullptr,log);throw std::runtime_error(log);}matrix=getUniformLocation(program,"vp");
  initBuffer(fixed);initBuffer(moving);build_field(field);finish_field(field);upload(fixed,field,GL_STATIC_DRAW);enable(GL_DEPTH_TEST);clearColor(.055f,.085f,.095f,1);
  }
- void draw(int w,int h,float x,float z,int mode,float zoom){if(w<=0||h<=0)return;build_dynamic(actors,x,z);upload(moving,actors,GL_DYNAMIC_DRAW);auto vp=camera(float(w)/h,mode,x,z,zoom);viewport(0,0,w,h);clear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);useProgram(program);uniformMatrix4fv(matrix,1,GL_FALSE,vp.m);bindVertexArray(fixed.vao);drawArrays(GL_TRIANGLES,0,fixed.count);bindVertexArray(moving.vao);drawArrays(GL_TRIANGLES,0,moving.count);bindVertexArray(0);}
+ void draw(int w,int h,float x,float z,int mode,float zoom,const physics::Ball& ball,double alpha,bool trail){if(w<=0||h<=0)return;build_dynamic(actors,x,z,{},&ball,alpha,trail);upload(moving,actors,GL_DYNAMIC_DRAW);auto vp=camera(float(w)/h,mode,x,z,zoom);viewport(0,0,w,h);clear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);useProgram(program);uniformMatrix4fv(matrix,1,GL_FALSE,vp.m);bindVertexArray(fixed.vao);drawArrays(GL_TRIANGLES,0,fixed.count);bindVertexArray(moving.vao);drawArrays(GL_TRIANGLES,0,moving.count);bindVertexArray(0);}
 };
 }

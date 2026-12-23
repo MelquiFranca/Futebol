@@ -1,4 +1,5 @@
 #pragma once
+#include "physics/ball.hpp"
 // Shared, freestanding scene geometry and camera. Y up, X length, Z width; metres.
 namespace futebol::render {
 struct V3 { float x,y,z; };
@@ -31,7 +32,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
 }
 struct Field { float half_length=20,half_width=12; };
 struct Mesh {
-    static constexpr unsigned capacity=12000;
+    static constexpr unsigned capacity=16000;
     Vertex data[capacity];
     unsigned count=0; bool overflow=false;
     void clear(){count=0;overflow=false;}
@@ -96,10 +97,18 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active){
     m.box({x,.77f,z-.36f},{.09f,.27f,.08f},shirt);m.box({x,.77f,z+.36f},{.09f,.27f,.08f},shirt);
     m.sphere({x,1.31f,z},.20f,skin);
 }
-inline void build_dynamic(Mesh& m,float x,float z,Field f={}){
+inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true){
     m.clear();player(m,x,z,true,true);
     for(int i=0;i<4;++i){float side=i%2?1.f:-1.f;float row=i<2?.46f:.78f;player(m,-f.half_length*row,side*f.half_width*.43f,true,false);}
     for(int i=0;i<5;++i){float side=i%2?1.f:-1.f;player(m,i==4?f.half_length*.9f:f.half_length*(i<2?.28f:.60f),i==4?0:side*f.half_width*.48f,false,false);}
-    m.ring(2,0,.24f,.24f,.03f,{.065f,.24f,.14f});m.sphere({2,.22f,0},.22f,{.94f,.94f,.91f},true);
+    auto p=ball?ball->interpolated(alpha):physics::V3{2,physics::Ball::radius,0};
+    float bx=float(p.x),by=float(p.y),bz=float(p.z);
+    m.ring(bx,bz,.23f,.23f,.03f,{.065f,.24f,.14f});
+    if(ball&&show_trail)for(unsigned i=0;i<ball->trail_count;++i){auto q=ball->trail_at(i);float a=float(q.x),b=float(q.y),c=float(q.z),r=.045f;
+        m.quad({a-r,b,c},{a,b+r,c},{a+r,b,c},{a,b-r,c},{.98f,.72f,.20f});
+        m.quad({a,b,c-r},{a,b+r,c},{a,b,c+r},{a,b-r,c},{.98f,.72f,.20f});
+    }
+    // Slight visual enlargement helps track the ball on small screens; collision radius stays 0.11 m.
+    m.sphere({bx,by,bz},.15f,{.94f,.94f,.91f},true);
 }
 }

@@ -1,6 +1,6 @@
-# Futebol 2.0 — 0.0.2 Playground
+# Futebol 2.0 — 0.0.3 Ball Physics
 
-Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Apenas um jogador é controlável; a bola e os outros jogadores são estáticos.
+Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Apenas um jogador é controlável; a bola tem física independente, os outros jogadores são estáticos.
 
 ## Validação imediata
 Abra `dist/index.html` em um navegador com JavaScript e WebAssembly habilitados após o build web. O HTML contém o binário WASM integralmente, não requer internet nem servidor. Alguns visualizadores de arquivos móveis não executam JS; nesses casos utilize um site HTTPS (veja abaixo). Direcionais por toque, WASD/setas, Shift/sprint, P/pausa, R/reset. Gamepad padrão: analógico esquerdo e RT, sujeito ao suporte do navegador. O botão **Executar testes C++** cria uma segunda instância do mesmo módulo WASM, sem afetar o marcador atual. `Simular travamento` demonstra o limite de recuperação do loop.
@@ -55,6 +55,13 @@ O workflow executa testes nativos, build WASM, testes Chromium e build Windows a
 
 No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e ajuste o zoom. O campo de teste tem 40 × 24 m. O jogador azul selecionado é indicado por um anel amarelo. Geometria, iluminação direcional por face e matrizes de câmera são calculadas pelo C++ compartilhado; buffers e shaders são responsabilidade de cada adaptador. O campo é enviado à GPU uma vez, os atores são atualizados por frame. 
 
+## Ball Physics — laboratório
+- Web: escolha passe, chute alto, efeito, impacto na trave ou travessão, ou configure velocidade, elevação, direção e spin. Os parâmetros físicos são ajustáveis e a trajetória real é exibida por pontos.
+- Desktop: J passe, K ou Espaço chute alto, L efeito, 4 trave, 5 travessão, B repor, T trajetória. Gamepad: botão leste. São lançamentos de diagnóstico, não chutes associados aos pés.
+- Simulação de bola a 120 Hz no mesmo núcleo C++: gravidade, impulso, restituição, resistência ao rolamento, arrasto quadrático, Magnus, amortecimento angular e CCD com chão e cápsulas das traves.
+- CTest inclui testes de física da bola; testes WebAssembly independentes acessíveis no laboratório. Veja docs/BALL_PHYSICS.md.
+- O raio físico é 0,11 m; representação visual de 0,15 m para leitura em telas pequenas. O modelo ainda não simula orientação visual do giro, deformação ou rede.
+
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.
 - `src/platform/`: adaptadores desktop, headless e ABI WebAssembly.
@@ -65,4 +72,4 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - `docs/`: decisões e resultados da versão.
 
 ## Limites
-Sem física da bola, colisões físicas, IA, animações, carregador de assets ou áudio de jogo. O núcleo usa atualização a 120 Hz, interpolação, pausa, limite de 8 passos por frame, máximo de 250 ms por frame e descarte explícito de atraso. O input contínuo é amostrado por frame; ações discretas com buffering serão introduzidas junto ao gameplay. A simulação não promete determinismo bit a bit entre arquiteturas. O laboratório web testa a lógica e não o desempenho do renderer desktop.
+Sem contato jogador-bola, colisão com rede ou outros jogadores, regras, IA, animações, carregador de assets ou áudio de jogo. O núcleo usa atualização a 120 Hz, interpolação, pausa, limite de 8 passos por frame, máximo de 250 ms por frame e descarte explícito de atraso. O input contínuo é amostrado por frame; ações discretas com buffering serão introduzidas junto ao gameplay. A simulação não promete determinismo bit a bit entre arquiteturas. O laboratório web testa a lógica e não o desempenho do renderer desktop.

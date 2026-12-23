@@ -15,11 +15,11 @@ function createPlayground(canvas,api){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;canvas.dataset.renderer='lost';document.getElementById('status').textContent='Contexto gráfico perdido; aguardando recuperação.'});
  canvas.addEventListener('webglcontextrestored',()=>{try{init();lost=false;document.getElementById('status').textContent='Núcleo C++ / WASM ativo · WebGL 2';}catch(e){document.getElementById('status').textContent='Falha gráfica: '+e.message;}});
  init();
- return {draw(x,z,mode,zoom){
+ return {draw(x,z,mode,zoom,trail){
    if(lost||gl.isContextLost())return;
    const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-   const p=api.game_actors(x,z);upload(dynamicMesh,p,api.game_actors_count(),gl.DYNAMIC_DRAW);
+   const p=api.game_actors(x,z,trail?1:0);upload(dynamicMesh,p,api.game_actors_count(),gl.DYNAMIC_DRAW);
    const matrix=api.game_camera(w/h,mode,x,z,zoom);
    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.uniformMatrix4fv(matrixLoc,false,new Float32Array(api.memory.buffer,matrix,16));
    for(const m of [staticMesh,dynamicMesh]){gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count)}

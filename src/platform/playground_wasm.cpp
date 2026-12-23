@@ -1,9 +1,11 @@
 #include "renderer/playground.hpp"
+#include "core/simulation.hpp"
+futebol::Simulation& game_simulation();
 namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; bool ready=false;}
 extern "C" {
 const float* game_field(){if(!ready){futebol::render::build_field(field);futebol::render::finish_field(field);ready=true;}return &field.data[0].x;}
 unsigned game_field_count(){game_field();return field.count;}
-const float* game_actors(float x,float z){futebol::render::build_dynamic(actors,x,z);return &actors.data[0].x;}
+const float* game_actors(float x,float z,int trail){auto& sim=game_simulation();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0);return &actors.data[0].x;}
 unsigned game_actors_count(){return actors.count;}
 const float* game_camera(float aspect,int mode,float x,float z,float zoom){view=futebol::render::camera(aspect,mode,x,z,zoom);return view.m;}
 }
