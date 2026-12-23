@@ -149,7 +149,8 @@ inline const AnimationClip& brake_clip(){
 // Defensive shuffle: Z is lateral, X remains forward. Mirror across Z.
 inline AnimationKey strafe_key(unsigned frame,bool left){
  constexpr float lead[]={-.12f,-.24f,-.30f,-.24f,-.16f,-.12f,-.10f,-.10f};
- constexpr float trail[]={.12f,.10f,.08f,.10f,.16f,.24f,.20f,.15f};
+ // Gather the support foot under the torso before the next lateral push.
+ constexpr float trail[]={.015f,.025f,.045f,.065f,.10f,.12f,.065f,.025f};
  constexpr float liftLead[]={0,.12f,.22f,.10f,0,0,0,0};
  constexpr float liftTrail[]={0,0,0,0,0,.12f,.22f,.10f};
  constexpr float sway[]={0,.025f,.05f,.055f,.04f,.02f,.005f,-.01f};

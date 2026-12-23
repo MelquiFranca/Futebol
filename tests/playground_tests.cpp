@@ -260,5 +260,14 @@ int main(){
     auto ikFold=characters::solve_two_bone(ikOrigin,ikOrigin,{0,-1,0},.4f,.4f);
     check(ikCheck(ikFar,ikOrigin,.42f,.43f)&&!ikFar.reachable&&ikCheck(ikClose,ikOrigin,.42f,.43f)&&!ikClose.reachable&&ikCheck(ikFold,ikOrigin,.4f,.4f)&&ikFold.reachable,"two bone IK reach clamp and degenerate targets");
     check(!characters::solve_two_bone(ikOrigin,{1,0,0},{0,1,0},0,.4f).valid,"two bone IK rejects zero length");
+    bool compactSupport=true;
+    for(bool left:{true,false}){
+        auto pose=characters::sample_clip(characters::strafe_clip(left),0);
+        auto hip=unsigned(left?characters::Joint::HipR:characters::Joint::HipL);
+        auto ankle=unsigned(left?characters::Joint::AnkleR:characters::Joint::AnkleL);
+        auto pelvis=pose.position(unsigned(characters::Joint::Pelvis));
+        compactSupport=compactSupport&&std::abs(pose.position(ankle).z-pelvis.z)<.16f&&std::abs(pose.rotations[hip].x)<.025f;
+    }
+    check(compactSupport,"strafe initial support foot gathered beneath torso on both sides");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
