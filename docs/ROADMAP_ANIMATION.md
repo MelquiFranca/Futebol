@@ -15,3 +15,5 @@ Correção 09: pesos por região de origem da geometria, lado explícito dos mem
 10–11: formato interno AnimationClip/AnimationKey, tempo em segundos, poses locais completas, deslocamento da raiz, validação da ordem temporal, busca binária do intervalo, NLERP e interpolação linear da raiz. Animation Lab usa clipe diagnóstico de 1 segundo com 3 chaves, slider/setas existentes. Reprodução automática e looping ficam na etapa 12. CI pendente.
 
 12–13: AnimationPlayer compartilhado desktop/WASM, play/pause/stop, seek, passo 1/60 s, velocidade .25–2, loop, estados de reprodução. AnimationStateMachine inicial Idle/Walk/Run/Sprint/Action por velocidade e intenção, testada por unidade, ainda sem clipes de locomoção nem integração com partida. Blending etapa 14. CI pendente.
+
+14: blending local NLERP e raiz linear, crossfade de 0,3 s a partir da pose exibida, inclusive interrupções. Animation Lab alterna diagnóstico/repouso estático (X desktop, seletor web). Sem integração com locomoção. CI anterior falhou por timeout de inicialização WebGL desktop; causa não confirmada. Novo CI pendente.

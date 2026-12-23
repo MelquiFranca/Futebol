@@ -212,5 +212,11 @@ int main(){
     player.stop();player.step(1);check(std::abs(player.time-1.f/60)<1e-6f,"playback frame step");
     characters::AnimationStateMachine machine;
     check(machine.update(.1f,1,false,false)&&machine.state==characters::AnimationState::Walk&&!machine.update(.1f,1,false,false)&&machine.elapsed>.09f&&machine.update(.1f,4,true,false)&&machine.state==characters::AnimationState::Sprint&&machine.update(.1f,4,true,true)&&machine.state==characters::AnimationState::Action,"animation state transitions");
+    auto mixed=characters::blend_poses(rest,posed,.5f);auto expectedBlend=characters::nlerp(rest.rotations[shoulder],posed.rotations[shoulder],.5f);
+    check(characters::quat_dot(mixed.rotations[shoulder],expectedBlend)>.99999f,"blend local rotations");
+    characters::AnimationPlayer fading;fading.seek(1);auto beforeFade=fading.pose();fading.transition(characters::rest_clip(),.3f);auto afterFade=fading.pose();auto diffFade=beforeFade.position(wrist)-afterFade.position(wrist);
+    check(dot(diffFade,diffFade)<1e-8f,"crossfade starts at displayed pose");
+    fading.advance(.15f);auto midFade=fading.pose();fading.transition(characters::diagnostic_clip(),.3f);auto interruptDiff=midFade.position(wrist)-fading.pose().position(wrist);check(dot(interruptDiff,interruptDiff)<1e-8f,"interrupted crossfade continuity");
+    fading.transition(characters::rest_clip(),.3f);fading.advance(.2f);fading.advance(.2f);auto endDiff=fading.pose().position(wrist)-rest.position(wrist);check(dot(endDiff,endDiff)<1e-8f,"crossfade completes at target");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

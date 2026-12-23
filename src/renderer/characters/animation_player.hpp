@@ -1,26 +1,34 @@
 #pragma once
 #include "renderer/characters/animation_clip.hpp"
 namespace futebol::render::characters {
+inline RigPose blend_poses(const RigPose& a,const RigPose& b,float weight){
+ RigPose p;float f=clamp(weight,0,1);
+ for(unsigned i=0;i<joint_count;++i)p.rotations[i]=nlerp(a.rotations[i],b.rotations[i],f);
+ p.rootOffset=a.rootOffset*(1-f)+b.rootOffset*f;p.evaluate();return p;
+}
+inline const AnimationClip& rest_clip(){static const AnimationKey keys[]={AnimationKey{},diagnostic_key(1,0)};static const AnimationClip c{"Rest",1,keys,2};return c;}
 enum class PlaybackState : unsigned { Stopped, Playing, Paused, Finished };
 struct AnimationPlayer {
  const AnimationClip* clip=&diagnostic_clip();
  float time=0,speed=1;
  bool loop=true;
  PlaybackState state=PlaybackState::Stopped;
+ RigPose source{};float fadeTime=0,fadeDuration=0;
  void select(const AnimationClip& c){clip=&c;stop();}
- void stop(){time=0;state=PlaybackState::Stopped;}
+ void transition(const AnimationClip& c,float duration){if(!valid_clip(c)||c.duration<=0)return;source=pose();clip=&c;time=0;fadeTime=0;fadeDuration=duration>0?duration:0;play();}
+ void stop(){fadeDuration=0;time=0;state=PlaybackState::Stopped;}
  void play(){if(!valid_clip(*clip)||clip->duration<=0){state=PlaybackState::Finished;return;}if(state==PlaybackState::Finished||time>=clip->duration)time=0;state=PlaybackState::Playing;}
  void pause(){if(state==PlaybackState::Playing)state=PlaybackState::Paused;}
- void seek(float seconds){time=clamp(seconds>=0?seconds:0,0,clip->duration);state=PlaybackState::Paused;}
+ void seek(float seconds){fadeDuration=0;time=clamp(seconds>=0?seconds:0,0,clip->duration);state=PlaybackState::Paused;}
  void step(int direction){seek(time+float(direction)/60);}
  void set_speed(float s){speed=clamp(s>=0?s:1,.25f,2.f);}
  void advance(float dt){
  if(state!=PlaybackState::Playing||!(dt>0))return;
  // Bound suspension gaps; normal frames use elapsed seconds.
- time+=clamp(dt,0,.25f)*speed;
+ float delta=clamp(dt,0,.25f);fadeTime+=delta;time+=delta*speed;
  if(time>=clip->duration){if(loop){while(time>=clip->duration)time-=clip->duration;}else{time=clip->duration;state=PlaybackState::Finished;}}
  }
- RigPose pose()const{return sample_clip(*clip,time);}
+ RigPose pose()const{auto target=sample_clip(*clip,time);return fadeDuration>0&&fadeTime<fadeDuration?blend_poses(source,target,fadeTime/fadeDuration):target;}
 };
 enum class AnimationState : unsigned { Idle, Walk, Run, Sprint, Action };
 struct AnimationStateMachine {
