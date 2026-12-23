@@ -1,0 +1,19 @@
+PASS 30 FPS
+PASS 60 FPS
+PASS 120 FPS
+PASS 144 FPS
+PASS accumulator
+PASS interpolation boundary
+PASS interpolation midpoint
+PASS diagonal normalized
+PASS sprint
+PASS pause
+PASS resume
+PASS overload cap and discarded time
+PASS alpha range
+PASS bounds
+PASS configuration
+PASS reset
+PASS invalid time
+PASS invalid input
+18/18 passed

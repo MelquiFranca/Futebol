@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Compile the actual C++ core to WebAssembly and embed it into offline HTML."""
+import base64, os, pathlib, subprocess
+root = pathlib.Path(__file__).resolve().parents[1]
+out = root / 'dist'; out.mkdir(exist_ok=True)
+exports = 'reset config advance pause x z raw_x raw_z ticks dropped discarded alpha'.split()
+cmd = [os.environ.get('CXX_WASM','clang++'), '--target=wasm32', '-std=c++23', '-O2', '-nostdlib', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-I'+str(root/'src'), str(root/'src/core/simulation.cpp'), str(root/'src/platform/wasm.cpp'), '-Wl,--no-entry', *['-Wl,--export=game_'+x for x in exports], '-o',str(out/'core.wasm')]
+subprocess.run(cmd,check=True)
+html=(root/'web/index.template.html').read_text(encoding='utf-8'); html=html.replace('__WASM_BASE64__',base64.b64encode((out/'core.wasm').read_bytes()).decode())
+(out/'index.html').write_text(html,encoding='utf-8'); print('Built',out/'index.html')

@@ -1,0 +1,54 @@
+name: Validate and publish lab
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang lld
+      - run: cmake --preset core && cmake --build --preset core && ctest --preset core
+      - run: python3 tools/build_web.py
+      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: python3 tools/test_browser.py
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+  desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cmake --preset desktop
+      - run: cmake --build --preset desktop
+      - run: ctest --preset desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: futebol-windows
+          path: |
+            build/desktop/futebol_desktop.exe
+            build/desktop/SDL3.dll
+            build/desktop/config/
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [validate, desktop-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,28 @@
+"""Optional browser smoke test: pip install playwright; playwright install chromium."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os, re
+html=(Path(__file__).resolve().parents[1]/'dist/index.html').read_text(encoding='utf-8')
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
+    for mobile in (False, True):
+        context=browser.new_context(**(p.devices['iPhone 13'] if mobile else {'viewport':{'width':1200,'height':850}}))
+        page=context.new_page(); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+        page.set_content(html);page.wait_for_function("document.querySelector('#status').textContent.includes('ativo')")
+        page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
+        assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
+        assert '12/12' in page.locator('#results').inner_text()
+        page.locator('#reset').click()
+        if mobile:
+            # Real Chromium touch events through CDP, emulating a phone.
+            cdp=context.new_cdp_session(page);button=page.locator('[data-dir=right]');button.scroll_into_view_if_needed();r=button.bounding_box();x=r['x']+r['width']/2;y=r['y']+r['height']/2
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(350);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        else:
+            page.keyboard.down('KeyD');page.wait_for_timeout(350);page.keyboard.up('KeyD')
+        pos=float(re.search(r'X: ([\d.-]+)',page.locator('#detail').inner_text())[1]);assert pos>0.3, pos
+        page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
+        assert not errors,errors
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM 12/12; pause; no JS errors; no horizontal overflow')
+        context.close()
+    browser.close()

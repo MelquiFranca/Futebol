@@ -1,0 +1,2 @@
+Desktop keyboard: PASS; WASM 12/12; pause; no JS errors; no horizontal overflow
+Mobile touch: PASS; WASM 12/12; pause; no JS errors; no horizontal overflow
