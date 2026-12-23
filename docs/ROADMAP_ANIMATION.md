@@ -59,3 +59,5 @@ Refinamento 30: sete clipes reescritos com 13 keys, trajetórias independentes p
 Animation Lab: bola demonstrativa de raio 11 cm em condução, recepção, passes, chutes, desarmes, defesas e proteção/disputa. Trajetória determinística pela timeline, contato estimado por FK, bola separada do skinning, desktop e web, também no esqueleto. Não altera física da partida; sem colisão/IK real. Testes de visibilidade, altura e trajetória adicionados; CI e visual pendentes.
 
 Refinamento goleiro: alvo independente da bola compartilhado entre render e pose, alcance bilateral por CCD limitado em ombro/cotovelo/punho, aproximação progressiva e recolhimento. Defesa baixa, alta e mergulhos. Teste de redução de erro de contato; sem garantia de contato exato em alvos fora do alcance, sem física de preensão. CI e visual pendentes.
+
+33: Seis clipes de reação bilaterais: desequilíbrio lateral (0,8 s), tropeço (1,2 s), queda lateral e recuperação (2 s). Nove keys por clipe, resposta assimétrica dos membros e retorno à pose Idle. Catálogo 44 clipes. Sem ragdoll, colisão com solo, seleção por impacto real ou integração na partida. CI anterior em execução; novo CI e visual pendentes.

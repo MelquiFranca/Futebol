@@ -459,5 +459,42 @@ template<DuelMove M,bool L> inline const AnimationClip& duel_variant(){
  static const AnimationKey keys[]={duel_key(0,M,L),duel_key(1,M,L),duel_key(2,M,L),duel_key(3,M,L),duel_key(4,M,L),duel_key(5,M,L),duel_key(6,M,L)};
  static const AnimationClip c{M==DuelMove::Shield?(L?"Shield left":"Shield right"):M==DuelMove::Shoulder?(L?"Shoulder duel left":"Shoulder duel right"):M==DuelMove::Absorb?(L?"Absorb left":"Absorb right"):(L?"Orient left":"Orient right"),keys[6].time,keys,7,M==DuelMove::Shield};return c;
 }
+// Finite reactions, mirrored in model space. Recovery is authored, not ragdoll.
+enum class ReactionMove { Stagger, Stumble, Fall };
+inline AnimationKey reaction_key(unsigned f,ReactionMove move,bool left){
+ constexpr float phase[]={0,.08f,.18f,.30f,.44f,.58f,.72f,.86f,1};
+ constexpr float impact[]={0,.65f,1,.85f,.50f,.28f,.12f,.03f,0};
+ constexpr float fallDrop[]={0,.04f,.18f,.42f,.68f,.65f,.38f,.12f,0};
+ constexpr float fallRoll[]={0,.12f,.35f,.72f,1.1f,1.05f,.65f,.18f,0};
+ constexpr float step[]={0,.08f,.34f,.55f,.24f,-.12f,-.06f,.03f,0};
+ constexpr float recover[]={0,.10f,.28f,.55f,.70f,.48f,.30f,.12f,0};
+ float duration=move==ReactionMove::Stagger?.8f:move==ReactionMove::Stumble?1.2f:2.f;
+ AnimationKey k=idle_key(phase[f]*duration,0,0);
+ if(f==0||f==8)return k;
+ float sign=left?1.f:-1.f,e=impact[f],b=recover[f],s=step[f];
+ bool fall=move==ReactionMove::Fall,trip=move==ReactionMove::Stumble;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ float lean=fall?-sign*fallRoll[f]:-sign*.22f*e;
+ set(Joint::Pelvis,lean,sign*.10f*e,trip?-.22f*e:0);
+ set(Joint::Spine,fall?-.08f*sign*e:-lean*.35f,0,trip?-.30f*e:-.08f*b);
+ set(Joint::Chest,sign*.07f*e,-sign*.12f*e,trip?-.12f*e:0);
+ set(Joint::Head,sign*.10f*e,0,.08f*e);
+ set(left?Joint::HipL:Joint::HipR,-sign*.12f*e,0,trip?s:fall?.35f*b:.16f*b);
+ set(left?Joint::HipR:Joint::HipL,sign*.08f*b,0,trip?-s*.45f:.28f*b);
+ set(left?Joint::KneeL:Joint::KneeR,0,0,-(trip?.65f: .40f)*b);
+ set(left?Joint::KneeR:Joint::KneeL,0,0,-(fall?1.4f:.55f)*b);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,0,.18f*b);
+ set(left?Joint::AnkleR:Joint::AnkleL,0,0,.22f*b);
+ set(left?Joint::ShoulderL:Joint::ShoulderR,-sign*.45f*e,0,(trip?.95f:.55f)*e);
+ set(left?Joint::ShoulderR:Joint::ShoulderL,sign*.22f*b,0,(fall?.65f:.25f)*b);
+ set(left?Joint::ElbowL:Joint::ElbowR,0,0,.18f*e);
+ set(left?Joint::ElbowR:Joint::ElbowL,0,0,.65f*b);
+ k.rootOffset={trip?.23f*b:0,fall?-fallDrop[f]:-.09f*b,sign*(fall?.38f*b:trip?.06f*e:.14f*e)};
+ return k;
+}
+template<ReactionMove M,bool L> inline const AnimationClip& reaction_variant(){
+ static const AnimationKey keys[]={reaction_key(0,M,L),reaction_key(1,M,L),reaction_key(2,M,L),reaction_key(3,M,L),reaction_key(4,M,L),reaction_key(5,M,L),reaction_key(6,M,L),reaction_key(7,M,L),reaction_key(8,M,L)};
+ static const AnimationClip c{M==ReactionMove::Stagger?(L?"Stagger left":"Stagger right"):M==ReactionMove::Stumble?(L?"Stumble left":"Stumble right"):(L?"Fall left":"Fall right"),keys[8].time,keys,9,false};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
