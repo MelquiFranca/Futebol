@@ -1,14 +1,14 @@
 #pragma once
 #include "gameplay/player/controller.hpp"
 namespace futebol::surface {
-enum class Kind : unsigned { Dirt, Grass, Synthetic, Mixed, GrassCross, GrassDiagonal, GrassChecker, GrassUniform, Count };
+enum class Kind : unsigned { Dirt, Grass, Synthetic, Mixed, GrassCross, GrassDiagonal, GrassChecker, GrassUniform, GrassCircular, Count };
 struct Profile {
  double rolling, bounce, player_grip;
  float red,green,blue, rate, ball_rate, impact, life, size, gravity, drag;
 };
 inline constexpr Profile profile(Kind k){
  switch(k){
- case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassUniform:case Kind::Grass:return {.45,.55,1,.39f,.49f,.22f,2.0f,.5f,1.5f,.28f,.055f,3.8f,4.5f};
+ case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassCircular:case Kind::GrassUniform:case Kind::Grass:return {.45,.55,1,.39f,.49f,.22f,2.0f,.5f,1.5f,.28f,.055f,3.8f,4.5f};
  case Kind::Synthetic:return {.40,.58,1,.23f,.28f,.22f,1.4f,.35f,1,.25f,.038f,4.5f,4.5f};
  default:return {.45,.55,.96,.70f,.49f,.30f,5,1.8f,2.5f,.28f,.17f,1.2f,5.0f};
  }

@@ -4,3 +4,5 @@ Partículas: pool fixo de 384, emissão por distância percorrida de todos os jo
 Atmosfera: névoa dependente da profundidade e tonalidade fria, preservando superfícies claras. Não há novas luzes dinâmicas nem shadow maps; etapa de iluminação permanece parcial. Renderização e testes em OpenGL/WebGL; validação depende do CI. Sem medição física de FPS.
 ## Refinamento de poeira e gramados
 Poeira curta, suave, com dispersão lateral e velocidade limitada. Cada partícula guarda o perfil do contato. Gramado irregular usa classificação determinística por célula compartilhada com a malha. Cortes longitudinais, transversais, diagonais, xadrez e uniforme alteram apenas a cor visual. Areia e quadra rígida não são selecionáveis; camadas antigas de textura permanecem reservadas para compatibilidade. Física da bola no gramado misto mantém calibração global, sem mudança local de atrito.
+
+Corte circular concêntrico: opção 8, anéis radiais centrados no meio-campo, calculados em metros para preservar círculos reais, com contraste alternado e interpolação de cor na malha existente. Mesmo perfil físico e partículas da grama natural.

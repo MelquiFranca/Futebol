@@ -107,7 +107,8 @@ template<unsigned Capacity> struct MeshBuffer {
     }
 };
 using Mesh=MeshBuffer<16000>;
-inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:case surface::Kind::Mixed:case surface::Kind::GrassCross:case surface::Kind::GrassDiagonal:case surface::Kind::GrassChecker:case surface::Kind::GrassUniform:return Material::Turf;default:return Material::Dirt;}}
+inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:case surface::Kind::Mixed:case surface::Kind::GrassCross:case surface::Kind::GrassDiagonal:case surface::Kind::GrassChecker:case surface::Kind::GrassCircular:case surface::Kind::GrassUniform:return Material::Turf;default:return Material::Dirt;}}
+inline float circular_cut(float x,float z,float half_width){float r=root(x*x+z*z)/(half_width*.19f);int band=int(r);float f=r-band;float edge=clamp((f-.82f)/.18f,0,1);float sign=band%2?1.f:-1.f;return .13f*sign*(1-2*edge);}
 inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dirt){
     m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
     auto material=surface_material(kind);auto profile=surface::profile(kind);grass={profile.red*.65f,profile.green*.65f,profile.blue*.65f};
@@ -116,6 +117,7 @@ inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dir
     auto turf=[&](int i,int j,surface::Kind local,float cut){auto profile=surface::profile(local);float x=-1+2.f*i/40,z=-1+2.f*j/24;
         unsigned k=unsigned(i+1)*73856093u^unsigned(j+1)*19349663u;k^=k>>13;k*=1274126177u;
         float variation=(float(k&255u)/255-.5f)*.035f;
+        if(kind==surface::Kind::GrassCircular)cut=circular_cut(x*l,z*w,w);
         float light=(.92f+cut)-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
         float ax=x<0?-x:x;float goalWear=clamp(1-(1-ax)*9-z*z*12,0,1);
         float centerWear=clamp(1-(x*x+z*z)*18,0,1);float dirt=.065f*goalWear+.035f*centerWear;
