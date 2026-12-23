@@ -55,3 +55,6 @@ Quatro imagens adicionais fornecidas pelo usuário: armário de uniformes, sele�
 
 ## Etapa 01 — implementação inicial
 Character Lab isolado com modelo atual compartilhado, plataforma, câmera orbital, elevação, zoom e três vistas. Desktop F9, navegador menu Character Lab. Simulação não avança durante inspeção. Wireframe, ortográfica, materiais de estúdio dedicados e nova anatomia ficam para etapas seguintes. CI e revisão visual pendentes.
+
+## Etapa 02 — infraestrutura de malhas
+IndexedMesh com posição, normal, UV, índices, normais ponderadas por área, validação de índices e capacidade, costura UV e arestas rígidas. Plataforma circular do Character Lab usa a infraestrutura. Ponte expande índices para o formato atual de nove floats e aplica iluminação suave por vértice; GPU ainda não usa EBO nem atributos de normal dedicados. Jogador antigo preservado. Testes de topologia, normais, UV, capacidade e integração. Próxima etapa: proporções corporais.

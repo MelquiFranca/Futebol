@@ -7,7 +7,7 @@
 #ifndef far
 #define far
 #endif
-#include "renderer/playground.hpp"
+#include "renderer/character_lab.hpp"
 #undef near
 #undef far
 using namespace futebol::render;
@@ -21,5 +21,13 @@ int main(){
     bool finite=true;for(unsigned i=0;i<field.count;++i){auto v=field.data[i];finite=finite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z)&&v.r>=0&&v.r<=1&&v.g>=0&&v.g<=1&&v.b>=0&&v.b<=1;}check(finite,"finite vertices and valid colors");
     bool safe=true;for(int mode=0;mode<3;++mode)for(float aspect:{.5f,1.6f,4.f}){auto mat=camera(aspect,mode,4,2,1);for(auto v:mat.m)safe=safe&&std::isfinite(v);float tx=mode==1?2.6f:0,tz=mode==1?1.3f:0;float w=mat.m[3]*tx+mat.m[11]*tz+mat.m[15];float x=mat.m[0]*tx+mat.m[8]*tz+mat.m[12],y=mat.m[1]*tx+mat.m[9]*tz+mat.m[13],z=mat.m[2]*tx+mat.m[10]*tz+mat.m[14];safe=safe&&w>0&&std::abs(x/w)<.001&&std::abs(y/w)<.001&&std::abs(z/w)<1;}check(safe,"camera targets and clip depth across viewports");
     build_field(field,{25,15});finish_field(field,{25,15});bool edge=false;for(unsigned i=0;i<field.count;++i)edge=edge||field.data[i].x>26;check(edge&&!field.overflow,"parameterized field");
+    characters::IndexedMesh<256,768> model;characters::pedestal(model);
+    check(model.vertexCount==132&&model.indexCount==384&&!model.overflow,"indexed pedestal topology");
+    bool valid=true;for(unsigned i=0;i<model.vertexCount;++i){auto v=model.vertices[i];valid=valid&&std::abs(dot(v.normal,v.normal)-1)<.001f&&v.u>=-.001f&&v.u<=1.001f&&v.v>=-.001f&&v.v<=1.001f;}for(unsigned i=0;i<model.indexCount;++i)valid=valid&&model.indices[i]<model.vertexCount;
+    check(valid,"indexed normals UVs and index bounds");
+    check(dot(model.vertices[0].normal,model.vertices[64].normal)>.999f&&model.vertices[0].u==0&&model.vertices[64].u==1,"smooth UV seam");
+    check(model.vertices[0].normal.x>.9f&&model.vertices[66].normal.y<-.99f&&model.vertices[99].normal.y>.99f,"outward normals and hard cap edges");
+    MeshBuffer<3> small;check(!model.append(small,{1,1,1})&&small.count==0&&small.overflow,"atomic capacity guard");
+    build_character_lab(actors);check(!actors.overflow&&actors.count>model.indexCount,"indexed platform in character lab");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
