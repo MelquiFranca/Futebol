@@ -92,5 +92,18 @@ int main(){
     characters::Identity identity;check(!characters::set_identity(identity,5,0)&&!characters::set_identity(identity,0,5)&&characters::set_identity(identity,0,4)&&identity.skin==4,"identity option bounds");
     bool identitiesValid=true;for(unsigned i=0;i<5;++i){identity.beard=i;identity.hair=i;identity.skin=i;identity.eyes=i%4;identity.face=i%3;build_character_lab(lab,characters::HairStyle::Curly,identity);identitiesValid=identitiesValid&&!lab.overflow&&lab.count>0;}
     check(identitiesValid,"identity combinations within character mesh budget");
+    bool napeCovered=true;
+    for(unsigned style=0;style<6;++style){
+        hairMesh.clear();characters::build_hair(hairMesh,static_cast<characters::HairStyle>(style),{.1f,.08f,.05f});
+        bool low=false,mid=false,upper=false,faceClear=true;
+        for(unsigned i=0;i<hairMesh.count;++i){auto v=hairMesh.data[i];
+            if(v.y<1.59f&&v.x<-.10f)low=true;
+            if(v.y>1.61f&&v.y<1.64f&&v.x<-.125f)mid=true;
+            if(v.y>1.66f&&v.y<1.69f&&v.x<-.125f)upper=true;
+            if(v.y<1.69f&&v.x>.06f)faceClear=false;
+        }
+        napeCovered=napeCovered&&low&&mid&&upper&&faceClear&&!hairMesh.overflow;
+    }
+    check(napeCovered,"all hairstyles cover posterior skull toward nape without facial intrusion");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

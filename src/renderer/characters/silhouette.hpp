@@ -189,6 +189,18 @@ enum class HairStyle:unsigned {Classic,Curly,Swept,Buzz,Ponytail,Mohawk,Count};
 template<unsigned C> void build_hair(MeshBuffer<C>& m,HairStyle style,RGB color){
  const ProfileRing cap[]={{1.695f,-.018f,0,.119f,.111f},{1.735f,-.014f,0,.124f,.116f},{1.775f,-.014f,0,.094f,.091f},{1.804f,-.014f,0,.031f,.033f}};
  loft<16>(m,cap,color);
+ // Occipital coverage follows the rear skull, tapering toward the nape.
+ // Forward edge stays behind the ears and leaves the face unobstructed.
+ const float thickness=style==HairStyle::Buzz||style==HairStyle::Mohawk?.004f:.014f;
+ const ProfileRing nape[]={
+  {1.555f,-.069f,0,.023f,.045f},
+  {1.585f,-.078f,0,.035f+thickness,.073f},
+  {1.625f,-.070f,0,.052f+thickness,.092f},
+  {1.675f,-.058f,0,.064f+thickness,.102f},
+  {1.715f,-.040f,0,.088f+thickness,.109f},
+  {1.750f,-.025f,0,.099f+thickness,.100f}
+ };
+ loft<16>(m,nape,color);
  if(style==HairStyle::Buzz)return;
  if(style==HairStyle::Classic||style==HairStyle::Swept||style==HairStyle::Ponytail){
   const float rise=style==HairStyle::Swept?.035f:.015f;

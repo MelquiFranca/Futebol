@@ -94,3 +94,6 @@ Seis estilos (curto clássico, cacheado, médio penteado, raspado, rabo de caval
 
 ## Etapa 13 — identidade facial
 Cinco tons de pele, cinco cores de cabelo e barba, quatro cores de olhos, três larguras mandibulares e cinco opções de barba. Seletor web e teclas B/T/C/I/V no desktop; cache invalidado na troca. Testes de limites e orçamento. Variações procedurais, sem texturas, rigging ou persistência. CI e revisão visual pendentes.
+
+### Correção da etapa 12 — cobertura occipital e nuca
+Todos os seis penteados recebem seis anéis posteriores de 16 segmentos, entre 1,555 e 1,750 m, com espessura reduzida para raspado e moicano. A extensão permanece atrás da face e se sobrepõe à base superior. Teste de cobertura posterior em três alturas e ausência de invasão facial. Revisão visual e CI pendentes.
