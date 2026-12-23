@@ -13,6 +13,9 @@ static auto hairStyle=futebol::render::characters::HairStyle::Classic;
 void game_character_hair(unsigned style){if(style>=6)return;auto next=static_cast<futebol::render::characters::HairStyle>(style);if(next!=hairStyle){hairStyle=next;characterMesh.clear();}}
 const float* game_character_lab(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle,identity);return &characterMesh.data[0].x;}
 unsigned game_character_lab_count(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle,identity);return characterMesh.count;}
+static futebol::render::CharacterMesh animationMeshes[2];
+const float* game_animation_lab(unsigned only){auto& m=animationMeshes[only?1:0];if(!m.count)futebol::render::build_animation_lab(m,only!=0);return &m.data[0].x;}
+unsigned game_animation_lab_count(unsigned only){game_animation_lab(only);return animationMeshes[only?1:0].count;}
 const float* game_character_camera(float aspect,float orbit,float elevation,float zoom){static futebol::render::Mat4 m;m=futebol::render::character_camera(aspect,orbit,elevation,zoom);return m.m;}
 const float* game_light_matrices(){static futebol::render::Mat4 m[4];for(int i=0;i<4;++i)m[i]=futebol::render::light_matrix(i);return m[0].m;}
 const float* game_shadow_casters(float x,float z){static futebol::render::ShadowCasters c;auto& s=game_simulation();c.build(x,z,s.ball(),s.alpha(),&s.duel(),&s.team());return c.data;}

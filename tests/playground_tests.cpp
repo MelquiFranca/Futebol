@@ -172,5 +172,7 @@ int main(){
     build_dynamic(matchActors,0,0,{},nullptr,1,false,{1,0},{},false,false,nullptr,nullptr,nullptr,match_actor);
     bool matchMaterial=false;for(unsigned i=0;i<matchActors.count;++i)if(matchActors.data[i].material==14.f)matchMaterial=true;
     check(!matchActors.overflow&&matchMaterial&&matchActors.count>16000,"static match character integration and budget");
+    build_animation_lab(lab,true);check(unsigned(characters::Joint::Count)==25&&!lab.overflow&&lab.count==25*36+24*12,"animation lab skeleton geometry");
+    build_animation_lab(lab,false);check(!lab.overflow&&lab.count>25*36+24*12,"animation lab model geometry");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
