@@ -1,0 +1,51 @@
+# v0.1.7 — Modelagem dos jogadores
+
+Planejamento, sem implementação funcional. Referências fornecidas pelo usuário: 192071.mp4 e 192072.mp4 (Golazo!). Observações: estética cartoon esportiva, silhueta atlética estilizada, contornos escuros, cores fortes, personalização e apresentação isolada em plataforma. Não inferir topologia ou shaders originais. Criar identidade própria e preservar cenário de várzea.
+
+PC prioritário, celular auxiliar. Modelagem antes dos movimentos. Ambiente Vivo permanece reservado.
+
+## Character Lab
+Modo independente da partida, compartilhando malha real com o jogo. Câmera orbital 360°, zoom, pan, vistas ortográficas, inspeção de partes, wireframe, normais, contagem de triângulos, comparação com modelo anterior, iluminação neutra/diurna/noturna/estúdio, PBR/cel shading/outline, personalização e métricas. Mouse e teclado prioritários, toque auxiliar.
+
+## Etapas
+### Fundação
+1. Character Lab independente
+2. Malhas indexadas, normais e UVs
+3. Proporções e escala
+4. Silhueta anatômica
+
+### Anatomia
+5. Tronco e quadril
+6. Ombros e braços
+7. Mãos e dedos
+8. Coxas, joelhos e panturrilhas
+9. Pés e tornozelos
+
+### Identidade
+10. Crânio, mandíbula e orelhas
+11. Olhos, nariz, boca e sobrancelhas
+12. Cabelos modulares
+13. Barbas, pele e variações faciais
+
+### Vestuário
+14. Camisa
+15. Calção e meiões
+16. Chuteiras
+17. Numeração, escudos e acessórios
+18. Goleiro e luvas
+
+### Acabamento
+19. Materiais específicos
+20. Cel shading
+21. Contornos
+
+### Consolidação
+22. Variações corporais e personalização
+23. LOD e preparação para rigging
+24. Integração estática e validação
+
+## Direção técnica proposta
+Proporção inicial 5,5–6 cabeças, A-pose, malhas indexadas, componentes modulares corpo/cabeça/cabelo/uniforme/chuteiras/acessórios, UVs e normais, topologia preparada para deformação. Geometria procedural C++ inicialmente; avaliar importação de modelos autorais se necessário. NPR para jogadores integrado ao cenário existente. Metas provisórias: LOD0 12–25 mil triângulos, LOD1 5–10 mil, LOD2 1,5–4 mil; texturas até 2048. Validar desempenho em PC. Não alterar colisões, física ou gameplay durante modelagem. Rigging, skinning, IK e animações reservados para ciclo posterior.
+
+## Critérios de aceite
+Inspeção isolada funcional, silhueta legível na câmera da partida, ausência de lacunas e interseções visíveis na pose estática, materiais e uniformes distinguíveis, compatibilidade desktop e navegador, CI aprovado e revisão visual do usuário. Metas e parâmetros são propostas, não dados medidos do Golazo!.
