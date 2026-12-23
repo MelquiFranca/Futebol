@@ -9,3 +9,5 @@ F10 desktop, S alterna esqueleto/modelo; menu web Animation Lab. Esqueleto em re
 05 implementada: limites locais por componente do quaternion (tangente do semiângulo), flexão sagital de joelhos/cotovelos, restrições aproximadas para demais articulações, raiz livre. Aplicados antes da FK; testes de hiperextensão, normalização e equivalência de sinais. Não são limites clínicos nem solver swing-twist; calibração visual futura. CI pendente.
 
 06–08 implementadas no Animation Lab: pesos espaciais de até duas influências, paleta global vezes inversa de bind, skinning linear no vertex shader OpenGL/WebGL2. 09 inicial: transições smoothstep compartilhadas por pele e roupa; sem corretivos de volume, colisão de tecido ou revisão visual. UV reaproveitado somente no modelo animado, sem alterar Vertex ou partidas. Modelo e esqueleto alternáveis, sem overlay. CI pendente.
+
+Correção 09: pesos por região de origem da geometria, lado explícito dos membros, cintura fixa na pelve, transições contínuas dentro de cada cadeia. Validação visual pendente.

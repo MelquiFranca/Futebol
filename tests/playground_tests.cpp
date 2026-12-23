@@ -192,5 +192,7 @@ int main(){
     for(unsigned i=0;i<lab.count;++i){auto v=lab.data[i];unsigned packed=unsigned(v.u);characters::SkinWeight sw{packed/32,packed%32,v.v};weightsOk=weightsOk&&sw.a<characters::joint_count&&sw.b<characters::joint_count&&sw.blend>=0&&sw.blend<=1;if(!weightsOk)break;V3 p{v.x,v.y,v.z};auto delta=characters::skin_point(p,sw,bind)-p;bindOk=bindOk&&dot(delta,delta)<1e-8f;auto motion=characters::skin_point(p,sw,animated)-p;moved=moved||dot(motion,motion)>.01f;}
     check(!lab.overflow&&weightsOk&&bindOk&&moved,"skin weights bind identity and animated deformation");
     auto jointA=characters::skin_weight({0,.52f,.115f}),jointB=characters::skin_weight({0,.5201f,.115f});check(jointA.a==jointB.a&&jointA.b==jointB.b&&std::abs(jointA.blend-jointB.blend)<.002f,"smooth knee transition");
+    auto torsoW=characters::region_weight({0,1.15f,.35f},characters::SkinRegion::Torso);auto armW=characters::region_weight({0,1.15f,.35f},characters::SkinRegion::Arm,1);auto shortsW=characters::region_weight({0,.915f,-.01f},characters::SkinRegion::Shorts,1);
+    check(torsoW.a==unsigned(characters::Joint::Pelvis)&&torsoW.b==unsigned(characters::Joint::Spine)&&armW.a==unsigned(characters::Joint::ShoulderL)&&shortsW.blend==0,"anatomical ownership prevents cross-region influence");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

@@ -443,10 +443,12 @@ template<unsigned C> void build_keeper_glove(MeshBuffer<C>& m,float side){
 }
 enum class CharacterLOD : unsigned { Full, Medium, Far };
 inline CharacterLOD character_lod(float distance){return distance<12.f?CharacterLOD::Full:distance<25.f?CharacterLOD::Medium:CharacterLOD::Far;}
-template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={},CharacterLOD lod=CharacterLOD::Full){
+enum class SkinRegion { Torso, Waist, Head, Arm, Leg, Shorts, Foot, Accessory };
+template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={},CharacterLOD lod=CharacterLOD::Full,void (*bind)(MeshBuffer<C>&,unsigned,SkinRegion,float)=nullptr){
+ auto region=[&](unsigned first,SkinRegion part,float side=0.f){if(bind)bind(m,first,part,side);};
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  if(id.keeper){shirt={.18f,.48f,.28f};shorts={.13f,.16f,.18f};}
- unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;if(lod!=CharacterLOD::Far)build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);if(lod==CharacterLOD::Full)build_jersey_ink(m,shirt);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
+ unsigned modelStart=m.count;unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;if(lod!=CharacterLOD::Far)build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);if(lod==CharacterLOD::Full)build_jersey_ink(m,shirt);region(modelStart,SkinRegion::Torso);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);region(start,SkinRegion::Waist);start=m.count;unsigned headStart=start;
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);if(lod!=CharacterLOD::Far)build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
@@ -456,14 +458,16 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={},Chara
  // Scale lower facial width only; keep cranial vault and hair attachment unchanged.
  float jawScale=id.face==1?1.12f:id.face==2?.87f:1.f;
  for(unsigned i=faceStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.65f-v.y)/.12f,0,1);v.z*=1+(jawScale-1)*weight;}
+ region(headStart,SkinRegion::Head);
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
- start=m.count;build_sleeve(m,s,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
+ unsigned armStart=m.count;start=m.count;build_sleeve(m,s,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
  if(id.keeper){build_keeper_arm(m,s,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_keeper_glove(m,s);tag_material(m,start,CharacterMaterial::Rubber);}else{mirrored_profile(m,arm_profile,s,skin);build_hand(m,s,skin);tag_material(m,start,CharacterMaterial::Skin);}
- start=m.count;build_sock(m,s,sock,shirt);tag_material(m,start,CharacterMaterial::Fabric);
- start=m.count;leg_section(m,knee_thigh_profile,s,skin);tag_material(m,start,CharacterMaterial::Skin);
- start=m.count;build_shorts_leg(m,s,shorts);tag_material(m,start,CharacterMaterial::Fabric);
- if(lod==CharacterLOD::Full)build_boot(m,s,boot);else{start=m.count;build_foot(m,s,boot);tag_material(m,start,CharacterMaterial::Leather);}
+ region(armStart,SkinRegion::Arm,s);
+ start=m.count;build_sock(m,s,sock,shirt);tag_material(m,start,CharacterMaterial::Fabric);region(start,SkinRegion::Leg,s);
+ start=m.count;leg_section(m,knee_thigh_profile,s,skin);tag_material(m,start,CharacterMaterial::Skin);region(start,SkinRegion::Leg,s);
+ start=m.count;build_shorts_leg(m,s,shorts);tag_material(m,start,CharacterMaterial::Fabric);region(start,SkinRegion::Shorts,s);start=m.count;
+ if(lod==CharacterLOD::Full)build_boot(m,s,boot);else{start=m.count;build_foot(m,s,boot);tag_material(m,start,CharacterMaterial::Leather);}region(start,SkinRegion::Foot,s);
  }
- start=m.count;if(!id.keeper&&lod==CharacterLOD::Full)build_kit_accessories(m);tag_material(m,start,CharacterMaterial::Fabric);
+ start=m.count;if(!id.keeper&&lod==CharacterLOD::Full)build_kit_accessories(m);tag_material(m,start,CharacterMaterial::Fabric);region(start,SkinRegion::Accessory);
 }
 }
