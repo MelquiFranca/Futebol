@@ -42,14 +42,38 @@ template<unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color
  for(unsigned i=0;i<S;++i){mesh.triangle(bottom,i,i+1);unsigned a=(N-1)*(S+1)+i;mesh.triangle(top,a+1,a);}
  mesh.normals();for(unsigned j=0;j<N;++j){unsigned a=j*(S+1),b=a+S;auto n=unit(mesh.vertices[a].normal+mesh.vertices[b].normal);mesh.vertices[a].normal=mesh.vertices[b].normal=n;}mesh.append(out,color);
 }
+// Positive-side arm profile; mirrored before lofting. Front/back offsets
+// describe the biceps, triceps and olecranon without separate muscle meshes.
+inline constexpr ProfileRing arm_profile[]={
+ {.88f,.008f,.46f,.043f,.045f},
+ {.97f,.004f,.43f,.055f,.056f,0,0,.004f},
+ {1.02f,.008f,.414f,.066f,.065f,0,0,.008f},
+ {1.075f,.012f,.392f,.074f,.072f,0,0,.009f},
+ {1.15f,-.009f,.36f,.061f,.058f,0,.004f},
+ {1.19f,.002f,.345f,.073f,.071f,0,.007f,.009f},
+ {1.235f,.009f,.327f,.083f,.079f,0,.012f,.015f},
+ {1.28f,.003f,.309f,.085f,.082f,0,.009f,.009f},
+ {1.32f,0,.29f,.083f,.08f}
+};
+inline constexpr ProfileRing shoulder_profile[]={
+ {1.28f,0,.30f,.088f,.087f},
+ {1.31f,0,.292f,.095f,.094f},
+ {1.35f,-.004f,.278f,.105f,.103f},
+ {1.39f,-.006f,.26f,.105f,.101f},
+ {1.425f,-.004f,.235f,.091f,.084f},
+ {1.45f,0,.21f,.065f,.059f}
+};
+template<unsigned N> void mirrored_profile(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
+ ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft(m,rings,color);
+}
 inline void build_silhouette(Mesh& m){
  const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  proportion_volume(m,{0,p.height-p.head*.5f,0},{.125f,p.head*.5f,.115f},skin);
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
- const ProfileRing sleeve[]={{1.28f,0,s*.30f,.085f,.085f},{1.36f,0,s*.275f,.10f,.10f},{1.43f,0,s*.23f,.09f,.085f}};loft(m,sleeve,shirt);
- const ProfileRing arm[]={{.88f,0,s*.46f,.043f,.045f},{.98f,0,s*.425f,.055f,.06f},{1.08f,0,s*.39f,.073f,.073f},{1.15f,0,s*.36f,.06f,.06f},{1.23f,0,s*.33f,.08f,.08f},{1.32f,0,s*.29f,.082f,.08f}};loft(m,arm,skin);
+ mirrored_profile(m,shoulder_profile,s,shirt);
+ mirrored_profile(m,arm_profile,s,skin);
  proportion_volume(m,{0,.83f,s*.46f},{.045f,.085f,.055f},skin);
  const ProfileRing leg[]={{.09f,0,s*p.legSide,.048f,.05f},{.18f,-.012f,s*p.legSide,.06f,.06f},{.31f,-.025f,s*p.legSide,.087f,.077f},{.43f,0,s*p.legSide,.07f,.07f},{p.kneeY,.012f,s*p.legSide,.075f,.075f},{.62f,0,s*p.legSide,.09f,.09f},{.76f,0,s*p.legSide,.112f,.105f},{.94f,0,s*p.legSide,.105f,.10f}};loft(m,leg,skin);
  const ProfileRing socks[]={{.09f,0,s*p.legSide,.05f,.052f},{.18f,-.012f,s*p.legSide,.062f,.062f},{.31f,-.025f,s*p.legSide,.089f,.079f},{.43f,0,s*p.legSide,.072f,.072f}};loft(m,socks,sock);

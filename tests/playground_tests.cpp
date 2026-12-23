@@ -44,5 +44,9 @@ int main(){
     bool ordered=true;for(unsigned i=1;i<sizeof(characters::torso_profile)/sizeof(characters::ProfileRing);++i)ordered=ordered&&characters::torso_profile[i].y>characters::torso_profile[i-1].y;
     check(ordered&&characters::torso_profile[3].width<characters::torso_profile[10].width,"ordered torso rings and V silhouette");
     build_character_lab(actors);check(!actors.overflow&&actors.count<actors.capacity,"refined anatomy fits lab buffer");
+    const auto& arm=characters::arm_profile;
+    check(arm[0].width<arm[3].width&&arm[4].width<arm[6].width,"wrist forearm elbow and biceps shaping");
+    bool armOrdered=true;for(unsigned i=1;i<sizeof(arm)/sizeof(arm[0]);++i)armOrdered=armOrdered&&arm[i].y>arm[i-1].y&&arm[i].z<arm[i-1].z;
+    check(armOrdered&&characters::shoulder_profile[2].width>characters::shoulder_profile[5].width,"arm axis and rounded deltoid");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

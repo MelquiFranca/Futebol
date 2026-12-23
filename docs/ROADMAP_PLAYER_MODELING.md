@@ -67,3 +67,6 @@ Tronco ombro-quadril reduzido de 0,52 para 0,46 m; quadril elevado 6 cm, joelhos
 
 ## Etapa 05 — tronco refinado
 14 perfis no tronco e 6 no quadril; modulação angular bilateral de peitoral e dorsais, abdômen suave, curvatura sagital, cintura e glúteos. Mantidos 1,80 m e 46 cm ombro-quadril. Camisa provisória acompanha volumes; sem músculos desenhados ou malha unificada. Testes de simetria, volumes, ordenação e capacidade. Revisão visual e CI pendentes.
+
+## Etapa 06 — ombros e braços
+Perfis espelhados de ombros (6 anéis) e braços (9 anéis), deltoides arredondados, bíceps e tríceps com modulação frontal/posterior, cotovelos e antebraços afunilados até os pulsos. Mantidos marcos e pose A. Mãos provisórias, mangas ainda sobrepostas, sem rigging. Testes de perfil, simetria e capacidade. CI e revisão visual pendentes.
