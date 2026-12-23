@@ -100,8 +100,9 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
     m.box({x+.19f,1.30f,z},{.065f,.045f,.07f},skin);
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
-inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false){
+inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false){
     m.clear();player(m,x,z,true,true,facing);
+    if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);player(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
     float fx=float(facing.x),fz=float(facing.z);
     m.tri({x+fx*1.02f,.04f,z+fz*1.02f},{x+fx*.72f-fz*.17f,.04f,z+fz*.72f+fx*.17f},{x+fx*.72f+fz*.17f,.04f,z+fz*.72f-fx*.17f},{1,.85f,.24f});

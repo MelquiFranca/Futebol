@@ -28,7 +28,22 @@ with sync_playwright() as p:
         page.wait_for_timeout(100)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#playerDebug').uncheck()
+        page.locator('#footballtests').click();page.wait_for_function("document.querySelector('#footballResults').dataset.passed !== undefined")
+        assert page.locator('#footballResults').get_attribute('data-passed')=='true', page.locator('#footballResults').inner_text()
+        assert '12/12' in page.locator('#footballResults').inner_text()
+        page.locator('#practiceMode').click()
+        page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
+        if mobile: page.locator('#practicePass').tap()
+        else: page.locator('#practicePass').click()
+        page.wait_for_function("document.querySelector('#practiceStats').dataset.passes === '1'")
+        page.locator('#practiceRestart').click()
+        page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
+        page.keyboard.down('KeyK')
+        page.wait_for_function("+document.querySelector('#chargeMeter').value > .1")
+        page.keyboard.up('KeyK')
+        page.wait_for_function("document.querySelector('#practiceStats').dataset.shots === '1'")
         page.locator('#lob').click()
+        assert page.locator('#labMode').get_attribute('aria-pressed')=='true'
         page.wait_for_function("+document.querySelector('#ballDetail').dataset.height > 0.15")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#reset').click()
@@ -50,6 +65,6 @@ with sync_playwright() as p:
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12; live lob and analog; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
         context.close()
     browser.close()

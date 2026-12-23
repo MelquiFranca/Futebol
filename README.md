@@ -1,6 +1,6 @@
-# Futebol 2.0 — 0.0.4 Player Controller
+# Futebol 2.0 — 0.0.5 Football Sandbox
 
-Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Apenas um jogador é controlável; a bola tem física independente, os outros jogadores são estáticos.
+Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
 
 ## Validação imediata
 Abra `dist/index.html` em um navegador com JavaScript e WebAssembly habilitados após o build web. O HTML contém o binário WASM integralmente, não requer internet nem servidor. Alguns visualizadores de arquivos móveis não executam JS; nesses casos utilize um site HTTPS (veja abaixo). Direcionais por toque, WASD/setas, Shift/sprint, P/pausa, R/reset. Gamepad padrão: analógico esquerdo e RT, sujeito ao suporte do navegador. O botão **Executar testes C++** cria uma segunda instância do mesmo módulo WASM, sem afetar o marcador atual. `Simular travamento` demonstra o limite de recuperação do loop.
@@ -67,7 +67,14 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Colisões contínuas de círculos no plano X/Z com nove personagens estáticos e postes; deslizamento tangencial e limites do campo considerando o raio do jogador.
 - Web: analógico virtual e direcionais por toque; parâmetros de movimento, três presets de agilidade, telemetria e volumes de colisão. F1 no desktop alterna a visualização de debug. Configuração desktop em config/foundation.cfg.
 - Os controles permanecem orientados aos eixos do campo, independentemente da câmera.
-- Ainda não há animação de passos, fadiga, contato com a bola nem controle dos outros jogadores. Ver docs/PLAYER_CONTROLLER.md.
+- Ainda não há animação de passos, fadiga nem controle dos outros jogadores. O modo de treino integra o jogador à bola. Ver docs/PLAYER_CONTROLLER.md.
+
+## Football Sandbox — treino jogável
+- Abra o treino para dominar e conduzir a bola; anel verde indica posse. J/A (botão inferior) passe, K ou Espaço/B (botão leste) segure e solte para chutar, L/X (botão oeste) lançamento, B no teclado reinicia lance preservando contadores. F2 desktop alterna treino/laboratório; no navegador use os botões de modo. R reinicia a sessão.
+- Controle por proximidade, altura, velocidade relativa e direção; condução com alvo à frente e correção de velocidade limitada. Sprint com bola usa menor velocidade e maior distância de condução. Assistência de passe seleciona companheiro estático dentro do cone de visão; não há troca de jogador nem recepção automática pelo companheiro.
+- Chute carrega até 0,9 s em ticks C++; ação buffered por 0,2 s, recaptura bloqueada temporariamente. Bola continua física após o chute, com colisões em personagens estáticos, traves e chão.
+- Gols e saídas são detectados quando a bola inteira cruza a linha; gols nos dois lados contam para o treino, sem times/placar oficial. Novo lance mantém contadores.
+- Laboratório isolado preserva os cenários antigos, sem posse nem regras. Os controles físicos continuam ajustáveis. Veja docs/FOOTBALL_SANDBOX.md.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

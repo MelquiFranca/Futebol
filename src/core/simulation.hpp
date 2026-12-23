@@ -1,5 +1,5 @@
 #pragma once
-#include "gameplay/player/controller.hpp"
+#include "gameplay/football/sandbox.hpp"
 namespace futebol {
 class Simulation {
 public:
@@ -18,10 +18,16 @@ public:
     [[nodiscard]] double discarded_seconds() const noexcept { return discarded_; }
     const Config& config() const noexcept { return config_; }
     Vec2 facing() const noexcept { return unit(state_.previous_facing+(state_.facing-state_.previous_facing)*alpha()); }
+    gameplay::Sandbox& sandbox() noexcept { return sandbox_; }
+    const gameplay::Sandbox& sandbox() const noexcept { return sandbox_; }
+    void set_sandbox(bool enabled) noexcept;
+    void restart_drill() noexcept;
+    void football_action(gameplay::Action action) noexcept { if(!paused_||action==gameplay::Action::Cancel)sandbox_.command(action); }
     physics::Ball& ball() noexcept { return ball_; }
     const physics::Ball& ball() const noexcept { return ball_; }
 private:
     physics::Ball ball_{};
+    gameplay::Sandbox sandbox_{};
     void tick(Input input) noexcept;
     Config config_{};
     State state_{};

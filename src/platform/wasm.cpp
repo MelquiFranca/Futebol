@@ -21,8 +21,8 @@ double game_player_vz(){return sim.state().velocity.z;}
 double game_player_fx(){return sim.state().facing.x;}
 double game_player_fz(){return sim.state().facing.z;}
 unsigned game_player_contacts(){return sim.state().contacts;}
-void game_ball_place(double x,double y,double z){sim.ball().reset({x,y,z});}
-void game_ball_launch(double x,double y,double z,double spin){if(!sim.paused())sim.ball().launch({x,y,z},{0,spin,0});}
+void game_ball_place(double x,double y,double z){sim.set_sandbox(false);sim.ball().reset({x,y,z});}
+void game_ball_launch(double x,double y,double z,double spin){if(!sim.paused()){sim.set_sandbox(false);sim.ball().launch({x,y,z},{0,spin,0});}}
 void game_ball_config(double gravity,double restitution,double rolling,double drag,double magnus){auto c=sim.ball().config;c.gravity=gravity;c.restitution=restitution;c.rolling=rolling;c.drag=drag;c.magnus=magnus;sim.ball().configure(c);}
 double game_ball_x(){return sim.ball().position.x;}
 double game_ball_y(){return sim.ball().position.y;}
@@ -35,4 +35,19 @@ double game_ball_spin(){return sim.ball().spin.y;}
 unsigned game_ball_contacts(){return sim.ball().contacts;}
 unsigned game_ball_grounded(){return sim.ball().grounded?1:0;}
 unsigned game_ball_trail_count(){return sim.ball().trail_count;}
+void game_football_mode(int enabled){sim.set_sandbox(enabled!=0);}
+int game_football_enabled(){return sim.sandbox().enabled?1:0;}
+void game_football_restart(){sim.restart_drill();}
+void game_football_action(int action){if(action>=1&&action<=5)sim.football_action(static_cast<futebol::gameplay::Action>(action));}
+void game_football_config(double reach,double gain,double assist,double power,double pace){auto c=sim.sandbox().config;c.control_radius=reach;c.dribble_gain=gain;c.pass_assist=assist;c.shot_max=power;c.possession_speed=pace;sim.sandbox().configure(c);}
+unsigned game_football_state(){return static_cast<unsigned>(sim.sandbox().possession);}
+unsigned game_football_event(){return static_cast<unsigned>(sim.sandbox().event);}
+unsigned game_football_goals(){return sim.sandbox().goals;}
+unsigned game_football_outs(){return sim.sandbox().outs;}
+unsigned game_football_passes(){return sim.sandbox().passes;}
+unsigned game_football_shots(){return sim.sandbox().shots;}
+unsigned game_football_controls(){return sim.sandbox().controls;}
+unsigned game_football_losses(){return sim.sandbox().losses;}
+double game_football_charge(){return sim.sandbox().power;}
+double game_football_last_power(){return sim.sandbox().last_power;}
 }

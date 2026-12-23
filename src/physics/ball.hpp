@@ -67,7 +67,7 @@ struct Ball {
         }
         return false;
     }
-    void step(double dt,double half_length=20,double half_width=12){
+    void step(double dt,double half_length=20,double half_width=12,const Capsule* bodies=nullptr,int body_count=0){
         if(!(dt>0&&dt<=.05))return;
         previous=position;
         double speed=length(velocity);
@@ -99,6 +99,11 @@ struct Ball {
             for(int i=0;i<6;++i){if(absolute(position.x-goals[i].a.x)>radius+post_radius+absolute(velocity.x)*remaining+.001)continue;
                 double t;V3 n;if(sweep(position,velocity,hit,goals[i],t,n)){hit=t;normal=n;collider=i;}
             }
+            for(int i=0;i<body_count;++i){
+                double reach=radius+bodies[i].radius+speed*remaining+.001;
+                if(absolute(position.x-bodies[i].a.x)>reach||absolute(position.z-bodies[i].a.z)>reach)continue;
+                double t;V3 n;if(sweep(position,velocity,hit,bodies[i],t,n)){hit=t;normal=n;collider=7+i;}
+            }
             position=position+velocity*hit;remaining-=hit;
             if(collider<0)break;
             ++contacts;double vn=dot(velocity,normal);
@@ -108,8 +113,9 @@ struct Ball {
                 if(velocity.y<.30){velocity.y=0;grounded=true;}else grounded=false;
             }else{
                 // Resolve penetration, then reflect only the approaching normal component.
-                V3 q=closest(position,goals[collider]);position=q+normal*(radius+post_radius+.0001);
-                if(vn<0)velocity=velocity-normal*((1+config.post_restitution)*vn);
+                const Capsule c=collider>6?bodies[collider-7]:goals[collider];
+                V3 q=closest(position,c);position=q+normal*(radius+c.radius+.0001);
+                if(vn<0)velocity=velocity-normal*((1+(collider>6?.35:config.post_restitution))*vn);
                 if(velocity.y>.05)grounded=false;
             }
         }
