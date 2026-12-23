@@ -203,5 +203,14 @@ int main(){
     characters::AnimationClip translationClip{"translation",2,translationKeys,2};auto translated=characters::sample_clip(translationClip,.5f);
     check(std::abs(translated.rootOffset.x-.5f)<1e-6f,"clip root translation interpolation");
     translationKeys[1].time=0;check(!characters::valid_clip(translationClip)&&characters::sample_clip(translationClip,1).rootOffset.x==0,"invalid clip fallback");
+    characters::AnimationPlayer player;player.play();player.advance(.125f);player.pause();player.advance(.125f);
+    check(std::abs(player.time-.125f)<1e-6f,"playback pause and elapsed time");
+    player.seek(.9f);player.loop=false;player.play();player.advance(.2f);
+    check(player.state==characters::PlaybackState::Finished&&player.time==1,"playback finish");
+    player.seek(.9f);player.loop=true;player.play();player.advance(.2f);
+    check(std::abs(player.time-.1f)<1e-5f,"playback loop");
+    player.stop();player.step(1);check(std::abs(player.time-1.f/60)<1e-6f,"playback frame step");
+    characters::AnimationStateMachine machine;
+    check(machine.update(.1f,1,false,false)&&machine.state==characters::AnimationState::Walk&&!machine.update(.1f,1,false,false)&&machine.elapsed>.09f&&machine.update(.1f,4,true,false)&&machine.state==characters::AnimationState::Sprint&&machine.update(.1f,4,true,true)&&machine.state==characters::AnimationState::Action,"animation state transitions");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

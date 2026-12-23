@@ -1,7 +1,7 @@
 #pragma once
 #include "renderer/characters/silhouette.hpp"
 #include "renderer/characters/skinning.hpp"
-#include "renderer/characters/animation_clip.hpp"
+#include "renderer/characters/animation_player.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
 inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
