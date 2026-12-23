@@ -141,3 +141,6 @@ Folga lateral da camisa na cintura reduzida de 60 para 24 mm por lado; profundid
 
 ### Reconstrução anatômica da junção pélvica
 Substituição do quadril fechado e sobreposto por superfície aberta com perímetro compartilhado com os dois ramos do short. Raízes das pernas convergem para costura central e arco externo do quadril; removidos tampões e cós volumoso separado. Comprimento e abertura inferior mantidos. Teste de coincidência da junção e simetria; CI e inspeção visual pendentes.
+
+## Etapa 22 — biotipos e altura
+Três biotipos (atlético esguio padrão, longilíneo, robusto) e alturas nominais 1,70/1,80/1,90 m. Transformação conjunta da malha do jogador e uniforme, suavizada na transição do pescoço; pedestal intacto. Desktop N/M e seletores web, slots WASM 6/7. Teste de nove combinações e limites. Sem alteração da jogabilidade, sem persistência ou rigging. CI e inspeção visual pendentes.

@@ -257,14 +257,14 @@ template<unsigned C> void build_hair(MeshBuffer<C>& m,HairStyle style,RGB color)
  }
 }
 enum class BeardStyle:unsigned {None,Short,Full,Goatee,Mustache,Count};
-struct Identity {unsigned skin=0,hair=0,eyes=0,face=0,beard=0,keeper=0;};
+struct Identity {unsigned skin=0,hair=0,eyes=0,face=0,beard=0,keeper=0,body=0,height=0;};
 inline constexpr RGB skin_colors[]={{.76f,.68f,.56f},{.92f,.78f,.66f},{.65f,.46f,.32f},{.43f,.28f,.19f},{.27f,.17f,.12f}};
 inline constexpr RGB hair_colors[]={{.105f,.075f,.045f},{.035f,.03f,.025f},{.65f,.47f,.22f},{.48f,.19f,.085f},{.68f,.68f,.66f}};
 inline constexpr RGB eye_colors[]={{.16f,.105f,.065f},{.12f,.28f,.43f},{.22f,.34f,.15f},{.32f,.32f,.30f}};
-inline unsigned identity_limit(unsigned slot){constexpr unsigned limits[]={5,5,4,3,5,2};return slot<6?limits[slot]:0;}
+inline unsigned identity_limit(unsigned slot){constexpr unsigned limits[]={5,5,4,3,5,2,3,3};return slot<8?limits[slot]:0;}
 inline bool set_identity(Identity& id,unsigned slot,unsigned value){
  if(value>=identity_limit(slot))return false;
- unsigned* fields[]={&id.skin,&id.hair,&id.eyes,&id.face,&id.beard,&id.keeper};
+ unsigned* fields[]={&id.skin,&id.hair,&id.eyes,&id.face,&id.beard,&id.keeper,&id.body,&id.height};
  if(*fields[slot]==value)return false;*fields[slot]=value;return true;
 }
 template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB color){
