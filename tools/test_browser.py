@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 import argparse, os, re, time
 parser=argparse.ArgumentParser()
 parser.add_argument('--device', choices=('desktop','mobile','all'), default='all')
+parser.add_argument('--full-mobile', action='store_true', help='Run the original exhaustive mobile suite')
 args=parser.parse_args()
 devices={'desktop':(False,), 'mobile':(True,), 'all':(False,True)}[args.device]
 html=(Path(__file__).resolve().parents[1]/'dist/index.html').read_text(encoding='utf-8')
@@ -20,6 +21,40 @@ with sync_playwright() as p:
         assert page.locator('#mainMenu').is_visible()
         assert not page.locator('#gamePanel').is_visible()
         page.locator('#prefQuality').select_option('low')
+        if mobile and not args.full_mobile:
+            page.locator('#menuCharacter').click()
+            page.wait_for_function("document.querySelector('#field').dataset.characterLab==='true'")
+            assert page.locator('#field').get_attribute('data-gl-error')=='0'
+            page.locator('#labExit').click()
+            page.locator('#menuLab').click()
+            page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
+            assert page.locator('#field').get_attribute('data-gl-error')=='0'
+            page.locator('#practiceMode').click()
+            page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
+            page.locator('#focusToggle').click()
+            page.locator('#joystick').scroll_into_view_if_needed()
+            stick=page.locator('#joystick').bounding_box()
+            action=page.locator('#practicePass').bounding_box()
+            points=[{'x':stick['x']+stick['width']*.85,'y':stick['y']+stick['height']*.5,'id':1}]
+            second={'x':action['x']+action['width']*.5,'y':action['y']+action['height']*.5,'id':2}
+            assert 0 <= second['y'] < page.evaluate('innerHeight')
+            cdp=context.new_cdp_session(page)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points})
+            page.wait_for_function("+document.querySelector('#playerDetail').dataset.speed > 1")
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points+[second]})
+            page.wait_for_function("document.querySelector('#practiceStats').dataset.passes === '1'")
+            assert page.evaluate('joy.id !== null')
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            page.wait_for_function("joy.id === null")
+            page.locator('#focusToggle').click()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.locator('#field').get_attribute('data-gl-error')=='0'
+            screenshots=Path('artifacts/varzea');screenshots.mkdir(parents=True,exist_ok=True)
+            page.locator('#field').screenshot(path=str(screenshots/'mobile.png'))
+            assert not errors,errors
+            print(f"Mobile smoke PASS: WASM, WebGL2, Character Lab, touch movement and simultaneous pass; elapsed {time.monotonic()-started:.1f}s",flush=True)
+            context.close()
+            continue
         page.locator('#prefDuration').select_option('60')
         page.reload();page.wait_for_function("!document.querySelector('#menuLab').disabled")
         assert page.locator('#prefQuality').input_value()=='low'
