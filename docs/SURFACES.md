@@ -8,3 +8,5 @@ Poeira curta, suave, com dispersão lateral e velocidade limitada. Cada partícu
 Corte circular concêntrico: opção 8, anéis radiais centrados no meio-campo, calculados em metros para preservar círculos reais, com contraste alternado e interpolação de cor na malha existente. Mesmo perfil físico e partículas da grama natural.
 
 Gramado irregular: ruído de valor determinístico em três escalas, desgaste localizado e recorte de triângulos pelo contorno interpolado. A classificação de contato usa a mesma interpolação triangular, sem blocos quadrados. A semente é fixa para manter o cenário estável entre execuções.
+
+Partículas de contato: grama natural emite fragmentos vegetais alongados e resíduos terrosos, terra emite poeira suave e pequenos grãos mais pesados. A classificação do material é feita também no ponto de nascimento ao longo do deslocamento, inclusive nas bordas das manchas. Mantidos pool fixo e duração curta. Fragmentos são billboards alongados, não geometria de folhas.

@@ -5,10 +5,11 @@ enum class Kind : unsigned { Dirt, Grass, Synthetic, Mixed, GrassCross, GrassDia
 struct Profile {
  double rolling, bounce, player_grip;
  float red,green,blue, rate, ball_rate, impact, life, size, gravity, drag;
+ bool vegetation=false;
 };
 inline constexpr Profile profile(Kind k){
  switch(k){
- case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassCircular:case Kind::GrassUniform:case Kind::Grass:return {.45,.55,1,.39f,.49f,.22f,2.0f,.5f,1.5f,.28f,.055f,3.8f,4.5f};
+ case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassCircular:case Kind::GrassUniform:case Kind::Grass:return {.45,.55,1,.43f,.58f,.24f,4.5f,2.0f,3.0f,.32f,.065f,3.8f,4.5f,true};
  case Kind::Synthetic:return {.40,.58,1,.23f,.28f,.22f,1.4f,.35f,1,.25f,.038f,4.5f,4.5f};
  default:return {.45,.55,.96,.70f,.49f,.30f,5,1.8f,2.5f,.28f,.17f,1.2f,5.0f};
  }
@@ -33,7 +34,7 @@ inline Kind at(Kind k,physics::V3 p,const Config& c){
  float score=v>=u?a*(1-v)+b*(v-u)+cc*u:a*(1-u)+cc*v+d*(u-v);
  return score>=0?Kind::Dirt:Kind::Grass;
 }
-struct Particle {physics::V3 pos{},prev{},velocity{};float age=0,life=0,size=0;Profile material{};};
+struct Particle {physics::V3 pos{},prev{},velocity{};float age=0,life=0,size=0;Profile material{};float angle=0;bool fragment=false;};
 class Particles {
  unsigned seed=0x37c451u,next=0;
  float carry[11]{};
@@ -47,9 +48,9 @@ public:
  void spawn(physics::V3 at,physics::V3 v,const Profile& s,float strength){
     auto& p=pool[next];next=(next+1)%capacity;++emitted;
     p.pos={at.x+(random()-.5)*.22,.035+random()*.045,at.z+(random()-.5)*.22};p.prev=p.pos;
-    p.material=s;double speed=physics::length({v.x,0,v.z});double drift=speed>0?physics::bound(speed*.10,0,.65)/speed:0;
+    p.material=s;p.fragment=s.vegetation||random()<.22f;p.angle=random()*6.2831853f;if(s.vegetation&&random()<.22f){p.material.red=.53f;p.material.green=.38f;p.material.blue=.23f;}double speed=physics::length({v.x,0,v.z});double drift=speed>0?physics::bound(speed*.10,0,.65)/speed:0;
     p.velocity={-v.x*drift+(random()-.5)*1.5,.18+random()*.38+physics::bound(strength*.035,0,.25),-v.z*drift+(random()-.5)*1.5};
-    p.age=0;p.life=s.life*(.65f+.55f*random());p.size=s.size*(.65f+.8f*random());
+    p.age=0;p.life=s.life*(.65f+.55f*random());p.size=s.size*(.65f+.8f*random());if(p.fragment&&!s.vegetation){p.size*=.35f;p.material.gravity=4.5f;}if(s.vegetation)p.velocity.y+=.28;
  }
  void advance(double dt,const Profile& s){
     for(auto& p:pool)if(p.life>p.age){p.prev=p.pos;p.age+=float(dt);
@@ -58,22 +59,22 @@ public:
       if(p.pos.y<.025){p.pos.y=.025;if(p.velocity.y<0)p.velocity.y=0;}
     }
  }
- void travel(unsigned id,physics::V3 a,physics::V3 b,physics::V3 v,float rate,const Profile& s,const futebol::Config& c){
+ void travel(unsigned id,physics::V3 a,physics::V3 b,physics::V3 v,float rate,Kind kind,bool /*ball_contact*/,const futebol::Config& c){
     double distance=physics::length({b.x-a.x,0,b.z-a.z});
     if(id>=11||!contains(b,c)||distance>.8||distance<.001||rate<=0){if(id<11)carry[id]=0;return;}
     carry[id]+=float(distance)*rate;
     unsigned count=0;
-    while(carry[id]>=1&&count<8){carry[id]-=1;++count;spawn(a+(b-a)*random(),v,s,float(physics::length(v)));}
+    while(carry[id]>=1&&count<8){carry[id]-=1;++count;auto point=a+(b-a)*random();auto local=profile(at(kind,point,c));spawn(point,v,local,float(physics::length(v)));}
  }
  void player(unsigned id, const State& p,Kind kind,const futebol::Config& c){
     auto s=profile(at(kind,{p.position.x,0,p.position.z},c));
     double speed=magnitude(p.velocity);if(speed<.35)return;
-    travel(id,{p.previous.x,0,p.previous.z},{p.position.x,0,p.position.z},{p.velocity.x,0,p.velocity.z},s.rate,s,c);
+    travel(id,{p.previous.x,0,p.previous.z},{p.position.x,0,p.position.z},{p.velocity.x,0,p.velocity.z},s.rate,kind,false,c);
  }
  void ball(const physics::Ball& b,unsigned before,Kind kind,const futebol::Config& c){
     auto s=profile(at(kind,b.position,c));
     if(b.position.y<=physics::Ball::radius+.025&&b.previous.y<=physics::Ball::radius+.025)
-      travel(10,b.previous,b.position,b.velocity,s.ball_rate,s,c);
+      travel(10,b.previous,b.position,b.velocity,s.ball_rate,kind,true,c);
     else carry[10]=0;
     s=profile(at(kind,b.ground_point,c));if(b.ground_serial!=before&&contains(b.ground_point,c)&&s.impact>0){
       unsigned n=unsigned(physics::bound(b.ground_speed*s.impact*.35,1,6));
