@@ -11,7 +11,12 @@ int main(){
  tick(30,{});check(close(magnitude(s.state().velocity),0),"braking stops");
  auto p=s.state().position;tick(120,{});check(close(s.state().position.x,p.x),"no drift at rest");
  s.reset();tick(48,{1,0,true});check(close(magnitude(s.state().velocity),8),"sprint cap");tick(40,{1,0,false});check(close(magnitude(s.state().velocity),5),"sprint release");
- s.reset();tick(30,{1,0,false});tick(1,{-1,0,false});check(s.state().velocity.x>0&&s.state().velocity.x<5&&s.state().facing.x>0,"reversal inertia");tick(40,{-1,0,false});check(close(s.state().velocity.x,-5)&&s.state().facing.x<-.999,"reversal completion");
+ s.reset();tick(30,{1,0,false});tick(1,{-1,0,false});check(s.state().velocity.x>0&&s.state().velocity.x<5&&s.state().facing.x>0,"reversal inertia");
+// Reversal uses agility until velocity crosses zero, then normal acceleration.
+// 19 ticks at 32 m/s² plus 30 ticks at 20 m/s² reach -5 m/s.
+ tick(18,{-1,0,false});bool reversed=close(s.state().velocity.x,-1.0/15.0);
+ tick(29,{-1,0,false});bool approaching=close(s.state().velocity.x,-4.9)&&s.state().facing.x<-.999;
+ tick(1,{-1,0,false});check(reversed&&approaching&&close(s.state().velocity.x,-5)&&s.state().facing.x<-.999,"reversal completion");
  s.reset();tick(1,{0,1,false});check(s.state().facing.x>.99&&s.state().facing.z>0&&close(magnitude(s.state().facing),1),"bounded rotation");
  s.reset();tick(1,{0,1,true});check(s.state().facing.z<.08,"sprint turning reduced");
  s.reset();tick(90,{.5,0,false});check(close(magnitude(s.state().velocity),1.25),"quadratic analog response");

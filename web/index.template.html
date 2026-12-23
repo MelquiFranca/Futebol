@@ -96,7 +96,7 @@ async function motionTests(){
  test('Frenagem',()=>{tick(30,1);tick(30);return near(a.game_player_speed(),0)});
  test('Sprint',()=>{tick(48,1,0,1);return near(a.game_player_speed(),8)});
  test('Fim do sprint',()=>{tick(48,1,0,1);tick(40,1);return near(a.game_player_speed(),5)});
- test('Inércia em reversão',()=>{tick(30,1);tick(1,-1);return a.game_player_vx()>0&&a.game_player_vx()<5&&a.game_player_fx()>0});
+ test('Inércia e conclusão da reversão',()=>{tick(30,1);tick(1,-1);const inertia=a.game_player_vx()>0&&a.game_player_vx()<5&&a.game_player_fx()>0;tick(18,-1);const reversed=near(a.game_player_vx(),-1/15);tick(29,-1);const approaching=near(a.game_player_vx(),-4.9)&&a.game_player_fx()<-.999;tick(1,-1);return inertia&&reversed&&approaching&&near(a.game_player_vx(),-5)&&a.game_player_fx()<-.999});
  test('Rotação limitada',()=>{tick(1,0,1);return a.game_player_fx()>.99&&a.game_player_fz()>0});
  test('Rotação no sprint',()=>{tick(1,0,1,1);return a.game_player_fz()<.08});
  test('Resposta analógica',()=>{tick(90,.5);return near(a.game_player_speed(),1.25)});
