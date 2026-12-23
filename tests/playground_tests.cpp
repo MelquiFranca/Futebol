@@ -250,7 +250,7 @@ int main(){
     check(directionalLoops&&sl.rootOffset.z>0&&sr.rootOffset.z<0&&std::abs(sl.rotations[leftHip].x+sr.rotations[rightHip].x)<1e-6f&&std::abs(sl.rotations[leftHip].z-sr.rotations[rightHip].z)<1e-6f,"directional cycles and mirrored lateral motion");
     auto backPose=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
     check(backPose.rotations[leftHip].z<0&&characters::quat_dot(backPose.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&backPose.rootOffset.y<0,"backward alternating defensive steps");
-    check(&characters::next_lab_clip(&characters::lab_clip(29))==&characters::diagnostic_clip(),"lab clip registry wraps");
+    check(&characters::next_lab_clip(&characters::lab_clip(37))==&characters::diagnostic_clip(),"lab clip registry wraps");
     auto ikLength=[](V3 v){return std::sqrt(dot(v,v));};
     auto ikCheck=[&](characters::TwoBoneIK s,V3 origin,float a,float b){return s.valid&&std::abs(ikLength(s.middle-origin)-a)<1e-4f&&std::abs(ikLength(s.end-s.middle)-b)<1e-4f;};
     V3 ikOrigin{0,0,0};auto ik=characters::solve_two_bone(ikOrigin,{0,-.6f,0},{1,0,0},.42f,.43f);
@@ -367,5 +367,24 @@ int main(){
     auto low=characters::sample_clip(characters::lab_clip(26),.6f),high=characters::sample_clip(characters::lab_clip(27),.6f);
     auto dl=characters::sample_clip(characters::lab_clip(28),.8f),dr=characters::sample_clip(characters::lab_clip(29),.8f);
     check(keeperValid&&low.rootOffset.y<-.3f&&high.rootOffset.y>.2f&&dl.rootOffset.z>.6f&&dr.rootOffset.z<-.6f,"keeper clips ready shuffle catches mirrored dives and playback");
+    bool duelValid=true;
+    for(unsigned i=30;i<38;++i){
+        const auto& clip=characters::lab_clip(i);
+        auto start=characters::sample_clip(clip,0),end=characters::sample_clip(clip,clip.duration);
+        duelValid=duelValid&&characters::valid_clip(clip)&&clip.cyclic==(i<32);
+        for(unsigned j=0;j<characters::joint_count;++j){auto delta=start.position(j)-end.position(j);duelValid=duelValid&&dot(delta,delta)<1e-8f;}
+        characters::AnimationPlayer player;player.select(clip);player.play();for(int j=0;j<8;++j)player.advance(.25f);
+        duelValid=duelValid&&(i<32?player.state==characters::PlaybackState::Playing:player.state==characters::PlaybackState::Finished);
+    }
+    check(duelValid,"duel and orientation clips registry recovery and playback");
+    auto shieldL=characters::sample_clip(characters::lab_clip(30),.6f),shieldR=characters::sample_clip(characters::lab_clip(31),.6f);
+    auto absorbL=characters::sample_clip(characters::lab_clip(34),.4f);
+    check(shieldL.rootOffset.z>.07f&&shieldR.rootOffset.z<-.07f&&absorbL.rootOffset.z<-.1f,"duel mirrored support and contact absorption");
+    characters::RigPose orientL,orientR;orientL.evaluate();orientR.evaluate();
+    characters::orient_body(orientL,{.35f,0,1});characters::orient_body(orientR,{.35f,0,-1});
+    unsigned head=unsigned(characters::Joint::Head);
+    auto forwardL=characters::transform_point(orientL.global[head],{1,0,0})-orientL.position(head);
+    auto forwardR=characters::transform_point(orientR.global[head],{1,0,0})-orientR.position(head);
+    check(forwardL.z>.5f&&forwardR.z<-.5f&&orientL.rootOffset.z==0,"layered body orientation mirrored without root translation");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

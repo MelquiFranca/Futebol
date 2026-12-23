@@ -380,5 +380,50 @@ template<KeeperMove M,bool L> inline const AnimationClip& keeper_variant(){
  static const AnimationKey keys[]={keeper_key(0,M,L),keeper_key(1,M,L),keeper_key(2,M,L),keeper_key(3,M,L),keeper_key(4,M,L),keeper_key(5,M,L),keeper_key(6,M,L)};
  static const AnimationClip c{M==KeeperMove::Ready?"Keeper ready":M==KeeperMove::Shuffle?(L?"Keeper shuffle left":"Keeper shuffle right"):M==KeeperMove::Low?"Keeper low catch":M==KeeperMove::High?"Keeper high catch":L?"Keeper dive left":"Keeper dive right",keys[6].time,keys,7,M==KeeperMove::Ready||M==KeeperMove::Shuffle};return c;
 }
+// Layered upper-body orientation relative to the actor's forward (+X).
+// Input is a horizontal direction in model coordinates, not a world angle.
+inline void orient_body(RigPose& p,V3 direction,float weight=1){
+ float length=direction.x*direction.x+direction.z*direction.z;
+ if(!(length>1e-8f))return;
+ float x=direction.x/root(length),z=direction.z/root(length);
+ // Saturate behind the actor; turning the actor itself belongs to locomotion.
+ float yaw=x>0?clamp(-z/(1+x),-.65f,.65f):(z>0?-.65f:z<0?.65f:0);
+ weight=clamp(weight,0,1);
+ const Joint joints[]={Joint::Pelvis,Joint::Spine,Joint::Chest,Joint::Neck,Joint::Head};
+ const float shares[]={.15f,.20f,.25f,.20f,.20f};
+ for(unsigned i=0;i<5;++i){
+  unsigned j=unsigned(joints[i]);
+  p.rotations[j]=constrain_rotation(j,compose(normalized({0,yaw*shares[i]*weight,0,1}),p.rotations[j]));
+ }
+ p.evaluate();
+}
+enum class DuelMove { Shield, Shoulder, Absorb, Orient };
+inline AnimationKey duel_key(unsigned frame,DuelMove move,bool left){
+ constexpr float phases[]={0,.16f,.32f,.5f,.68f,.84f,1};
+ constexpr float envelope[]={0,.35f,.8f,1,.65f,.25f,0};
+ float duration=move==DuelMove::Shield?1.2f:move==DuelMove::Absorb?.8f:1.f;
+ float e=envelope[frame],sign=left?1.f:-1.f;
+ AnimationKey k=idle_key(phases[frame]*duration,0,0);
+ if(move==DuelMove::Orient){
+  RigPose pose;for(unsigned j=0;j<joint_count;++j)pose.rotations[j]=k.rotations[j];
+  pose.rootOffset=k.rootOffset;pose.evaluate();orient_body(pose,{.35f,0,sign},e);
+  for(unsigned j=0;j<joint_count;++j)k.rotations[j]=pose.rotations[j];return k;
+ }
+ if(frame==0||frame==6)return k;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ float crouch=.12f*e,lean=(move==DuelMove::Absorb?sign:-sign)*.15f*e;
+ set(Joint::HipL,-.09f*e,0,crouch);set(Joint::HipR,.09f*e,0,crouch);
+ set(Joint::KneeL,0,0,-2*crouch);set(Joint::KneeR,0,0,-2*crouch);
+ set(Joint::AnkleL,0,0,crouch);set(Joint::AnkleR,0,0,crouch);
+ set(Joint::Pelvis,lean*.5f,move==DuelMove::Shield?sign*.22f*e:0,0);
+ set(Joint::Spine,lean,0,-.06f*e);set(Joint::Chest,lean*.5f,-sign*.12f*e,0);
+ set(Joint::ShoulderL,-.20f*e,0,.18f*e);set(Joint::ShoulderR,.20f*e,0,.18f*e);
+ set(Joint::ElbowL,0,0,.35f*e);set(Joint::ElbowR,0,0,.35f*e);
+ k.rootOffset={0,-.045f*e,sign*(move==DuelMove::Absorb?-.12f:.08f)*e};return k;
+}
+template<DuelMove M,bool L> inline const AnimationClip& duel_variant(){
+ static const AnimationKey keys[]={duel_key(0,M,L),duel_key(1,M,L),duel_key(2,M,L),duel_key(3,M,L),duel_key(4,M,L),duel_key(5,M,L),duel_key(6,M,L)};
+ static const AnimationClip c{M==DuelMove::Shield?(L?"Shield left":"Shield right"):M==DuelMove::Shoulder?(L?"Shoulder duel left":"Shoulder duel right"):M==DuelMove::Absorb?(L?"Absorb left":"Absorb right"):(L?"Orient left":"Orient right"),keys[6].time,keys,7,M==DuelMove::Shield};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
