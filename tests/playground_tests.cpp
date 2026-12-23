@@ -67,5 +67,12 @@ int main(){
     check(characters::profile_point(thigh[6],1,0).x>characters::profile_point(thigh[2],1,0).x+.03f&&thigh[2].y==p.kneeY,"quadriceps and knee landmark");
     auto seam=[](characters::ProfileRing a,characters::ProfileRing b){for(float x:{-1.f,0.f,1.f})for(float z:{-1.f,0.f,1.f}){auto v=characters::profile_point(a,x,z),w=characters::profile_point(b,x,z);if(dot(v-w,v-w)>1e-10f)return false;}return true;};
     check(seam(calf[6],thigh[0])&&seam(thigh[6],characters::thigh_shorts_profile[0]),"continuous clothing boundary profiles");
+    static Mesh footA,footB;characters::build_foot(footA,1,{1,1,1});characters::build_foot(footB,-1,{1,1,1});
+    float footMinX=1,footMaxX=-1,footMinY=1,footMaxY=-1;bool footMirror=true;unsigned soleVertices=0;
+    for(unsigned i=0;i<footA.count;++i){auto v=footA.data[i];footMinX=std::min(footMinX,v.x);footMaxX=std::max(footMaxX,v.x);footMinY=std::min(footMinY,v.y);footMaxY=std::max(footMaxY,v.y);if(std::abs(v.y)<.0001f)++soleVertices;bool found=false;for(unsigned j=0;j<footB.count&&!found;++j){auto w=footB.data[j];found=std::abs(v.x-w.x)<.0001f&&std::abs(v.y-w.y)<.0001f&&std::abs(v.z+w.z)<.0001f;}footMirror=footMirror&&found;}
+    check(footA.count==576&&footB.count==footA.count&&!footA.overflow&&!footB.overflow&&footMirror,"mirrored anatomical foot geometry");
+    check(std::abs(footMaxX-footMinX-.31f)<.001f&&std::abs(footMinY)<.0001f&&std::abs(footMaxY-.09f)<.0001f&&soleVertices>=48,"flat sole and preserved foot length");
+    const auto& foot=characters::foot_profile;
+    check(foot[2].width>foot[5].width&&foot[2].x+foot[2].depth>foot[4].x+foot[4].depth&&seam(foot[5],calf[0]),"forefoot instep and ankle continuity");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

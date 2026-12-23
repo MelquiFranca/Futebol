@@ -119,6 +119,20 @@ inline constexpr ProfileRing thigh_shorts_profile[]={
 template<unsigned N> void leg_section(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
  ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft<16>(m,rings,color);
 }
+// Foot envelope in standing pose: flat plantar surface, rounded heel,
+// broad forefoot and a rising instep. Positive X points toward the toes.
+// The upper ring matches the sock's ankle boundary exactly.
+inline constexpr ProfileRing foot_profile[]={
+ {0,.065f,.115f,.139f,.071f},
+ {.012f,.065f,.115f,.155f,.079f},
+ {.035f,.065f,.113f,.155f,.080f},
+ {.060f,.047f,.114f,.130f,.071f},
+ {.078f,.018f,.115f,.085f,.058f},
+ calf_profile[0]
+};
+inline void build_foot(Mesh& m,float side,RGB color){
+ leg_section(m,foot_profile,side,color);
+}
 inline void build_silhouette(Mesh& m){
  const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
@@ -131,7 +145,7 @@ inline void build_silhouette(Mesh& m){
  leg_section(m,calf_profile,s,sock);
  leg_section(m,knee_thigh_profile,s,skin);
  leg_section(m,thigh_shorts_profile,s,shorts);
- proportion_volume(m,{.065f,.065f,s*p.legSide},{.155f,.065f,.085f},boot);
+ build_foot(m,s,boot);
  }
 }
 }

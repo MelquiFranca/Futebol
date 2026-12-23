@@ -79,3 +79,6 @@ A modulação dorsal anterior anulava-se no eixo posterior (z=0). Adicionado ter
 
 ## Etapa 08 — coxas, joelhos e panturrilhas
 Quadríceps, posteriores de coxa, patela, gastrocnêmios e afunilamento do tornozelo. Três seções de 7/7/5 anéis com 16 segmentos, limites coincidentes entre meia, pele e shorts; removida geometria de pele oculta. Mantidos altura e joelho a 0,52 m. Testes de volume anterior/posterior e junções. Malhas ainda independentes, sem rigging; CI e revisão visual pendentes.
+
+## Etapa 09 — pés e tornozelos
+Substituídos elipsoides por seis anéis de 16 segmentos, sola plana, calcanhar arredondado, antepé largo e peito do pé ascendente. Comprimento preservado de 31 cm; limite superior coincide com a meia a 9 cm. 576 vértices de renderização por pé contra 672 anteriores. Testes de simetria, dimensões, sola e junção. Envelope provisório calçado, sem dedos separados, travas, rigging ou animações. CI e revisão visual pendentes.
