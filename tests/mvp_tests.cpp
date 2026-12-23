@@ -12,7 +12,7 @@ int main(){
  std::stringstream serialized;p.write(serialized);auto q=Preferences::read(serialized);
  check(q.camera==2&&q.duration==60&&!q.sound&&q.zoom==1.2&&!q.automatic&&q.formation==2,"preferences round trip");
  std::stringstream broken("camera=900\nduration=-1\nzoom=nan\nformation=broken\ndifficulty=2\nunknown=42\n");
- q=Preferences::read(broken);check(q.camera==3&&q.duration==30&&q.zoom==1&&q.formation==0&&q.difficulty==2,"invalid settings fallback");
+ q=Preferences::read(broken);check(q.camera==4&&q.duration==30&&q.zoom==1&&q.formation==0&&q.difficulty==2,"invalid settings fallback");
  std::stringstream empty;check(Preferences::read(empty).duration==180,"missing settings defaults");
  auto start=std::chrono::steady_clock::now();
  unsigned total=0;

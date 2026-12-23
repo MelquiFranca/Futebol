@@ -34,6 +34,15 @@ with sync_playwright() as p:
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('2');page.wait_for_timeout(100)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#camera').select_option('4')
+        page.locator('#zoom').fill('1')
+        page.wait_for_function("+document.querySelector('#field').dataset.environmentVertices > 30000")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        vertices=page.locator('#field').get_attribute('data-environment-vertices')
+        page.wait_for_timeout(150)
+        assert page.locator('#field').get_attribute('data-environment-vertices')==vertices
+        screenshots=Path('artifacts/varzea');screenshots.mkdir(parents=True,exist_ok=True)
+        page.locator('#field').screenshot(path=str(screenshots/('mobile.png' if mobile else 'desktop.png')))
         page.locator('#camera').select_option('3')
         page.locator('#quality').select_option('low')
         page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")

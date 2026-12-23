@@ -22,6 +22,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     if(mode==1){target={x*.65f,0,z*.65f};offset={-9,19,23};}
     if(mode==2)offset={0,51,.01f};
     if(mode==3){target={x,0,z};offset={0,25,30};}
+    if(mode==4){target={0,3,-7};offset={43,24,44};}
     // Keep the whole field framed even in a tall viewport.
     float fit=aspect<1.6f?1.6f/aspect:1.f;
     V3 eye=target+offset*(fit/zoom), f=unit(target-eye), r=unit(cross(f,{0,1,0})), u=cross(r,f);
@@ -60,8 +61,8 @@ struct CameraRig {
 };
 
 struct Field { float half_length=20,half_width=12; };
-struct Mesh {
-    static constexpr unsigned capacity=16000;
+template<unsigned Capacity> struct MeshBuffer {
+    static constexpr unsigned capacity=Capacity;
     Vertex data[capacity];
     unsigned count=0; bool overflow=false;
     void clear(){count=0;overflow=false;}
@@ -93,16 +94,28 @@ struct Mesh {
             if(next!=8)tri(q,w,e,tint,true);if(j!=0)tri(q,e,t,tint,true);a=na;b=nb;}}
     }
 };
+using Mesh=MeshBuffer<16000>;
 inline void build_field(Mesh& m,Field f={}){
-    m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.95f,.87f}, grass{.10f,.31f,.19f};
+    m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
     m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass);
-    for(int i=0;i<10;++i)m.ground(-l+i*l*.2f,-w,-l+(i+1)*l*.2f,w,0,i%2?RGB{.16f,.45f,.26f}:RGB{.19f,.50f,.29f});
+    // Broad pools of warm floodlight, worn turf and subtle patchwork, baked once.
+    auto turf=[&](int i,int j){float x=-1+2.f*i/40,z=-1+2.f*j/24;
+        unsigned k=unsigned(i+1)*73856093u^unsigned(j+1)*19349663u;k^=k>>13;k*=1274126177u;
+        float variation=(float(k&255u)/255-.5f)*.035f;
+        float light=.92f-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
+        return RGB{.35f*light+variation+wear,.43f*light+variation,.15f*light+variation*.5f};
+    };
+    for(int i=0;i<40;++i)for(int j=0;j<24;++j){float x=-l+2*l*i/40,z=-w+2*w*j/24,dx=2*l/40,dz=2*w/24;
+        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j));
+        RGB colors[]={turf(i,j),turf(i,j+1),turf(i+1,j+1),turf(i,j),turf(i+1,j+1),turf(i+1,j)};
+        if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}
+    }
     constexpr float d=.065f,y=.015f;auto stripe=[&](float a,float b,float c,float e){m.ground(a,b,c,e,y,line);};
     stripe(-l,-w,-l+d,w);stripe(l-d,-w,l,w);stripe(-l,-w,l,-w+d);stripe(-l,w-d,l,w);stripe(-d,-w,d,w);
     m.ring(0,0,w*.25f,d,y,line);m.ring(0,0,.13f,.13f,y,line);
 }
 inline void finish_field(Mesh& m,Field f={}){
-    float l=f.half_length,w=f.half_width;RGB line{.91f,.95f,.87f};
+    float l=f.half_length,w=f.half_width;RGB line{.91f,.92f,.79f};
     for(int i=0;i<2;++i){float sign=i?1.f:-1.f, x=sign*l, inner=sign*(l-l*.23f), edge=w*.48f,d=.065f,y=.017f;
         float a=inner<x?inner:x,b=inner>x?inner:x;
         m.ground(a,-edge,b,-edge+d,y,line);m.ground(a,edge-d,b,edge,y,line);m.ground(inner-d,-edge,inner+d,edge,y,line);

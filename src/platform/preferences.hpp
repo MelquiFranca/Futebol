@@ -10,7 +10,7 @@ struct Preferences {
  double zoom=1;
  bool sound=true, automatic=true, fullscreen=false;
  void sanitize(){
-    camera=std::clamp(camera,0,3);duration=std::clamp(duration,30,600);
+    camera=std::clamp(camera,0,4);duration=std::clamp(duration,30,600);
     difficulty=std::clamp(difficulty,0,2);formation=std::clamp(formation,0,2);
     zoom=std::isfinite(zoom)?std::clamp(zoom,.65,1.5):1;
  }
@@ -23,7 +23,7 @@ struct Preferences {
             size_t end=0;double n=std::stod(value,&end);
             if(end!=value.size()||!std::isfinite(n))continue;
             auto integer=[&](int lo,int hi){return int(std::clamp(n,double(lo),double(hi)));};
-            if(key=="camera")p.camera=integer(0,3);
+            if(key=="camera")p.camera=integer(0,4);
             else if(key=="duration")p.duration=integer(30,600);
             else if(key=="difficulty")p.difficulty=integer(0,2);
             else if(key=="formation")p.formation=integer(0,2);
