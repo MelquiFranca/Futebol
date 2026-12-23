@@ -277,9 +277,39 @@ template<unsigned C> void build_sleeve(MeshBuffer<C>& m,float side,RGB shirt){
  for(unsigned i=0;i<3;++i){cuff[i].depth+=.003f;cuff[i].width+=.003f;}
  loft<16>(m,cuff,trim);
 }
+// Retro shorts: short inseam, fabric ease and a contrasting leg opening.
+template<unsigned C> void build_shorts_leg(MeshBuffer<C>& m,float side,RGB color){
+ ProfileRing fabric[5];for(unsigned i=0;i<5;++i){fabric[i]=thigh_shorts_profile[i];fabric[i].depth+=.006f;fabric[i].width+=.006f;}
+ fabric[1].depth+=.004f;fabric[2].width+=.003f;
+ leg_section(m,fabric,side,color);
+ ProfileRing hem[]={fabric[0],fabric[0],fabric[0]};
+ hem[0].y-=.003f;hem[1].y+=.004f;hem[2].y+=.012f;
+ for(auto& r:hem){r.depth+=.002f;r.width+=.002f;}
+ leg_section(m,hem,side,{color.r*.65f,color.g*.65f,color.b*.65f});
+}
+template<unsigned C> void build_shorts_waist(MeshBuffer<C>& m,RGB color){
+ loft(m,pelvis_profile,color);
+ ProfileRing band[]={pelvis_profile[3],pelvis_profile[4],pelvis_profile[4]};
+ band[0].y=.968f;band[1].y=.981f;band[2].y=.994f;
+ for(auto& r:band){r.depth+=.005f;r.width+=.005f;}
+ loft<16>(m,band,{color.r*.76f,color.g*.76f,color.b*.76f});
+}
+template<unsigned C> void build_sock(MeshBuffer<C>& m,float side,RGB color,RGB stripe){
+ ProfileRing fabric[7];for(unsigned i=0;i<7;++i){fabric[i]=calf_profile[i];if(i>0&&i<6){fabric[i].depth+=.002f;fabric[i].width+=.002f;}}
+ fabric[1].depth+=.002f;
+ leg_section(m,fabric,side,color);
+ ProfileRing cuff[]={fabric[6],fabric[6],fabric[6]};
+ cuff[0].y=.406f;cuff[1].y=.418f;cuff[2].y=.430f;
+ for(auto& r:cuff){r.depth+=.005f;r.width+=.005f;}
+ leg_section(m,cuff,side,color);
+ ProfileRing band[]={cuff[0],cuff[1]};
+ band[0].y=.411f;band[1].y=.419f;
+ for(auto& r:band){r.depth+=.001f;r.width+=.001f;}
+ leg_section(m,band,side,stripe);
+}
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
- build_jersey(m,shirt);loft(m,pelvis_profile,shorts);
+ build_jersey(m,shirt);build_shorts_waist(m,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
@@ -291,9 +321,9 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  build_sleeve(m,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);
  build_hand(m,s,skin);
- leg_section(m,calf_profile,s,sock);
+ build_sock(m,s,sock,shirt);
  leg_section(m,knee_thigh_profile,s,skin);
- leg_section(m,thigh_shorts_profile,s,shorts);
+ build_shorts_leg(m,s,shorts);
  build_foot(m,s,boot);
  }
 }

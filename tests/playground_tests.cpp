@@ -110,5 +110,15 @@ int main(){
     bool collarOpen=true;unsigned collarVertices=0;for(unsigned i=0;i<jersey.count;++i){auto v=jersey.data[i];if(v.y>1.48f){++collarVertices;collarOpen=collarOpen&&(v.x*v.x+v.z*v.z>.006f);}}
     check(!jersey.overflow&&!sleeve.overflow&&jersey.count==2304&&sleeve.count==1152&&collarVertices>0&&collarOpen,"jersey shell open collar and sleeve trim");
     check(chest.depth<.14f&&chest.chest<.015f&&arm[6].width<.065f&&calf[4].width<.073f&&thigh[6].width<.095f,"lean footballer reference proportions");
+    static CharacterMesh shortsLeg,sockMesh,waistMesh;
+    characters::build_shorts_leg(shortsLeg,1,{.24f,.29f,.36f});
+    characters::build_sock(sockMesh,1,{.78f,.81f,.83f},{.22f,.48f,.72f});
+    characters::build_shorts_waist(waistMesh,{.24f,.29f,.36f});
+    float shortsBottom=2,sockTop=0,sockBottom=2;
+    for(unsigned i=0;i<shortsLeg.count;++i)shortsBottom=std::min(shortsBottom,shortsLeg.data[i].y);
+    for(unsigned i=0;i<sockMesh.count;++i){sockTop=std::max(sockTop,sockMesh.data[i].y);sockBottom=std::min(sockBottom,sockMesh.data[i].y);}
+    check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==768&&sockMesh.count==1152&&waistMesh.count==1152,"retro shorts hems waistband and sock bands");
+    check(std::abs(shortsBottom-.727f)<.001f&&std::abs(sockTop-.43f)<.001f&&std::abs(sockBottom-.09f)<.001f,"retro garment lengths preserve exposed thigh and ankle");
+    build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"retro garments fit character budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
