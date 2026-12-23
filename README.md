@@ -1,6 +1,6 @@
-# Futebol 2.0 — 0.0.1 Foundation
+# Futebol 2.0 — 0.0.2 Playground
 
-Primeiro incremento do jogo de futebol em C++23, sem engine e com simulação própria. O marcador de teste não é o controlador final e o campo 2D não é o renderizador final.
+Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Apenas um jogador é controlável; a bola e os outros jogadores são estáticos.
 
 ## Validação imediata
 Abra `dist/index.html` em um navegador com JavaScript e WebAssembly habilitados após o build web. O HTML contém o binário WASM integralmente, não requer internet nem servidor. Alguns visualizadores de arquivos móveis não executam JS; nesses casos utilize um site HTTPS (veja abaixo). Direcionais por toque, WASD/setas, Shift/sprint, P/pausa, R/reset. Gamepad padrão: analógico esquerdo e RT, sujeito ao suporte do navegador. O botão **Executar testes C++** cria uma segunda instância do mesmo módulo WASM, sem afetar o marcador atual. `Simular travamento` demonstra o limite de recuperação do loop.
@@ -17,7 +17,7 @@ ctest --preset core
 Executável headless: `build/core/futebol_headless` (Windows: `.exe`).
 
 ## Desktop SDL3
-No Windows, use um terminal Developer PowerShell do Visual Studio com ferramentas C++. A configuração baixa SDL3 3.2.10 se não houver pacote SDL3 instalado. Requer internet na primeira configuração e SDKs de plataforma. O executável usa SDL_Renderer 2D provisório, não SDL_GPU. Execute a partir do diretório de build, para carregar `config/foundation.cfg`.
+No Windows, use um terminal Developer PowerShell do Visual Studio com ferramentas C++. A configuração baixa SDL3 3.2.10 se não houver pacote SDL3 instalado. Requer internet na primeira configuração e SDKs de plataforma. O executável usa OpenGL 3.3 Core, com funções carregadas por SDL3; SDL_GPU permanece como evolução opcional. Teclas 1/2/3 mudam a câmera. Execute a partir do diretório de build, para carregar `config/foundation.cfg`.
 
 ```sh
 cmake --preset desktop
@@ -51,14 +51,18 @@ O build recria `dist/index.html` e `dist/core.wasm`. Não edite o HTML gerado; e
 
 O workflow executa testes nativos, build WASM, testes Chromium e build Windows antes de publicar. Os futuros incrementos devem atualizar o laboratório e os testes junto com o núcleo C++.
 
+## Playground 3D
+
+No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e ajuste o zoom. O campo de teste tem 40 × 24 m. O jogador azul selecionado é indicado por um anel amarelo. Geometria, iluminação direcional por face e matrizes de câmera são calculadas pelo C++ compartilhado; buffers e shaders são responsabilidade de cada adaptador. O campo é enviado à GPU uma vez, os atores são atualizados por frame. 
+
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.
 - `src/platform/`: adaptadores desktop, headless e ABI WebAssembly.
 - `tests/`: testes do núcleo sem bibliotecas adicionais.
-- `web/`: interface de validação, Canvas 2D, entrada e telemetria.
+- `web/`: interface de validação, WebGL 2, entrada e telemetria.
 - `tools/`: build WebAssembly e teste navegador.
 - `config/`: parâmetros padrão desktop.
 - `docs/`: decisões e resultados da versão.
 
 ## Limites
-Sem renderização 3D, bola, colisões físicas, IA, animações, carregador de assets ou áudio de jogo. O núcleo usa atualização a 120 Hz, interpolação, pausa, limite de 8 passos por frame, máximo de 250 ms por frame e descarte explícito de atraso. O input contínuo é amostrado por frame; ações discretas com buffering serão introduzidas junto ao gameplay. A simulação não promete determinismo bit a bit entre arquiteturas. O laboratório web testa a lógica e não o desempenho do renderer desktop.
+Sem física da bola, colisões físicas, IA, animações, carregador de assets ou áudio de jogo. O núcleo usa atualização a 120 Hz, interpolação, pausa, limite de 8 passos por frame, máximo de 250 ms por frame e descarte explícito de atraso. O input contínuo é amostrado por frame; ações discretas com buffering serão introduzidas junto ao gameplay. A simulação não promete determinismo bit a bit entre arquiteturas. O laboratório web testa a lógica e não o desempenho do renderer desktop.

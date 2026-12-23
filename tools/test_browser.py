@@ -4,12 +4,18 @@ from playwright.sync_api import sync_playwright
 import os, re
 html=(Path(__file__).resolve().parents[1]/'dist/index.html').read_text(encoding='utf-8')
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for mobile in (False, True):
         context=browser.new_context(**(p.devices['iPhone 13'] if mobile else {'viewport':{'width':1200,'height':850}}))
         page=context.new_page(); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_content(html);page.wait_for_function("document.querySelector('#status').textContent.includes('ativo')")
-        page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
+        page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#camera').select_option('1');page.locator('#zoom').fill('1.2');page.wait_for_timeout(100)
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#camera').select_option('2');page.wait_for_timeout(100)
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#camera').select_option('0');page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
         assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
         assert '12/12' in page.locator('#results').inner_text()
         page.locator('#reset').click()
