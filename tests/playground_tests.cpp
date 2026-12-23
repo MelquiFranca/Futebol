@@ -287,5 +287,9 @@ int main(){
         strafeGathered=strafeGathered&&std::abs(l.z+r.z-2*pelvis.z)<1e-5f&&std::abs(l.z-pelvis.z)<.16f&&std::abs(r.z-pelvis.z)<.16f&&std::abs(l.y-r.y)<1e-5f&&sign*travel.rootOffset.z>.14f&&sign*(travel.position(unsigned(characters::Joint::Chest)).z-initial.position(unsigned(characters::Joint::Chest)).z)>.14f;
     }
     check(strafeGathered,"strafe symmetric initial stance and torso follows leading leg");
+    characters::RigPose swingPose;swingPose.rootOffset={0,.25f,0};swingPose.rotations[unsigned(characters::Joint::AnkleL)]=characters::normalized({0,0,.15f,1});swingPose.evaluate();
+    auto swingBefore=swingPose;characters::FootLock swingLock;
+    characters::ground_foot(swingPose,true,0,swingLock,false);
+    check(!swingLock.active&&characters::quat_dot(swingPose.rotations[unsigned(characters::Joint::AnkleL)],swingBefore.rotations[unsigned(characters::Joint::AnkleL)])>.99999f,"airborne foot preserves authored ankle rotation");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

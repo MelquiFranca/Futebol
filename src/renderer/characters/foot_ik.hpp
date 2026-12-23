@@ -19,7 +19,7 @@ inline void aim_joint(RigPose& p,unsigned joint,unsigned child,V3 direction){
  p.rotations[joint]=constrain_rotation(joint,aim_rotation(rest,local));p.evaluate();
 }
 // Preserve the authored knee plane where possible; never accept a worse target.
-inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1){
+inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1,bool level=true){
  auto l=leg_chain(left);RigPose candidate=p;
  V3 hip=p.position(l.hip),knee=p.position(l.knee),ankle=p.position(l.ankle);
  V3 axis=unit(target-hip),pole=knee-hip;pole=pole-axis*dot(pole,axis);
@@ -33,7 +33,7 @@ inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1){
  Quat q=aim_rotation({1,0,0},forward);
  V3 rotatedUp=transform_point(joint_matrix({},q),{0,1,0});
  q=compose(aim_rotation(rotatedUp,up),q);
- candidate.rotations[l.ankle]=constrain_rotation(l.ankle,q);
+ if(level)candidate.rotations[l.ankle]=constrain_rotation(l.ankle,q);
  candidate.evaluate();
  if(leg_error(candidate.position(l.ankle),target)>leg_error(ankle,target)+1e-7f)return false;
  const unsigned joints[]={l.hip,l.knee,l.ankle};for(unsigned j:joints)candidate.rotations[j]=nlerp(p.rotations[j],candidate.rotations[j],weight);
@@ -50,10 +50,26 @@ struct FootLock {
   return anchor;
  }
 };
-inline void ground_foot(RigPose& p,bool left,float ground,FootLock& lock,bool contact){
+inline float foot_clearance(const RigPose& p,bool left){
+ auto l=leg_chain(left);
+ // Conservative sole samples in ankle-local coordinates, including toe tip.
+ const V3 points[]={{-.065f,-.09f,0},{.15f,-.09f,0},{.20f,-.065f,0}};
+ float y=p.position(l.toe).y-.035f;
+ for(auto v:points){float h=transform_point(p.global[l.ankle],v).y;if(h<y)y=h;}
+ return y;
+}
+inline void ground_foot(RigPose& p,bool left,float ground,FootLock& lock,bool contact,float weight=1){
  auto l=leg_chain(left);V3 ankle=p.position(l.ankle);
  V3 target=lock.update(ankle,contact,ground);
- if(!contact&&ankle.y<ground+.09f)target.y=ground+.09f;
- if(contact||target.y>ankle.y)solve_foot(p,left,target);
+ // Do not flatten or anchor a swinging foot. Preserve its authored ankle.
+ if(contact&&weight>0){
+  RigPose candidate=p;
+  if(solve_foot(candidate,left,target,weight,true)&&foot_clearance(candidate,left)>=foot_clearance(p,left)-.005f)p=candidate;
+ }
+ float deficit=ground+(contact?0:.015f)-foot_clearance(p,left);
+ if(deficit>0){
+  RigPose candidate=p;target=p.position(l.ankle);target.y+=deficit;
+  if(solve_foot(candidate,left,target,1,false)&&foot_clearance(candidate,left)>foot_clearance(p,left))p=candidate;
+ }
 }
 }

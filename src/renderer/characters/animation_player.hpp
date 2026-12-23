@@ -50,17 +50,19 @@ struct AnimationPlayer {
    float offset=left?0:.5f;
    if(strafe)offset=(left==(clip==&strafe_clip(true)))?.5f:0;
    float local=phase+offset;if(local>=1)local-=1;
-   float stance=run?.30f:strafe?.50f:.50f;
+   float stance=run?.25f:strafe?.50f:.42f;
    bool stationary=clip==&idle_clip(),brake=clip==&brake_clip();
    bool contact=stationary||(!brake&&local<stance);
-   if(strafe&&phase<.001f)contact=true;
+   
    FootLock lock;
    if(contact){
-    float start=stationary||(strafe&&phase<.001f)?0:(offset==0?0:.5f)*clip->duration;
+    float start=stationary?0:(offset==0?0:.5f)*clip->duration;
     auto anchor=sample_clip(*clip,start);
     lock.update(anchor.position(leg_chain(left).ankle),true,0);
    }
-   ground_foot(target,left,0,lock,contact);
+   float weight=stationary?1:clamp(local/.08f,0,1)*clamp((stance-local)/.12f,0,1);
+   // Local anchors are not world-space plants: avoid dragging in-place cycles.
+   ground_foot(target,left,0,lock,contact,weight*.25f);
   }
   return target;
  }
