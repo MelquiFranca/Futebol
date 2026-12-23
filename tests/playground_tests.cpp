@@ -143,5 +143,15 @@ int main(){
     check(lab.count>0&&lab.data[0].material==20.f,"studio pedestal material");
     auto looseHem=characters::shorts_fabric_ring(0),looseShirt=characters::jersey_fabric_ring(3);
     check(looseHem.depth>characters::thigh_shorts_profile[0].depth+.03f&&looseHem.width>characters::thigh_shorts_profile[0].width+.025f&&looseShirt.width>characters::torso_profile[3].width+.05f,"relaxed garment ease");
+    bool hipInsertion=true;
+    for(unsigned k=3;k<5;++k){
+      auto r=characters::shorts_fabric_ring(k);
+      float hipX=k==3?-.0196667f:-.0186667f,hipDepth=k==3?.1308f:.1493f,hipWidth=k==3?.1832933f:.2046f;
+      for(unsigned j=0;j<16;++j){float a=float(j)*6.2831853f/16.f;float x=(r.x+r.depth*std::cos(a)-hipX)/hipDepth,z=(r.z+r.width*std::sin(a))/hipWidth;
+        // Uppermost ring is fully buried; lower transition only checks lateral excess.
+        if(k==4)hipInsertion=hipInsertion&&x*x+z*z<.94f;else hipInsertion=hipInsertion&&std::abs(z)<1.08f;
+      }
+    }
+    check(hipInsertion,"shorts upper insertion tapered into pelvis");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

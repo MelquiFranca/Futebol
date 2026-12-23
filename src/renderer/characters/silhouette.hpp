@@ -322,6 +322,10 @@ inline ProfileRing shorts_fabric_ring(unsigned i){
  constexpr float depth[]={.036f,.034f,.031f,.026f,.020f};
  constexpr float width[]={.028f,.027f,.025f,.022f,.018f};
  r.depth+=depth[i];r.width+=width[i];r.chest=r.back=r.abdomen=r.triceps=0;
+ // Taper the upper insertion inside the pelvis shell, not the loose hem.
+ // Both depth and lateral radius must fit the elliptical hip cross-section.
+ if(i==3){r.z=.098f;r.width=.098f;r.depth=.105f;}
+ if(i==4){r.x=-.016f;r.z=.078f;r.width=.090f;r.depth=.091f;}
  return r;
 }
 // Open tube with a folded inner lip rather than a solid disk at the thigh.

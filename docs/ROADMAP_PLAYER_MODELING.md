@@ -132,3 +132,6 @@ Short com folga radial de 18–36 mm, sem modulação muscular, barra aberta com
 
 ### Iluminação dedicada do Character Lab
 Luz principal superior frontal, preenchimento lateral frio, rebote traseiro quente e recorte suave. Cel shading preservado; pedestal recebe material 20 com iluminação difusa própria, sem contorno. Ramo exclusivo dos materiais de laboratório, sem novos passes ou texturas. Teste de identificação do pedestal; CI e revisão visual pendentes. Sem sombras projetadas adicionais.
+
+### Ajuste da inserção do short no quadril
+Dois anéis superiores das pernas afunilados em profundidade e largura, com centros deslocados para dentro; anel terminal embutido no envelope elíptico do quadril. Barras e comprimento inalterados. Teste de contenção superior e transição lateral; sem aumento de vértices. CI e revisão visual pendentes.
