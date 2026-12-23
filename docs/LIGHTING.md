@@ -1,2 +1,5 @@
  # Iluminação 0.1.6
 Quatro refletores com atenuação por distância, cone e normal geométrica derivada por fragmento. Luz ambiente fria e luz quente, névoa existente. Sombras analíticas suaves no plano do campo para até dez jogadores e bola, projetadas a partir do refletor mais próximo; sem shadow maps, sem oclusão de edifícios, sem sombras múltiplas por refletor. Cores claras preservadas por heurística, não emissividade física. Mesma implementação GLSL em OpenGL e WebGL. Sem alteração da simulação. Custo de até quatro luzes por fragmento e onze testes de sombra no chão; desempenho em dispositivo real pendente. Coordenadas do shader correspondem ao Campo 01 padrão 40 x 24 m; generalização para outros estádios pendente.
+
+## PC-first: shadow mapping
+Desktop: four 2048² depth layers, each rendered from one floodlight every frame; 3x3 PCF, per-light occlusion, buildings and actors cast shadows. Web high quality: 1024² layers; auto/low retain analytic fallback. Framebuffer completeness fallback. No volumetric scattering or bloom yet. GPU cost and visual bias require hardware review.

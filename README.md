@@ -147,3 +147,5 @@ Refinamento: poeira compacta, gramado misto e cortes variados; areia e quadra r�
 
 ## 0.1.6 — iluminação noturna
 Quatro refletores com iluminação por fragmento e sombras analíticas suaves de jogadores e bola, atualizadas a cada quadro. Veja docs/LIGHTING.md.
+
+PC é a plataforma principal. Navegador é laboratório auxiliar. Desktop usa shadow maps 2048² por refletor; navegador em qualidade alta usa 1024².

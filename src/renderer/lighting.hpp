@@ -2,6 +2,7 @@
 #include "renderer/playground.hpp"
 namespace futebol::render {
 inline V3 floodlight(int i,Field f={}){return {(i&1?1.f:-1.f)*(f.half_length-2.5f),9.2f,(i&2?1.f:-1.f)*(f.half_width+3.7f)};}
+inline Mat4 light_matrix(int i){V3 eye=floodlight(i),f=unit(V3{eye.x*.35f,0,eye.z*.15f}-eye),r=unit(cross(f,{0,1,0})),u=cross(r,f);Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};constexpr float n=.5f,F=85.f;Mat4 proj{{.85f,0,0,0,0,.85f,0,0,0,0,-(F+n)/(F-n),-1,0,0,-2*F*n/(F-n),0}};return multiply(proj,view);}
 struct ShadowCasters {
  float data[44]{};
  void build(float x,float z,const physics::Ball& ball,double alpha,const gameplay::Duel* duel,const gameplay::Team* team){
