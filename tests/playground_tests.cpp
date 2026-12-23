@@ -159,5 +159,11 @@ int main(){
       bodyOptions=bodyOptions&&!lab.overflow&&std::abs(top-expected)<.025f;
     }
     check(bodyOptions&&!characters::set_identity(variant,6,3)&&!characters::set_identity(variant,7,3),"nine body and height combinations");
+    unsigned lodCounts[3]={};bool lodValid=true;
+    for(unsigned i=0;i<3;++i){lab.clear();build_character_model(lab,characters::HairStyle::Classic,{},static_cast<characters::CharacterLOD>(i));lodCounts[i]=lab.count;lodValid=lodValid&&!lab.overflow&&lab.count%3==0&&lab.count>0;}
+    check(lodValid&&lodCounts[0]>lodCounts[1]&&lodCounts[1]>lodCounts[2],"descending character LOD budgets");
+    check(characters::character_lod(11.f)==characters::CharacterLOD::Full&&characters::character_lod(12.f)==characters::CharacterLOD::Medium&&characters::character_lod(25.f)==characters::CharacterLOD::Far,"character LOD distance thresholds");
+    bool rigValid=true;for(unsigned i=1;i<unsigned(characters::Joint::Count);++i)rigValid=rigValid&&characters::rest_rig[i].parent>=0&&unsigned(characters::rest_rig[i].parent)<i;
+    check(rigValid,"rest rig parent hierarchy");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

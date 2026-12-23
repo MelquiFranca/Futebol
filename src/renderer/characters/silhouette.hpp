@@ -441,15 +441,17 @@ template<unsigned C> void build_keeper_glove(MeshBuffer<C>& m,float side){
  const ProfileRing pad[]={{.807f,.002f,.491f,.041f,.009f},{.832f,.003f,.496f,.048f,.012f},{.853f,.005f,.491f,.039f,.010f}};
  leg_section(m,pad,side,{.19f,.45f,.31f});
 }
-template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
+enum class CharacterLOD : unsigned { Full, Medium, Far };
+inline CharacterLOD character_lod(float distance){return distance<12.f?CharacterLOD::Full:distance<25.f?CharacterLOD::Medium:CharacterLOD::Far;}
+template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={},CharacterLOD lod=CharacterLOD::Full){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  if(id.keeper){shirt={.18f,.48f,.28f};shorts={.13f,.16f,.18f};}
- unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);build_jersey_ink(m,shirt);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
+ unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;if(lod!=CharacterLOD::Far)build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);if(lod==CharacterLOD::Full)build_jersey_ink(m,shirt);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
- build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
+ build_head(m,skin);if(lod!=CharacterLOD::Far)build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
  tag_material(m,start,CharacterMaterial::Skin);start=m.count;
- build_beard(m,static_cast<BeardStyle>(id.beard<5?id.beard:0),hair_colors[id.hair<5?id.hair:0]);
+ if(lod!=CharacterLOD::Far)build_beard(m,static_cast<BeardStyle>(id.beard<5?id.beard:0),hair_colors[id.hair<5?id.hair:0]);
  tag_material(m,start,CharacterMaterial::Hair);
  // Scale lower facial width only; keep cranial vault and hair attachment unchanged.
  float jawScale=id.face==1?1.12f:id.face==2?.87f:1.f;
@@ -460,8 +462,8 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  start=m.count;build_sock(m,s,sock,shirt);tag_material(m,start,CharacterMaterial::Fabric);
  start=m.count;leg_section(m,knee_thigh_profile,s,skin);tag_material(m,start,CharacterMaterial::Skin);
  start=m.count;build_shorts_leg(m,s,shorts);tag_material(m,start,CharacterMaterial::Fabric);
- build_boot(m,s,boot);
+ if(lod==CharacterLOD::Full)build_boot(m,s,boot);else{start=m.count;build_foot(m,s,boot);tag_material(m,start,CharacterMaterial::Leather);}
  }
- start=m.count;if(!id.keeper)build_kit_accessories(m);tag_material(m,start,CharacterMaterial::Fabric);
+ start=m.count;if(!id.keeper&&lod==CharacterLOD::Full)build_kit_accessories(m);tag_material(m,start,CharacterMaterial::Fabric);
 }
 }

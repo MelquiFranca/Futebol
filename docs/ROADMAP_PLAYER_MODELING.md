@@ -144,3 +144,6 @@ Substituição do quadril fechado e sobreposto por superfície aberta com perím
 
 ## Etapa 22 — biotipos e altura
 Três biotipos (atlético esguio padrão, longilíneo, robusto) e alturas nominais 1,70/1,80/1,90 m. Transformação conjunta da malha do jogador e uniforme, suavizada na transição do pescoço; pedestal intacto. Desktop N/M e seletores web, slots WASM 6/7. Teste de nove combinações e limites. Sem alteração da jogabilidade, sem persistência ou rigging. CI e inspeção visual pendentes.
+
+## Etapa 23 — LOD e preparação para rigging
+Modelo independente do pedestal, três níveis de detalhe por remoção seletiva de acessórios e substituição de chuteiras; LOD distante simplifica face e cabelo. Seletor de distância 12/25 m disponível para futura integração. Character Lab mantém Full. Esqueleto de repouso de 17 articulações com hierarquia; sem pesos, skinning ou animação. Testes de contagem decrescente, limiares e hierarquia. CI e inspeção visual pendentes; LOD ainda não ligado às partidas.
