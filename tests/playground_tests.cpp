@@ -53,5 +53,10 @@ int main(){
     bool handMirror=true;float handMin=1,handMax=0;
     for(unsigned i=0;i<handA.count;++i){auto v=handA.data[i];handMin=std::min(handMin,v.y);handMax=std::max(handMax,v.y);bool found=false;for(unsigned j=0;j<handB.count&&!found;++j){auto w=handB.data[j];found=std::abs(v.x-w.x)<.0001f&&std::abs(v.y-w.y)<.0001f&&std::abs(v.z+w.z)<.0001f;}handMirror=handMirror&&found;}
     check(handMirror&&handMax-handMin>.16f&&handMax-handMin<.19f,"mirrored relaxed hands and anatomical length");
+    auto triPeak=characters::profile_point(arm[6],-1,0);
+    auto triElbow=characters::profile_point(arm[4],-1,0);
+    auto triFront=characters::profile_point(arm[6],1,0);
+    check(triPeak.x<triElbow.x-.035f&&arm[6].x-triPeak.x>triFront.x-arm[6].x+.015f,"visible posterior triceps silhouette");
+    check(characters::profile_point(characters::shoulder_profile[0],-1,0).x<-.11f,"sleeve follows posterior muscle");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

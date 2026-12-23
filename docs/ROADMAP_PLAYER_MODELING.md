@@ -73,3 +73,6 @@ Perfis espelhados de ombros (6 anéis) e braços (9 anéis), deltoides arredonda
 
 ## Etapa 07 — mãos e dedos
 Palmas com quatro perfis, cinco dedos com três perfis cada, polegares laterais, comprimentos distintos e curvatura para dentro. Espelhamento bilateral, comprimento aproximado de 16,8 cm. Dedos e palma ainda sobrepostos, sem rigging, unhas ou topologia unificada. Reduzidos segmentos de meias e shorts provisórios de 24 para 16 para manter orçamento de vértices. CI e revisão visual pendentes.
+
+### Correção da etapa 06 — tríceps
+A modulação dorsal anterior anulava-se no eixo posterior (z=0). Adicionado termo específico de tríceps com projeção posterior central, pico de 3,375 cm no eixo e transição até cotovelo e manga. Mantidos perfis, orçamento e volume frontal. Testes de projeção posterior e manga. Revisão visual e CI pendentes.

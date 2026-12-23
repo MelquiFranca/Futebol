@@ -1,13 +1,13 @@
 #pragma once
 #include "renderer/characters/proportions.hpp"
 namespace futebol::render::characters {
-struct ProfileRing {float y,x,z,depth,width;float chest=0,back=0,abdomen=0;};
+struct ProfileRing {float y,x,z,depth,width;float chest=0,back=0,abdomen=0,triceps=0;};
 // Paired pectoral and dorsal volumes, with a shallow central groove.
 // The angular modulation is continuous across the UV seam.
 inline V3 profile_point(ProfileRing r,float x,float z){
  float lateral=z*z,front=clamp(x,0,1),rear=clamp(-x,0,1);
  float paired=4*lateral*(1-lateral);
- return {r.x+x*r.depth+front*(r.chest*paired+r.abdomen*(1-lateral))-rear*r.back*paired,r.y,r.z+z*r.width};
+ return {r.x+x*r.depth+front*(r.chest*paired+r.abdomen*(1-lateral))-rear*(r.back*paired+r.triceps*(.75f+.25f*paired)),r.y,r.z+z*r.width};
 }
 inline constexpr ProfileRing torso_profile[]={
  {.955f,-.006f,0,.12f,.17f},
@@ -52,16 +52,16 @@ inline constexpr ProfileRing arm_profile[]={
  {.97f,.004f,.43f,.055f,.056f,0,0,.004f},
  {1.02f,.008f,.414f,.066f,.065f,0,0,.008f},
  {1.075f,.012f,.392f,.074f,.072f,0,0,.009f},
- {1.15f,-.009f,.36f,.061f,.058f,0,.004f},
- {1.19f,.002f,.345f,.073f,.071f,0,.007f,.009f},
- {1.235f,.009f,.327f,.083f,.079f,0,.012f,.015f},
- {1.28f,.003f,.309f,.085f,.082f,0,.009f,.009f},
- {1.32f,0,.29f,.083f,.08f}
+ {1.15f,-.009f,.36f,.061f,.058f,0,.004f,0,.003f},
+ {1.19f,.002f,.345f,.073f,.071f,0,.012f,.009f,.024f},
+ {1.235f,.009f,.327f,.083f,.079f,0,.019f,.015f,.045f},
+ {1.28f,.003f,.309f,.085f,.082f,0,.016f,.009f,.035f},
+ {1.32f,0,.29f,.083f,.08f,0,.008f,0,.015f}
 };
 inline constexpr ProfileRing shoulder_profile[]={
- {1.28f,0,.30f,.088f,.087f},
- {1.31f,0,.292f,.095f,.094f},
- {1.35f,-.004f,.278f,.105f,.103f},
+ {1.28f,0,.30f,.088f,.087f,0,.014f,0,.039f},
+ {1.31f,0,.292f,.095f,.094f,0,.012f,0,.030f},
+ {1.35f,-.004f,.278f,.105f,.103f,0,.009f,0,.018f},
  {1.39f,-.006f,.26f,.105f,.101f},
  {1.425f,-.004f,.235f,.091f,.084f},
  {1.45f,0,.21f,.065f,.059f}
