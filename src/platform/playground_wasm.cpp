@@ -15,9 +15,10 @@ const float* game_character_lab(){if(!characterMesh.count)futebol::render::build
 unsigned game_character_lab_count(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle,identity);return characterMesh.count;}
 static futebol::render::CharacterMesh animationMeshes[2];
 static futebol::render::characters::AnimationPlayer& web_animation_player(){static futebol::render::characters::AnimationPlayer player;return player;}
-const float* game_animation_lab(unsigned only,float step){auto& m=animationMeshes[only?1:0];static float previous=-1;step=futebol::render::clamp(step,0,1);if(!only){if(!m.count)futebol::render::build_skinned_model(m);}else {auto pose=web_animation_player().pose();futebol::render::build_animation_lab(m,true,step,&pose);previous=step;}return &m.data[0].x;}
+static futebol::render::CharacterMesh previewBallMesh;
+const float* game_animation_lab(unsigned only,float step){if(only==2){auto& player=web_animation_player();futebol::render::build_lab_ball(previewBallMesh,*player.clip,player.time);return &previewBallMesh.data[0].x;}auto& m=animationMeshes[only?1:0];static float previous=-1;step=futebol::render::clamp(step,0,1);if(!only){if(!m.count)futebol::render::build_skinned_model(m);}else {auto pose=web_animation_player().pose();futebol::render::build_animation_lab(m,true,step,&pose);previous=step;}return &m.data[0].x;}
 const float* game_skin_palette(float step){static futebol::render::characters::SkinPalette palette;palette=futebol::render::characters::skin_palette(web_animation_player().pose());return palette.bones[0].m;}
-unsigned game_animation_lab_count(unsigned only,float step){game_animation_lab(only,step);return animationMeshes[only?1:0].count;}
+unsigned game_animation_lab_count(unsigned only,float step){game_animation_lab(only,step);if(only==2)return previewBallMesh.count;return animationMeshes[only?1:0].count;}
 const float* game_character_camera(float aspect,float orbit,float elevation,float zoom){static futebol::render::Mat4 m;m=futebol::render::character_camera(aspect,orbit,elevation,zoom);return m.m;}
 const float* game_light_matrices(){static futebol::render::Mat4 m[4];for(int i=0;i<4;++i)m[i]=futebol::render::light_matrix(i);return m[0].m;}
 const float* game_shadow_casters(float x,float z){static futebol::render::ShadowCasters c;auto& s=game_simulation();c.build(x,z,s.ball(),s.alpha(),&s.duel(),&s.team());return c.data;}

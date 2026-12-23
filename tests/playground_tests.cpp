@@ -392,5 +392,14 @@ int main(){
     auto shuffleTrail=characters::sample_clip(characters::lab_clip(24),.5f);
     unsigned keeperKL=unsigned(characters::Joint::KneeL),keeperKR=unsigned(characters::Joint::KneeR);
     check(keeperDetail&&shuffleLead.rotations[keeperKL].z<shuffleLead.rotations[keeperKR].z&&shuffleTrail.rotations[keeperKL].z>shuffleTrail.rotations[keeperKR].z,"keeper independent leading and trailing leg recovery");
+    bool previewBallValid=true;
+    for(unsigned i=0;i<characters::lab_clip_count;++i){
+        const auto& clip=characters::lab_clip(i);
+        bool expected=(i>=10&&i<=22)||(i>=26&&i<=33);
+        for(unsigned f=0;f<=12;++f){auto b=lab_ball(clip,clip.duration*float(f)/12);previewBallValid=previewBallValid&&b.visible==expected&&(!b.visible||b.center.y>=.11f);}
+    }
+    check(previewBallValid,"lab ball visibility and ground clearance across all clips");
+    auto passBefore=lab_ball(characters::lab_clip(13),0),passAfter=lab_ball(characters::lab_clip(13),1);
+    check(passAfter.center.x>passBefore.center.x+1,"preview pass ball travels after contact");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

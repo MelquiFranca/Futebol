@@ -35,6 +35,51 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
 // UV is unused by the cartoon material branch; pack two joint indices and blend
 // only in the dedicated animation model, leaving ordinary meshes unchanged.
 inline void build_skinned_model(CharacterMesh& m){m.clear();characters::build_silhouette(m,{},characters::CharacterLOD::Full,characters::bind_region<32768>);unsigned start=m.count;characters::build_hair(m,characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);characters::bind_region(m,start,characters::SkinRegion::Head,0);}
+// Timeline-only ball preview, separate from the skinned character mesh.
+struct LabBall {bool visible=false;V3 center{};};
+inline LabBall lab_ball(const characters::AnimationClip& clip,float time){
+ using namespace characters;
+ unsigned i=0;while(i<lab_clip_count&& &lab_clip(i)!=&clip)++i;
+ if(!((i>=10&&i<=22)||(i>=26&&i<=33)))return {};
+ constexpr float radius=.11f;
+ float u=clamp(time/clip.duration,0,1);
+ auto mix=[](V3 a,V3 b,float t){return a*(1-t)+b*t;};
+ auto foot=[&](float at,bool left,bool medial){
+  auto p=sample_clip(clip,at);unsigned ankle=unsigned(left?Joint::AnkleL:Joint::AnkleR);
+  V3 q=transform_point(p.global[ankle],medial?V3{.07f,-.035f,left?-.15f:.15f}:V3{.23f,-.035f,0});
+  q.y=radius;return q;
+ };
+ if(i==10){
+  bool left=u<.5f;float phase=left?u*2:(u-.5f)*2;
+  V3 p=foot(left?.25f:.75f,left,false);
+  // continuous alternating close-control path, ahead of the feet.
+  return {true,{.45f+.13f*(1-(2*phase-1)*(2*phase-1)),radius,p.z*.35f*(1-(2*phase-1)*(2*phase-1))}};
+ }
+ if(i>=26&&i<=29){
+  float hit=clip.duration*.5f;auto p=sample_clip(clip,hit);
+  auto hand=[&](const RigPose& pose){return (pose.position(unsigned(Joint::PalmL))+pose.position(unsigned(Joint::PalmR)))*.5f+V3{.10f,0,0};};
+  V3 target=hand(p);if(target.y<radius)target.y=radius;
+  V3 from=target+V3{1.65f,i==26?-.25f:.25f,0};if(from.y<radius)from.y=radius;
+  V3 q=time<hit?mix(from,target,clamp(time/hit,0,1)):hand(sample_clip(clip,time));
+  if(q.y<radius)q.y=radius;return {true,q};
+ }
+ if(i>=30)return {true,{.42f,radius,i%2==0?-.16f:.16f}};
+ bool receive=i<=12,pass=i==13||i==14,slide=i>=21;
+ bool left=i%2==1;
+ float hit=receive?reception_contact_time:pass?pass_contact_time:i<=16?shot_contact_time:i<=18?power_shot_contact_time:slide?sliding_tackle_contact_time:standing_tackle_contact_time;
+ V3 contact=foot(hit,left,receive||pass);
+ if(receive){
+  V3 start=contact+V3{1.6f,0,0},stop=contact+V3{-.16f,0,0};
+  return {true,time<hit?mix(start,contact,clamp(time/hit,0,1)):mix(contact,stop,clamp((time-hit)/.25f,0,1))};
+ }
+ float after=clamp((time-hit)/(clip.duration-hit),0,1);
+ V3 q=contact+V3{(pass?1.35f:i<=16?2.0f:i<=18?2.6f:1.0f)*after,0,0};
+ if(i>=15&&i<=18)q.y+= (i>=17?.65f:.38f)*4*after*(1-after);
+ return {true,q};
+}
+inline void build_lab_ball(CharacterMesh& m,const characters::AnimationClip& clip,float time){
+ m.clear();auto b=lab_ball(clip,time);if(b.visible)m.sphere(b.center,.11f,{.94f,.94f,.92f},true);
+}
 inline void build_animation_lab(CharacterMesh& m,bool skeletonOnly=true,float blend=0,const characters::RigPose* overridePose=nullptr){
  m.clear();if(!skeletonOnly)build_character_model(m);auto pose=overridePose?*overridePose:characters::animation_lab_pose(skeletonOnly?blend:0);
  for(unsigned i=0;i<unsigned(characters::Joint::Count);++i){auto a=characters::rest_rig[i];a.position=pose.position(i);m.box(a.position,{.018f,.018f,.018f},{1.f,.72f,.12f});if(a.parent<0)continue;auto b=pose.position(unsigned(a.parent));V3 d=a.position-b;V3 side=unit(cross(d,{1,0,0}))*.009f;if(dot(side,side)<.000001f)side={0,.009f,0};V3 other=unit(cross(d,side))*.009f;m.quad(b-side,b+side,a.position+side,a.position-side,{.12f,.78f,.95f});m.quad(b-other,b+other,a.position+other,a.position-other,{.12f,.78f,.95f});}
