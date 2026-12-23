@@ -223,5 +223,11 @@ int main(){
     for(unsigned frame=0;frame<=80;++frame){auto pose=characters::sample_clip(idle,float(frame)/20);for(auto joint:{characters::Joint::AnkleL,characters::Joint::AnkleR,characters::Joint::ToeL,characters::Joint::ToeR}){auto delta=pose.position(unsigned(joint))-rest.position(unsigned(joint));feetPlanted=feetPlanted&&dot(delta,delta)<1e-8f;}}
     auto idlePeak=characters::sample_clip(idle,2);auto idleMotion=idlePeak.position(wrist)-idleStart.position(wrist);
     check(characters::valid_clip(idle)&&idleLoop&&feetPlanted&&dot(idleMotion,idleMotion)>1e-6f,"idle cycle continuity planted feet and upper body motion");
+    const auto& walk=characters::walk_clip();auto walkStart=characters::sample_clip(walk,0),walkHalf=characters::sample_clip(walk,walk.duration*.5f),walkEnd=characters::sample_clip(walk,walk.duration);
+    bool walkLoop=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=walkStart.position(i)-walkEnd.position(i);walkLoop=walkLoop&&dot(delta,delta)<1e-8f;}
+    auto leftHip=unsigned(characters::Joint::HipL),rightHip=unsigned(characters::Joint::HipR);
+    check(characters::valid_clip(walk)&&walkLoop&&characters::quat_dot(walkStart.rotations[leftHip],walkHalf.rotations[rightHip])>.99999f&&characters::quat_dot(walkStart.rotations[rightHip],walkHalf.rotations[leftHip])>.99999f,"walk cycle closure and alternating legs");
+    auto walkSwing=characters::sample_clip(walk,.75f);
+    check(walkSwing.rotations[unsigned(characters::Joint::KneeL)].z<-.25f&&walkSwing.rotations[shoulder].z>0,"walk swing knee and opposing arm");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

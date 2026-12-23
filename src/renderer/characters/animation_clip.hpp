@@ -52,5 +52,28 @@ inline const AnimationClip& idle_clip(){
  static const AnimationKey keys[]={idle_key(0,0,0),idle_key(.5f,.15f,.7f),idle_key(1,.5f,1),idle_key(1.5f,.85f,.7f),idle_key(2,1,0),idle_key(2.5f,.85f,-.7f),idle_key(3,.5f,-1),idle_key(3.5f,.15f,-.7f),idle_key(4,0,0)};
  static const AnimationClip c{"Idle",4,keys,9};return c;
 }
+// In-place walk, X forward. Each half cycle exchanges stance and swing.
+inline AnimationKey walk_key(unsigned frame){
+ constexpr float hip[]={.20f,.10f,0,-.10f,-.20f,-.12f,.04f,.18f};
+ constexpr float knee[]={-.035f,-.12f,-.045f,-.055f,-.18f,-.36f,-.29f,-.09f};
+ constexpr float ankle[]={-.08f,.025f,.045f,.12f,.13f,.05f,-.04f,-.09f};
+ unsigned l=frame%8,r=(l+4)%8;
+ AnimationKey k;k.time=float(frame)*.15f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,0,0,hip[l]);set(Joint::HipR,0,0,hip[r]);
+ set(Joint::KneeL,0,0,knee[l]);set(Joint::KneeR,0,0,knee[r]);
+ set(Joint::AnkleL,0,0,ankle[l]);set(Joint::AnkleR,0,0,ankle[r]);
+ set(Joint::ShoulderL,-.025f,0,-hip[l]*.65f);set(Joint::ShoulderR,.025f,0,-hip[r]*.65f);
+ set(Joint::ElbowL,0,0,.09f);set(Joint::ElbowR,0,0,.09f);
+ set(Joint::Pelvis,0,.025f*hip[l]/.20f,0);
+ set(Joint::Chest,0,-.045f*hip[l]/.20f,.015f);
+ set(Joint::Head,0,.015f*hip[l]/.20f,-.01f);
+ k.rootOffset={0,(l%4==0?-.025f:l%4==2?.005f:-.01f),0};
+ return k;
+}
+inline const AnimationClip& walk_clip(){
+ static const AnimationKey keys[]={walk_key(0),walk_key(1),walk_key(2),walk_key(3),walk_key(4),walk_key(5),walk_key(6),walk_key(7),walk_key(8)};
+ static const AnimationClip c{"Walk",keys[8].time,keys,9};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
