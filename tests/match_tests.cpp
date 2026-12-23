@@ -28,7 +28,9 @@ int main(){
  check(s.team().blue_goals==1&&s.match().restart.kind==RestartKind::Goal&&s.match().restart.side==1&&s.match().phase==MatchPhase::Restart,"goal automatic kickoff");
  tick(240);check(s.match().playing()&&s.team().blue_goals==1,"goal counted once and resumed");
  start();s.team().owner=-1;s.team().last_touch=4;s.ball().reset({0,.11,11.95});s.ball().launch({0,0,24},{});tick(4);check(s.match().phase==MatchPhase::Restart&&s.match().restart.kind==RestartKind::Touchline&&s.match().restart.side==1,"live touchline restart");
+ check(magnitude(s.team().players[s.match().taker].position-s.match().restart.spot)>=.55,"kick-in taker clearance");
  tick(120);check(s.match().playing()&&s.ball().velocity.z<0,"automatic kick-in");
+ tick(4);check(s.match().playing()&&s.ball().velocity.z<0,"kick-in clears taker after release");
  start();s.team().owner=4;s.team().players[4].position={-1,0};s.ball().reset({-.32,.11,0});tick(1);check(s.match().possession_ticks[0]>0,"possession statistic");
  s.set_team(true);check(!s.match().enabled&&s.team().enabled,"team practice preserved");
  s.set_match(true);s.set_sandbox(false);check(!s.match().enabled&&!s.team().enabled,"isolated lab");

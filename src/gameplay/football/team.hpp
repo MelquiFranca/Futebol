@@ -11,6 +11,7 @@ public:
  Formation formation=Formation::Balanced;
  State players[count]{};
  int active=4,owner=-1,receiver=-1,last_passer=-1,last_touch=-1;
+ int release_player=-1;unsigned release_ticks=0;
  unsigned lock=0,decision=0,tackle_buffer=0,tackle_cooldown=0,ai_cooldown=0;
  unsigned blue_goals=0,red_goals=0,completed=0,interceptions=0,saves=0,switches=0,tackles=0;
  unsigned passes_by_side[2]{},shots_by_side[2]{},completed_by_side[2]{},saves_by_side[2]{};
@@ -30,7 +31,7 @@ public:
     return {sign*x*c.half_length,z*c.half_width};
  }
  void reset(const Config& c,physics::Ball& b,bool keep=false){
-    active=4;owner=receiver=last_passer=last_touch=-1;lock=decision=tackle_buffer=tackle_cooldown=ai_cooldown=0;shield=false;
+    active=4;owner=receiver=last_passer=last_touch=-1;lock=decision=tackle_buffer=tackle_cooldown=ai_cooldown=0;shield=false;release_player=-1;release_ticks=0;
     for(int i=0;i<count;++i){players[i]={};players[i].position=players[i].previous=home(i,c);
         if(i==4)players[i].position=players[i].previous={-1.2,0};
         if(i==9)players[i].position=players[i].previous={3,0};
@@ -103,7 +104,7 @@ public:
         double strength=10+(s.config.shot_max-10)*s.last_power;speed=strength*.94;vertical=strength*.342;
         ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
-    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
+    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;players[from].kick_ticks=24;owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
     (void)c;
  }
  bool can_receive(int i,const physics::Ball& b,const Sandbox& s)const{
@@ -123,7 +124,7 @@ public:
  }
  void tick(Sandbox& s,physics::Ball& b,const Config& c,Input input,double dt){
     if(s.terminal())return;
-    if(lock)--lock;if(tackle_cooldown)--tackle_cooldown;if(ai_cooldown)--ai_cooldown;
+    if(release_ticks)--release_ticks;if(lock)--lock;if(tackle_cooldown)--tackle_cooldown;if(ai_cooldown)--ai_cooldown;
     if(s.charging){if(s.charge_ticks<108)++s.charge_ticks;s.power=double(s.charge_ticks)/108;}
     if(!decision){plan(b,c);decision=12;}else --decision;
     Config movement=c;movement.static_roster=false;
@@ -173,7 +174,7 @@ public:
         b.spin.y*=.9;
     }
     physics::Capsule bodies[count]{};int ids[count]{};int n=0;
-    for(int i=0;i<count;++i)if(i!=owner&&i!=receiver){auto p=players[i].position;ids[n]=i;bodies[n++]={{p.x,.30,p.z},{p.x,1.15,p.z},.29};}
+    for(int i=0;i<count;++i)if(i!=owner&&i!=receiver&&!(release_ticks&&i==release_player)){auto p=players[i].position;ids[n]=i;bodies[n++]={{p.x,.30,p.z},{p.x,1.15,p.z},.29};}
     b.step(dt,c.half_length,c.half_width,bodies,c.collisions?n:0);
     if(b.last_body_hit>=0&&b.last_body_hit<n)last_touch=ids[b.last_body_hit];
     s.possession=owner==active?Possession::Controlled:Possession::Free;

@@ -15,6 +15,14 @@ with sync_playwright() as p:
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('2');page.wait_for_timeout(100)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#camera').select_option('3')
+        page.locator('#quality').select_option('low')
+        page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
+        assert float(page.locator('#field').get_attribute('data-pixel-ratio')) <= .81
+        page.locator('#focusToggle').click()
+        assert page.locator('main').evaluate("e => e.classList.contains('focus-mode')")
+        page.locator('#focusToggle').click()
+        page.locator('#quality').select_option('auto')
         page.locator('#camera').select_option('0');page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
         assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
         assert '12/12' in page.locator('#results').inner_text()

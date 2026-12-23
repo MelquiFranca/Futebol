@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.0.8 Match
+# Futebol 2.0 — 0.0.9 Polish
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
 
@@ -93,6 +93,13 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Relógio em ticks C++ a 120 Hz; pausa, reposições e intervalo não consomem tempo. Gol, lateral, escanteio e tiro de meta têm reposição automática. Último toque registrado em domínio, chute e colisão com personagem.
 - Placar e estatísticas por equipe: posse controlada, chutes, passes completos e defesas. Resultado final no navegador. Sem prorrogação, faltas, impedimento ou troca de lado no intervalo. Lateral por chute (regra reduzida), sem animação.
 - Consulte docs/MATCH.md.
+
+## Polish — apresentação e ergonomia
+- Corrida procedural por distância percorrida, movimento de braços e pernas, gesto de chute de 24 ticks, goleiros com cores próprias, sombras de contato e cabeça de baixa complexidade. Sem alterar volumes físicos.
+- Câmera TV dinâmica com suavização de alvo jogador/bola; F4 no desktop. Web: qualidade econômica, automática ou alta, com adaptação da resolução em modo automático.
+- HUD esportivo, modo jogo sem painéis de laboratório, tela cheia quando suportada, áudio sintetizado de chute, contato, apito e gol. No navegador o som precisa ser habilitado por interação; F5 alterna som no desktop.
+- Corrigida a reposição lateral da versão 0.0.8: cobrador deslocado para posição livre e excluído das cápsulas por 18 ticks após reposição.
+- Ver docs/POLISH.md. Métricas e testes devem ser verificados no CI; sem garantia de FPS em hardware real.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

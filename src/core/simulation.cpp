@@ -21,14 +21,16 @@ void Simulation::tick(Input in) noexcept {
     if(!sandbox_.enabled)ball_.step(step,config_.half_length,config_.half_width);
     else if(!sandbox_.terminal()){
         if(duel_.enabled){
+            auto launch=ball_.launch_serial;auto shots=sandbox_.shots,passes=sandbox_.passes,rival_shots=duel_.rival_shots;
             duel_.before(state_,sandbox_,ball_,config_,in,step);
+            if(ball_.launch_serial!=launch){if(sandbox_.shots!=shots||sandbox_.passes!=passes)state_.kick_ticks=24;if(duel_.rival_shots!=rival_shots)duel_.rival.kick_ticks=24;}
             auto r=duel_.rival.position;
             physics::Capsule body{{r.x,.30,r.z},{r.x,1.15,r.z},.29};
             ball_.step(step,config_.half_length,config_.half_width,&body,config_.collisions&&!duel_.rival_has_ball?1:0);
             sandbox_.after(ball_,config_);duel_.after(sandbox_,ball_);
             ++state_.ticks;return;
         }
-        sandbox_.before(state_,ball_,config_,in);
+        auto launch=ball_.launch_serial;sandbox_.before(state_,ball_,config_,in);if(ball_.launch_serial!=launch)state_.kick_ticks=24;
         physics::Capsule bodies[9]{};
         for(int i=0;i<9;++i){auto p=static_actor(i,config_.half_length,config_.half_width).position;bodies[i]={{p.x,.30,p.z},{p.x,1.15,p.z},.29};}
         ball_.step(step,config_.half_length,config_.half_width,bodies,config_.collisions?9:0);

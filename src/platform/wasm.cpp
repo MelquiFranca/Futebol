@@ -102,5 +102,7 @@ unsigned game_match_passes(int side){return side>=0&&side<2?sim.team().passes_by
 unsigned game_match_completed(int side){return side>=0&&side<2?sim.team().completed_by_side[side]:0;}
 unsigned game_match_shots(int side){return side>=0&&side<2?sim.team().shots_by_side[side]:0;}
 unsigned game_match_saves(int side){return side>=0&&side<2?sim.team().saves_by_side[side]:0;}
+unsigned game_sound_kicks(){return sim.ball().launch_serial;}
+unsigned game_sound_impacts(){return sim.ball().impact_serial;}
 unsigned game_match_restarts(int kind){return kind>=0&&kind<5?sim.match().restarters[kind]:0;}
 }

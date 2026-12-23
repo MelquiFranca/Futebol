@@ -40,6 +40,17 @@ public:
     Vec2 approach=r.spot-r.aim*.68;
     approach.x=clamp_value(approach.x,-c.half_length+PlayerController::radius,c.half_length-PlayerController::radius);
     approach.z=clamp_value(approach.z,-c.half_width+PlayerController::radius,c.half_width-PlayerController::radius);
+    // A touchline/corner taker cannot stand outside the player bounds.
+    // Choose an adjacent position clear of the ball and its initial path.
+    if(magnitude(approach-r.spot)<.55){
+        Vec2 tangent{-r.aim.z,r.aim.x};
+        for(int sign=-1;sign<=1;sign+=2){
+            Vec2 q=r.spot+tangent*(.80*sign);
+            q.x=clamp_value(q.x,-c.half_length+PlayerController::radius,c.half_length-PlayerController::radius);
+            q.z=clamp_value(q.z,-c.half_width+PlayerController::radius,c.half_width-PlayerController::radius);
+            if(magnitude(q-r.spot)>magnitude(approach-r.spot))approach=q;
+        }
+    }
     t.players[taker].position=approach;t.players[taker].facing=r.aim;
     if(r.side==0)t.select(taker);
     for(int i=0;i<Team::count;++i)if(i!=taker){
@@ -59,7 +70,7 @@ public:
     Vec2 aim=restart.aim;
     double speed=restart.kind==RestartKind::Corner?13:restart.kind==RestartKind::GoalKick?14:8;
     b.launch(Sandbox::xyz(aim*speed,restart.kind==RestartKind::Corner?3:0),{});
-    t.last_touch=taker;t.last_passer=-1;t.owner=t.receiver=-1;t.lock=18;t.ai_cooldown=24;t.decision=0;
+    t.last_touch=taker;t.release_player=taker;t.release_ticks=18;t.players[taker].kick_ticks=24;t.last_passer=-1;t.owner=t.receiver=-1;t.lock=18;t.ai_cooldown=24;t.decision=0;
     s.possession=Possession::Free;s.cancel();phase=MatchPhase::Playing;
  }
  void tick(Team& t,Sandbox& s,physics::Ball& b,const Config& c,Input in,double dt){

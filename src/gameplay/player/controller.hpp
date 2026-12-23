@@ -12,7 +12,8 @@ inline double clamp_value(double v,double lo,double hi){return physics::bound(v,
 struct Input { double x{},z{}; bool sprint{}; };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
-    unsigned ticks{},contacts{};
+    unsigned ticks{},contacts{},kick_ticks{};
+    double stride{},previous_stride{};
 };
 struct Config {
     double speed{5},sprint_multiplier{1.6},half_length{20},half_width{12};
@@ -94,7 +95,7 @@ public:
         bounds(s,c);
     }
     static void step(State& s,Input in,const Config& c,double dt){
-        s.previous=s.position;s.previous_facing=s.facing;
+        s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
         Vec2 target=wish*limit;
@@ -105,6 +106,7 @@ public:
         if(d<=rate*dt)s.velocity=target;else s.velocity=s.velocity+delta*(rate*dt/d);
         if(m>1e-8)s.facing=turn(s.facing,wish,c.turn_rate*(in.sprint?c.sprint_turn_factor:1),dt);
         move(s,c,dt);
+        s.stride+=magnitude(s.position-s.previous);if(s.stride>=1024){s.stride-=1024;s.previous_stride-=1024;}
     }
 };
 }

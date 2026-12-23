@@ -21,6 +21,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     V3 target{0,0,0}, offset{0,34,39};
     if(mode==1){target={x*.65f,0,z*.65f};offset={-9,19,23};}
     if(mode==2)offset={0,51,.01f};
+    if(mode==3){target={x,0,z};offset={0,25,30};}
     // Keep the whole field framed even in a tall viewport.
     float fit=aspect<1.6f?1.6f/aspect:1.f;
     V3 eye=target+offset*(fit/zoom), f=unit(target-eye), r=unit(cross(f,{0,1,0})), u=cross(r,f);
@@ -30,6 +31,34 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     Mat4 proj{{focalScale/aspect,0,0,0,0,focalScale,0,0,0,0,-(farClip+nearClip)/(farClip-nearClip),-1,0,0,-2*farClip*nearClip/(farClip-nearClip),0}};
     return multiply(proj,view);
 }
+// Presentation-only pose derived from fixed-tick travel distance and kick events.
+struct Pose {float swing{},lift{},bob{},kick{};};
+inline float wave(double cycle){
+    cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
+    // Smooth periodic polynomial, avoiding a platform math dependency.
+    float x=float(cycle*4);float y=x<1?x:x<3?2-x:x-4;
+    return y*(1.5f-.5f*y*y);
+}
+inline Pose pose(const State& s,double alpha){
+    float speed=float(magnitude(s.velocity)),blend=clamp(speed/4,0,1);
+    double distance=s.previous_stride+(s.stride-s.previous_stride)*alpha;
+    float swing=wave(distance/1.65)*blend;
+    float kick=s.kick_ticks?clamp(float(s.kick_ticks)/24,0,1):0;
+    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick)};
+}
+struct CameraRig {
+    float x=0,z=0;int last=-1;bool initialized=false;
+    void reset(){initialized=false;last=-1;}
+    Mat4 update(float aspect,int mode,float px,float pz,float bx,float bz,float zoom,float dt){
+        if(mode!=3){reset();return camera(aspect,mode,px,pz,zoom);}
+        float tx=clamp(.55f*px+.45f*bx,-15,15),tz=clamp(.55f*pz+.45f*bz,-8,8);
+        if(!initialized||last!=mode){x=tx;z=tz;initialized=true;}
+        else{float a=clamp(dt*5,0,1);x+=(tx-x)*a;z+=(tz-z)*a;}
+        last=mode;
+        return camera(aspect,3,x,z,zoom);
+    }
+};
+
 struct Field { float half_length=20,half_width=12; };
 struct Mesh {
     static constexpr unsigned capacity=16000;
@@ -54,14 +83,14 @@ struct Mesh {
         for(int i=0;i<32;++i){float na=a*co-b*si,nb=a*si+b*co;float inner=radius-width;
             quad({x+a*inner,y,z+b*inner},{x+a*radius,y,z+b*radius},{x+na*radius,y,z+nb*radius},{x+na*inner,y,z+nb*inner},c);a=na;b=nb;}
     }
-    void sphere(V3 p,float r,RGB c,bool ball=false){
+    void sphere(V3 p,float r,RGB c,bool ball=false,bool low=false){
         // Eight latitudinal bands, 16 longitude segments; flat directional lighting.
         constexpr float cs[9]={0,.38268343f,.70710678f,.92387953f,1,.92387953f,.70710678f,.38268343f,0};
         constexpr float sn[9]={-1,-.92387953f,-.70710678f,-.38268343f,0,.38268343f,.70710678f,.92387953f,1};
-        for(int j=0;j<8;++j){float a=1,b=0;for(int i=0;i<16;++i){float na=a*.92387953f-b*.38268343f,nb=a*.38268343f+b*.92387953f;
-            V3 q=p+V3{a*cs[j],sn[j],b*cs[j]}*r, w=p+V3{a*cs[j+1],sn[j+1],b*cs[j+1]}*r, e=p+V3{na*cs[j+1],sn[j+1],nb*cs[j+1]}*r, t=p+V3{na*cs[j],sn[j],nb*cs[j]}*r;
+        for(int j=0;j<8;j+=low?2:1){int next=j+(low?2:1);float a=1,b=0;for(int i=0;i<(low?8:16);++i){float co=low?.70710678f:.92387953f,si=low?.70710678f:.38268343f;float na=a*co-b*si,nb=a*si+b*co;
+            V3 q=p+V3{a*cs[j],sn[j],b*cs[j]}*r, w=p+V3{a*cs[next],sn[next],b*cs[next]}*r, e=p+V3{na*cs[next],sn[next],nb*cs[next]}*r, t=p+V3{na*cs[j],sn[j],nb*cs[j]}*r;
             RGB tint=ball&&((i+2*j)%5==0)?RGB{.12f,.15f,.18f}:c;
-            if(j!=7)tri(q,w,e,tint,true);if(j!=0)tri(q,e,t,tint,true);a=na;b=nb;}}
+            if(next!=8)tri(q,w,e,tint,true);if(j!=0)tri(q,e,t,tint,true);a=na;b=nb;}}
     }
 };
 inline void build_field(Mesh& m,Field f={}){
@@ -88,31 +117,47 @@ inline void finish_field(Mesh& m,Field f={}){
         for(int n=0;n<=5;++n){float h=height*n/5;m.box({back,h,0},{.012f,.012f,goal},net);m.box({(x+back)*.5f,h,-goal},{depth*.5f,.012f,.012f},net);m.box({(x+back)*.5f,h,goal},{depth*.5f,.012f,.012f},net);}
     }
 }
-inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,0}){
-    RGB shirt=blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f}, dark{.08f,.12f,.18f}, skin{.77f,.55f,.38f};
-    m.ring(x,z,.48f,.48f,.025f,{.065f,.24f,.14f});
+inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,0},Pose a={},bool keeper=false){
+    RGB shirt=keeper?(blue?RGB{.95f,.67f,.15f}:RGB{.65f,.28f,.85f}):blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f};
+    RGB dark{.08f,.12f,.18f}, skin{.77f,.55f,.38f}, socks{.88f,.90f,.88f};
+    m.ring(x,z,.48f,.48f,.025f,{.08f,.28f,.16f});
+    m.ring(x+.09f,z+.06f,.32f,.32f,.027f,{.055f,.20f,.12f});
     if(active)m.ring(x,z,.72f,.085f,.035f,{1,.85f,.24f});
     unsigned start=m.count;
-    m.box({x,.24f,z-.14f},{.10f,.24f,.10f},dark);m.box({x,.24f,z+.14f},{.10f,.24f,.10f},dark);
-    m.box({x,.79f,z},{.23f,.31f,.29f},shirt);
-    m.box({x,.77f,z-.36f},{.09f,.27f,.08f},shirt);m.box({x,.77f,z+.36f},{.09f,.27f,.08f},shirt);
-    m.sphere({x,1.31f,z},.20f,skin);
-    m.box({x+.19f,1.30f,z},{.065f,.045f,.07f},skin);
+    // Segment endpoints are rotated in the sagittal plane; no change to collision shape.
+    auto limb=[&](float x0,float y0,float x1,float y1,float side,float width,RGB tint){
+        float dx=x1-x0,dy=y1-y0,len=root(dx*dx+dy*dy);
+        if(len<.001f)return;
+        unsigned base=m.count;float cx=x+(x0+x1)*.5f,cy=(y0+y1)*.5f;
+        m.box({cx,cy,z+side},{width,len*.5f,width},tint);
+        for(unsigned i=base;i<m.count;++i){auto& v=m.data[i];float u=v.x-cx,w=v.y-cy;v.x=cx+u*dy/len+w*dx/len;v.y=cy-u*dx/len+w*dy/len;}
+    };
+    for(int i=0;i<2;++i){float sign=i?1.f:-1.f,side=sign*.15f,step=sign*a.swing;
+        float foot=.22f*step+(i==0?.36f*a.kick:0),lift=.08f*clamp(step,0,1)+(i==0?.20f*a.kick:0);
+        limb(0,.61f+a.bob,foot*.48f,.32f+lift*.5f,side,.10f,dark);
+        limb(foot*.48f,.32f+lift*.5f,foot,.10f+lift,side,.075f,socks);
+        m.box({x+foot+.045f,.065f+lift,z+side},{.145f,.055f,.09f},dark);
+        limb(0,.99f+a.bob,-step*.15f,.57f+a.bob,sign*.36f,.08f,shirt);
+    }
+    m.box({x,.82f+a.bob,z},{.22f,.28f,.28f},shirt);
+    m.box({x,.55f+a.bob,z},{.19f,.11f,.24f},dark);
+    m.sphere({x,1.32f+a.bob,z},.20f,skin,false,true);
+    m.box({x+.19f,1.30f+a.bob,z},{.065f,.045f,.07f},skin);
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
-inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr){
-    m.clear();player(m,x,z,true,true,facing);
+inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr){
+    m.clear();player(m,x,z,true,true,facing,active_state?pose(*active_state,alpha):Pose{},team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){
         for(int i=0;i<gameplay::Team::count;++i)if(i!=team->active){
-            auto p=team->position(i,alpha);player(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha));
+            auto p=team->position(i,alpha);player(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),pose(team->players[i],alpha),i%5==0);
             if(i==team->owner)m.ring(float(p.x),float(p.z),.62f,.055f,.043f,i<5?RGB{.25f,1,.45f}:RGB{1,.42f,.24f});
             if(i==team->receiver)m.ring(float(p.x),float(p.z),.65f,.035f,.04f,{.75f,.85f,1});
             if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
         }
         if(team->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
     }else if(duel&&duel->enabled){
-        auto p=duel->position(alpha);player(m,float(p.x),float(p.z),false,false,duel->facing(alpha));
+        auto p=duel->position(alpha);player(m,float(p.x),float(p.z),false,false,duel->facing(alpha),pose(duel->rival,alpha));
         m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
         if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
         if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});

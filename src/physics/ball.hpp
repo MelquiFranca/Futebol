@@ -30,6 +30,7 @@ struct Ball {
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
     bool grounded=true;
     int last_body_hit=-1;
+    unsigned launch_serial=0,impact_serial=0;
     void configure(BallConfig c){
         config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
     }
@@ -46,7 +47,7 @@ struct Ball {
         trail_count=trail_head=trail_tick=0;sample();
     }
     void launch(V3 speed,V3 omega){
-        velocity={};impulse(speed*mass,omega);
+        ++launch_serial;velocity={};impulse(speed*mass,omega);
     }
     V3 interpolated(double a)const{return previous+(position-previous)*bound(a,0,1);}
     void sample(){trail[trail_head]=position;trail_head=(trail_head+1)%trail_capacity;if(trail_count<trail_capacity)++trail_count;}
@@ -107,7 +108,7 @@ struct Ball {
             }
             position=position+velocity*hit;remaining-=hit;
             if(collider<0)break;
-            ++contacts;double vn=dot(velocity,normal);if(collider>6&&vn<0)last_body_hit=collider-7;
+            ++contacts;double vn=dot(velocity,normal);if(vn<-.8)++impact_serial;if(collider>6&&vn<0)last_body_hit=collider-7;
             if(collider==6){
                 position.y=radius;
                 if(vn<0){velocity.y=-vn*config.restitution;velocity.x*=.90;velocity.z*=.90;}
