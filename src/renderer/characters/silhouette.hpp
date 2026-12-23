@@ -357,6 +357,20 @@ template<unsigned C> void jersey_mark_rect(MeshBuffer<C>& m,float y,float z,floa
  if(front)m.quad(p,q,r,v,color);else m.quad(v,r,q,p,color);
  }
 }
+// Short tapered fabric creases, projected onto the jersey surface.
+template<unsigned C> void build_jersey_ink(MeshBuffer<C>& m,RGB shirt){
+ unsigned start=m.count;
+ const RGB ink{shirt.r*.49f,shirt.g*.49f,shirt.b*.49f};
+ constexpr float folds[4][4]={{1.145f,.075f,1.165f,.108f},{1.145f,-.075f,1.165f,-.108f},{1.285f,.105f,1.307f,.127f},{1.285f,-.105f,1.307f,-.127f}};
+ for(unsigned k=0;k<4;++k){
+ auto a=jersey_mark_point(folds[k][0],folds[k][1],true);
+ auto b=jersey_mark_point(folds[k][2],folds[k][3],true);
+ auto c=jersey_mark_point((folds[k][0]+folds[k][2])*.5f+.003f,(folds[k][1]+folds[k][3])*.5f,true);
+ a.x+=.001f;b.x+=.001f;c.x+=.001f;
+ m.tri(a,b,c,ink);
+ }
+ tag_material(m,start,CharacterMaterial::Print);
+}
 template<unsigned C> void build_kit_marks(MeshBuffer<C>& m,unsigned number=10){
  constexpr unsigned masks[]={0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f};
  constexpr float seg[7][4]={{.126f,.012f,.012f,.048f},{.072f,.048f,.054f,.012f},{.006f,.048f,.054f,.012f},{0,.012f,.012f,.048f},{.006f,0,.054f,.012f},{.072f,0,.054f,.012f},{.060f,.012f,.012f,.048f}};
@@ -397,7 +411,7 @@ template<unsigned C> void build_keeper_glove(MeshBuffer<C>& m,float side){
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  if(id.keeper){shirt={.18f,.48f,.28f};shorts={.13f,.16f,.18f};}
- unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
+ unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);build_jersey_ink(m,shirt);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);

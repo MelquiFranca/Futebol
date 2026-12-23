@@ -123,3 +123,6 @@ Seis classes (pele, cabelo, tecido, couro, borracha, impressão), identificadas 
 
 ## Etapa 20 — cel shading
 Ramo de materiais de personagem com três níveis difusos (0, 0.48, 1), limiares 0.32/0.72, transições estreitas antialias via fwidth, normal orientada à câmera e brilho especular estilizado. Mesma implementação OpenGL/WebGL2; cenário e geometria inalterados. Sem passes ou texturas adicionais. Validação CI e visual pendentes; normais derivadas por triângulo podem evidenciar facetas.
+
+## Etapa 21 — contornos e detalhes internos
+Escurecimento de bordas por ângulo normal/visão (limiares 0.10–0.23), com intensidade distinta para pele e demais materiais, preservando impressões. Quatro vincos afilados projetados na frente da camisa, 12 vértices adicionais. Mesmo shader em desktop e web, sem passes adicionais. Trata-se de contorno interno por incidência, não de outline externo de espessura constante; normais por face podem gerar facetas. CI e inspeção visual pendentes.
