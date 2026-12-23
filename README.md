@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.0.5 Football Sandbox
+# Futebol 2.0 — 0.0.6 Duel
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
 
@@ -75,6 +75,12 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Chute carrega até 0,9 s em ticks C++; ação buffered por 0,2 s, recaptura bloqueada temporariamente. Bola continua física após o chute, com colisões em personagens estáticos, traves e chão.
 - Gols e saídas são detectados quando a bola inteira cruza a linha; gols nos dois lados contam para o treino, sem times/placar oficial. Novo lance mantém contadores.
 - Laboratório isolado preserva os cenários antigos, sem posse nem regras. Os controles físicos continuam ajustáveis. Veja docs/FOOTBALL_SANDBOX.md.
+
+## Duel — confronto 1 × 1
+- O aplicativo inicia no duelo azul contra vermelho. Ataque o gol direito; o adversário tenta marcar à esquerda. F2 percorre duelo, treino solo e laboratório no desktop; botões no navegador.
+- Q/LT protege a bola; E/Y desarma. Desarme tem alcance, janela e recuperação; proteção depende de manter o corpo entre rival e bola. A IA usa a mesma movimentação cinemática e prevê posição da bola. Dificuldade ajusta frequência de decisão e alcance, não velocidade máxima.
+- Placar separado no navegador; reinício de lance preserva estatísticas. Não há goleiros, companheiros ou recepção de passe no duelo.
+- Testes nativos e WASM para perseguição, proteção, desarmes, interceptação, pausa, gols e compatibilidade com treino anterior. Consulte docs/DUEL.md.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

@@ -31,6 +31,15 @@ with sync_playwright() as p:
         page.locator('#footballtests').click();page.wait_for_function("document.querySelector('#footballResults').dataset.passed !== undefined")
         assert page.locator('#footballResults').get_attribute('data-passed')=='true', page.locator('#footballResults').inner_text()
         assert '12/12' in page.locator('#footballResults').inner_text()
+        page.locator('#dueltests').click();page.wait_for_function("document.querySelector('#duelResults').dataset.passed !== undefined")
+        assert page.locator('#duelResults').get_attribute('data-passed')=='true', page.locator('#duelResults').inner_text()
+        assert '10/10' in page.locator('#duelResults').inner_text()
+        page.locator('#duelMode').click()
+        page.wait_for_function("+document.querySelector('#duelInfo').dataset.x < 4")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#practiceRestart').click()
+        page.locator('#tackleButton').click()
+        page.wait_for_function("+document.querySelector('#duelStats').dataset.attempts >= 1")
         page.locator('#practiceMode').click()
         page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
         if mobile: page.locator('#practicePass').tap()
@@ -65,6 +74,6 @@ with sync_playwright() as p:
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
         context.close()
     browser.close()

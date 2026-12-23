@@ -50,7 +50,7 @@ public:
             &&(magnitude(d)<.42||dot(unit(d),p.facing)>-.45);
     }
     Vec2 pass_direction(const State& p,const Config& field)const{
-        Vec2 dir=p.facing,best{};double score=0;
+        Vec2 dir=p.facing,best{};double score=0;if(!field.static_roster)return dir;
         for(int i=0;i<4;++i){
             Vec2 d=static_actor(i,field.half_length,field.half_width).position-p.position;
             double m=magnitude(d);if(m<2||m>25)continue;
@@ -83,7 +83,7 @@ public:
             Vec2 d=flat(b.position)-p.position;
             if(magnitude(d)>1.65||b.position.y>.45){lose(b,{});}
             else{
-                for(int i=4;i<9;++i){Vec2 rival=static_actor(i,field.half_length,field.half_width).position;
+                for(int i=4;field.static_roster&&i<9;++i){Vec2 rival=static_actor(i,field.half_length,field.half_width).position;
                     if(magnitude(rival-p.position)<1.12&&magnitude(rival-flat(b.position))<.80){lose(b,flat(b.position)-rival);break;}
                 }
             }

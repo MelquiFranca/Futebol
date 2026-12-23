@@ -50,4 +50,22 @@ unsigned game_football_controls(){return sim.sandbox().controls;}
 unsigned game_football_losses(){return sim.sandbox().losses;}
 double game_football_charge(){return sim.sandbox().power;}
 double game_football_last_power(){return sim.sandbox().last_power;}
+void game_duel_mode(int enabled){sim.set_duel(enabled!=0);}
+int game_duel_enabled(){return sim.duel().enabled?1:0;}
+void game_duel_config(double difficulty){sim.duel().configure(difficulty);}
+void game_duel_shield(int held){sim.duel_shield(held!=0);}
+void game_duel_tackle(){sim.duel_tackle();}
+double game_duel_rival_x(){return sim.duel().rival.position.x;}
+double game_duel_rival_z(){return sim.duel().rival.position.z;}
+unsigned game_duel_ai(){return static_cast<unsigned>(sim.duel().ai);}
+unsigned game_duel_event(){return static_cast<unsigned>(sim.duel().event);}
+int game_duel_owner(){return sim.duel().rival_has_ball?2:sim.sandbox().controlled()?1:0;}
+unsigned game_duel_won(){return sim.duel().won;}
+unsigned game_duel_lost(){return sim.duel().lost;}
+unsigned game_duel_attempts(){return sim.duel().attempts;}
+unsigned game_duel_interceptions(){return sim.duel().interceptions;}
+unsigned game_duel_blue_goals(){return sim.duel().blue_goals;}
+unsigned game_duel_red_goals(){return sim.duel().red_goals;}
+unsigned game_duel_cooldown(){return sim.duel().player_cooldown;}
+int game_duel_shielding(){return sim.duel().shield?1:0;}
 }

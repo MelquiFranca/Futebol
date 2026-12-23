@@ -18,6 +18,7 @@ struct Config {
     double speed{5},sprint_multiplier{1.6},half_length{20},half_width{12};
     double acceleration{20},braking{26},agility{32},turn_rate{720},sprint_turn_factor{.65},response_curve{1};
     bool collisions{true};
+    bool static_roster{true};
 };
 // One roster definition for rendering and collision; static teammates/opponents in v0.0.4.
 struct Actor {Vec2 position;bool blue;};
@@ -78,7 +79,7 @@ public:
             Vec2 d=s.velocity*remaining,normal{},center{};double t=1,R=0;bool hit=false;
             for(int i=0;i<13;++i){
                 Vec2 q;double r;
-                if(i<9){q=static_actor(i,c.half_length,c.half_width).position;r=2*radius;}
+                if(i<9){if(!c.static_roster)continue;q=static_actor(i,c.half_length,c.half_width).position;r=2*radius;}
                 else{int j=i-9;q={j<2?-c.half_length:c.half_length,(j%2?1:-1)*c.half_width*.25};r=radius+.055;}
                 double at=t;Vec2 n;
                 if(sweep(s.position,d,q,r,at,n)){t=at;normal=n;center=q;R=r;hit=true;}

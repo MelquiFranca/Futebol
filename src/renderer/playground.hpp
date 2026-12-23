@@ -1,5 +1,5 @@
 #pragma once
-#include "gameplay/player/controller.hpp"
+#include "gameplay/football/duel.hpp"
 // Shared, freestanding scene geometry and camera. Y up, X length, Z width; metres.
 namespace futebol::render {
 struct V3 { float x,y,z; };
@@ -100,15 +100,20 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
     m.box({x+.19f,1.30f,z},{.065f,.045f,.07f},skin);
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
-inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false){
+inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr){
     m.clear();player(m,x,z,true,true,facing);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
-    for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);player(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
+    if(duel&&duel->enabled){
+        auto p=duel->position(alpha);player(m,float(p.x),float(p.z),false,false,duel->facing(alpha));
+        m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
+        if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
+        if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
+    }else for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);player(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
     float fx=float(facing.x),fz=float(facing.z);
     m.tri({x+fx*1.02f,.04f,z+fz*1.02f},{x+fx*.72f-fz*.17f,.04f,z+fz*.72f+fx*.17f},{x+fx*.72f+fz*.17f,.04f,z+fz*.72f-fx*.17f},{1,.85f,.24f});
     if(debug){
         m.ring(x,z,float(PlayerController::radius),.025f,.04f,{.2f,.95f,1});
-        for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);m.ring(float(a.position.x),float(a.position.z),float(PlayerController::radius),.025f,.04f,{.2f,.95f,1});}
+        if(!duel||!duel->enabled)for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);m.ring(float(a.position.x),float(a.position.z),float(PlayerController::radius),.025f,.04f,{.2f,.95f,1});}
         float vx=float(velocity.x)*.20f,vz=float(velocity.z)*.20f;auto n=unit(Vec2{velocity.x,velocity.z});
         float px=float(-n.z)*.035f,pz=float(n.x)*.035f;
         m.quad({x+px,.07f,z+pz},{x-px,.07f,z-pz},{x+vx-px,.07f,z+vz-pz},{x+vx+px,.07f,z+vz+pz},{.25f,.85f,1});

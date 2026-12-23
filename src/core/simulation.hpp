@@ -1,5 +1,5 @@
 #pragma once
-#include "gameplay/football/sandbox.hpp"
+#include "gameplay/football/duel.hpp"
 namespace futebol {
 class Simulation {
 public:
@@ -21,6 +21,11 @@ public:
     gameplay::Sandbox& sandbox() noexcept { return sandbox_; }
     const gameplay::Sandbox& sandbox() const noexcept { return sandbox_; }
     void set_sandbox(bool enabled) noexcept;
+    void set_duel(bool enabled) noexcept;
+    gameplay::Duel& duel() noexcept {return duel_;}
+    const gameplay::Duel& duel() const noexcept {return duel_;}
+    void duel_shield(bool held) noexcept {duel_.shield=held&&!paused_&&duel_.enabled;}
+    void duel_tackle() noexcept {if(!paused_&&!sandbox_.terminal())duel_.tackle();}
     void restart_drill() noexcept;
     void football_action(gameplay::Action action) noexcept { if(!paused_||action==gameplay::Action::Cancel)sandbox_.command(action); }
     physics::Ball& ball() noexcept { return ball_; }
@@ -28,6 +33,7 @@ public:
 private:
     physics::Ball ball_{};
     gameplay::Sandbox sandbox_{};
+    gameplay::Duel duel_{};
     void tick(Input input) noexcept;
     Config config_{};
     State state_{};
