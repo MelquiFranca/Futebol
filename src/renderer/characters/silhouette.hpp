@@ -252,14 +252,14 @@ template<unsigned C> void build_hair(MeshBuffer<C>& m,HairStyle style,RGB color)
  }
 }
 enum class BeardStyle:unsigned {None,Short,Full,Goatee,Mustache,Count};
-struct Identity {unsigned skin=0,hair=0,eyes=0,face=0,beard=0;};
+struct Identity {unsigned skin=0,hair=0,eyes=0,face=0,beard=0,keeper=0;};
 inline constexpr RGB skin_colors[]={{.76f,.68f,.56f},{.92f,.78f,.66f},{.65f,.46f,.32f},{.43f,.28f,.19f},{.27f,.17f,.12f}};
 inline constexpr RGB hair_colors[]={{.105f,.075f,.045f},{.035f,.03f,.025f},{.65f,.47f,.22f},{.48f,.19f,.085f},{.68f,.68f,.66f}};
 inline constexpr RGB eye_colors[]={{.16f,.105f,.065f},{.12f,.28f,.43f},{.22f,.34f,.15f},{.32f,.32f,.30f}};
-inline unsigned identity_limit(unsigned slot){constexpr unsigned limits[]={5,5,4,3,5};return slot<5?limits[slot]:0;}
+inline unsigned identity_limit(unsigned slot){constexpr unsigned limits[]={5,5,4,3,5,2};return slot<6?limits[slot]:0;}
 inline bool set_identity(Identity& id,unsigned slot,unsigned value){
  if(value>=identity_limit(slot))return false;
- unsigned* fields[]={&id.skin,&id.hair,&id.eyes,&id.face,&id.beard};
+ unsigned* fields[]={&id.skin,&id.hair,&id.eyes,&id.face,&id.beard,&id.keeper};
  if(*fields[slot]==value)return false;*fields[slot]=value;return true;
 }
 template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB color){
@@ -372,9 +372,27 @@ template<unsigned C> void build_kit_accessories(MeshBuffer<C>& m){
  for(auto& r:wrist){r.depth+=.005f;r.width+=.005f;}
  leg_section(m,wrist,1,{.91f,.91f,.86f});
 }
+// Long sleeves replace exposed arm geometry; gloves replace bare hands.
+template<unsigned C> void build_keeper_arm(MeshBuffer<C>& m,float side,RGB shirt){
+ ProfileRing fabric[9];for(unsigned i=0;i<9;++i){fabric[i]=arm_profile[i];fabric[i].z*=side;fabric[i].depth+=.006f;fabric[i].width+=.006f;}
+ loft(m,fabric,shirt);
+}
+template<unsigned C> void build_keeper_glove(MeshBuffer<C>& m,float side){
+ unsigned start=m.count;
+ build_hand(m,side,{.83f,.85f,.80f});
+ // Expand the hand shell locally for padding without duplicating skin.
+ for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];v.x*=1.13f;v.z=side*.46f+(v.z-side*.46f)*1.12f;}
+ ProfileRing cuff[]={arm_profile[0],arm_profile[0],arm_profile[0]};
+ cuff[0].y=.875f;cuff[1].y=.900f;cuff[2].y=.925f;
+ for(auto& r:cuff){r.depth+=.012f;r.width+=.012f;}
+ leg_section(m,cuff,side,{.10f,.14f,.17f});
+ const ProfileRing pad[]={{.807f,.002f,.491f,.041f,.009f},{.832f,.003f,.496f,.048f,.012f},{.853f,.005f,.491f,.039f,.010f}};
+ leg_section(m,pad,side,{.19f,.45f,.31f});
+}
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
- build_jersey(m,shirt);build_kit_marks(m);build_shorts_waist(m,shorts);
+ if(id.keeper){shirt={.18f,.48f,.28f};shorts={.13f,.16f,.18f};}
+ build_jersey(m,shirt);build_kit_marks(m,id.keeper?1:10);build_shorts_waist(m,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
@@ -384,13 +402,12 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  for(unsigned i=faceStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.65f-v.y)/.12f,0,1);v.z*=1+(jawScale-1)*weight;}
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
  build_sleeve(m,s,shirt);
- mirrored_profile(m,arm_profile,s,skin);
- build_hand(m,s,skin);
+ if(id.keeper){build_keeper_arm(m,s,shirt);build_keeper_glove(m,s);}else{mirrored_profile(m,arm_profile,s,skin);build_hand(m,s,skin);}
  build_sock(m,s,sock,shirt);
  leg_section(m,knee_thigh_profile,s,skin);
  build_shorts_leg(m,s,shorts);
  build_boot(m,s,boot);
  }
- build_kit_accessories(m);
+ if(!id.keeper)build_kit_accessories(m);
 }
 }

@@ -114,3 +114,6 @@ Cabedal preto elevado, solado independente, seis travas arredondadas por pé, li
 
 ## Etapa 17 — números, escudos e acessórios
 Numeração geométrica de dois dígitos projetada sobre a camisa (10 padrão), escudo fictício no peito, braçadeira amarela e munhequeira clara. 1257 vértices adicionais. Testes de distribuição e orçamento. Corrigidos loops com initializer_list das chuteiras para arrays constexpr compatíveis com WASM freestanding. Sem interface de seleção de número/acessórios nesta etapa; CI e revisão visual pendentes.
+
+## Etapa 18 — goleiros
+Identidade com posição linha/goleiro, camisa verde de mangas compridas, shorts escuros, número 1, luvas acolchoadas espelhadas com punhos e proteção dorsal. Substitui braços e mãos expostos; sem acessórios de linha. Seletor web Posição e tecla G no desktop, cache atualizado. Testes de simetria, opção e orçamento em seis penteados. Sem mudança de jogabilidade, física ou integração em partida. CI e revisão visual pendentes.
