@@ -120,3 +120,6 @@ Identidade com posição linha/goleiro, camisa verde de mangas compridas, shorts
 
 ## Etapa 19 — materiais de personagem
 Seis classes (pele, cabelo, tecido, couro, borracha, impressão), identificadas por vértice e tratadas em ramo de shader próprio em OpenGL e WebGL2 antes de acessar texturas do cenário. Luz de estúdio, brilho e tonalidade de sombra por material. Sem novos vértices, texturas ou passes. Corrigida tolerância do envelope global assimétrico (15 mm); testes de simetria de componentes preservados. CI e inspeção visual pendentes.
+
+## Etapa 20 — cel shading
+Ramo de materiais de personagem com três níveis difusos (0, 0.48, 1), limiares 0.32/0.72, transições estreitas antialias via fwidth, normal orientada à câmera e brilho especular estilizado. Mesma implementação OpenGL/WebGL2; cenário e geometria inalterados. Sem passes ou texturas adicionais. Validação CI e visual pendentes; normais derivadas por triângulo podem evidenciar facetas.
