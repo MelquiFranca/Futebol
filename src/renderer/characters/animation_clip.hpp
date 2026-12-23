@@ -212,5 +212,35 @@ inline const AnimationClip& dribble_clip(){
  static const AnimationKey keys[]={dribble_key(0),dribble_key(1),dribble_key(2),dribble_key(3),dribble_key(4),dribble_key(5),dribble_key(6),dribble_key(7),dribble_key(8)};
  static const AnimationClip c{"Dribble",1,keys,9};return c;
 }
+// Inside-foot reception: present, cushion by withdrawing, then recover.
+// Contact marker is a preview timing cue, not a physics event.
+inline constexpr float reception_contact_time=.32f;
+inline AnimationKey reception_key(unsigned frame,bool left){
+ constexpr float times[]={0,.14f,reception_contact_time,.46f,.62f,.8f,1};
+ constexpr float reach[]={0,.18f,.30f,.17f,.08f,.025f,0};
+ constexpr float flex[]={0,-.18f,-.24f,-.34f,-.20f,-.08f,0};
+ constexpr float turn[]={0,.13f,.25f,.22f,.12f,.04f,0};
+ constexpr float shift[]={0,.035f,.065f,.075f,.045f,.015f,0};
+ if(frame==0||frame==6)return idle_key(times[frame],0,0);
+ AnimationKey k=idle_key(times[frame],0,0);
+ float sign=left?1.f:-1.f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(left?Joint::HipL:Joint::HipR,-sign*.035f,sign*turn[frame],reach[frame]);
+ set(left?Joint::KneeL:Joint::KneeR,0,0,flex[frame]);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,sign*turn[frame]*.35f,-reach[frame]-flex[frame]);
+ set(left?Joint::HipR:Joint::HipL,sign*.025f,0,.065f);
+ set(left?Joint::KneeR:Joint::KneeL,0,0,-.13f);
+ set(left?Joint::AnkleR:Joint::AnkleL,0,0,.065f);
+ set(Joint::Spine,sign*shift[frame]*.35f,0,-.045f);
+ set(Joint::Chest,0,-sign*turn[frame]*.15f,-.02f);
+ set(Joint::ShoulderL,-.12f,0,.06f);set(Joint::ShoulderR,.12f,0,.06f);
+ set(Joint::ElbowL,0,0,.22f);set(Joint::ElbowR,0,0,.22f);
+ k.rootOffset={0,-shift[frame]*.5f,-sign*shift[frame]};return k;
+}
+inline const AnimationClip& reception_clip(bool left){
+ static const AnimationKey l[]={reception_key(0,true),reception_key(1,true),reception_key(2,true),reception_key(3,true),reception_key(4,true),reception_key(5,true),reception_key(6,true)};
+ static const AnimationKey r[]={reception_key(0,false),reception_key(1,false),reception_key(2,false),reception_key(3,false),reception_key(4,false),reception_key(5,false),reception_key(6,false)};
+ static const AnimationClip a{"Receive left",1,l,7,false},b{"Receive right",1,r,7,false};return left?a:b;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
