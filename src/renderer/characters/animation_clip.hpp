@@ -190,5 +190,27 @@ inline const AnimationClip& backward_clip(){
  static const AnimationKey keys[]={backward_key(0),backward_key(1),backward_key(2),backward_key(3),backward_key(4),backward_key(5),backward_key(6),backward_key(7),backward_key(8)};
  static const AnimationClip c{"Backward",keys[8].time,keys,9};return c;
 }
+// Close-control dribble: short alternating steps, gentle inside-foot
+// presentation during recovery, forward gaze and balanced arms.
+inline AnimationKey dribble_key(unsigned frame){
+ constexpr float hip[]={.19f,.08f,-.10f,-.17f,-.12f,.04f,.22f,.25f};
+ constexpr float knee[]={-.10f,-.18f,-.12f,-.23f,-.43f,-.48f,-.27f,-.12f};
+ constexpr float ankle[]={-.04f,.08f,.15f,.12f,.02f,-.08f,-.08f,-.03f};
+ constexpr float touch[]={0,0,0,0,.025f,.055f,.09f,.035f};
+ unsigned l=frame%8,r=(l+4)%8;AnimationKey k;k.time=float(frame)*.125f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,-touch[l]*.5f,touch[l],hip[l]);set(Joint::HipR,touch[r]*.5f,-touch[r],hip[r]);
+ set(Joint::KneeL,0,0,knee[l]);set(Joint::KneeR,0,0,knee[r]);
+ set(Joint::AnkleL,0,touch[l]*.6f,ankle[l]);set(Joint::AnkleR,0,-touch[r]*.6f,ankle[r]);
+ set(Joint::ShoulderL,-.08f,0,-hip[l]*.55f);set(Joint::ShoulderR,.08f,0,-hip[r]*.55f);
+ set(Joint::ElbowL,0,0,.32f);set(Joint::ElbowR,0,0,.32f);
+ set(Joint::Spine,0,0,-.055f);set(Joint::Chest,0,(hip[r]-hip[l])*.08f,-.02f);
+ set(Joint::Head,0,0,.025f);
+ k.rootOffset={0,-.025f+(l%4==3?.025f:0),0};return k;
+}
+inline const AnimationClip& dribble_clip(){
+ static const AnimationKey keys[]={dribble_key(0),dribble_key(1),dribble_key(2),dribble_key(3),dribble_key(4),dribble_key(5),dribble_key(6),dribble_key(7),dribble_key(8)};
+ static const AnimationClip c{"Dribble",1,keys,9};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }

@@ -250,7 +250,7 @@ int main(){
     check(directionalLoops&&sl.rootOffset.z>0&&sr.rootOffset.z<0&&std::abs(sl.rotations[leftHip].x+sr.rotations[rightHip].x)<1e-6f&&std::abs(sl.rotations[leftHip].z-sr.rotations[rightHip].z)<1e-6f,"directional cycles and mirrored lateral motion");
     auto backPose=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
     check(backPose.rotations[leftHip].z<0&&characters::quat_dot(backPose.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&backPose.rootOffset.y<0,"backward alternating defensive steps");
-    check(&characters::next_lab_clip(&characters::backward_clip())==&characters::diagnostic_clip(),"lab clip registry wraps");
+    check(&characters::next_lab_clip(&characters::dribble_clip())==&characters::diagnostic_clip(),"lab clip registry wraps");
     auto ikLength=[](V3 v){return std::sqrt(dot(v,v));};
     auto ikCheck=[&](characters::TwoBoneIK s,V3 origin,float a,float b){return s.valid&&std::abs(ikLength(s.middle-origin)-a)<1e-4f&&std::abs(ikLength(s.end-s.middle)-b)<1e-4f;};
     V3 ikOrigin{0,0,0};auto ik=characters::solve_two_bone(ikOrigin,{0,-.6f,0},{1,0,0},.42f,.43f);
@@ -291,5 +291,14 @@ int main(){
     auto swingBefore=swingPose;characters::FootLock swingLock;
     characters::ground_foot(swingPose,true,0,swingLock,false);
     check(!swingLock.active&&characters::quat_dot(swingPose.rotations[unsigned(characters::Joint::AnkleL)],swingBefore.rotations[unsigned(characters::Joint::AnkleL)])>.99999f,"airborne foot preserves authored ankle rotation");
+    characters::RigPose lowPelvis;lowPelvis.rootOffset.y=-.03f;lowPelvis.evaluate();
+    float oldClear=characters::foot_clearance(lowPelvis,true);
+    float correction=characters::adjust_pelvis(lowPelvis,0,1,1);
+    check(correction>0&&correction<=.045f&&characters::foot_clearance(lowPelvis,true)>oldClear,"pelvis raises penetrating feet within bound");
+    characters::RigPose airPelvis;airPelvis.rootOffset.y=.2f;airPelvis.evaluate();
+    check(characters::adjust_pelvis(airPelvis,0,0,0)==0,"pelvis preserves airborne lift");
+    const auto& dribble=characters::dribble_clip();auto dribbleStart=characters::sample_clip(dribble,0),dribbleEnd=characters::sample_clip(dribble,1),dribbleHalf=characters::sample_clip(dribble,.5f);
+    bool dribbleLoop=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=dribbleStart.position(i)-dribbleEnd.position(i);dribbleLoop=dribbleLoop&&dot(delta,delta)<1e-8f;}
+    check(characters::valid_clip(dribble)&&dribbleLoop&&characters::quat_dot(dribbleStart.rotations[leftHip],dribbleHalf.rotations[rightHip])>.99999f&& &characters::lab_clip(10)==&dribble,"dribble cyclic alternating steps and registry");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

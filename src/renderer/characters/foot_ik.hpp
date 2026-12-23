@@ -58,6 +58,21 @@ inline float foot_clearance(const RigPose& p,bool left){
  for(auto v:points){float h=transform_point(p.global[l.ankle],v).y;if(h<y)y=h;}
  return y;
 }
+// Bounded vertical compensation before leg IK. Only lower for a planted
+// foot that is floating; never sacrifice clearance of the opposite foot.
+inline float adjust_pelvis(RigPose& p,float ground,float leftSupport,float rightSupport){
+ float l=foot_clearance(p,true)-ground,r=foot_clearance(p,false)-ground;
+ float lowest=l<r?l:r;
+ float support=leftSupport>rightSupport?leftSupport:rightSupport;
+ float delta=0;
+ if(lowest<0)delta=clamp(-lowest,0,.045f);
+ else if(support>0){
+  float gap=leftSupport>=rightSupport?l:r;
+  delta=-clamp(gap,0,.035f)*support;
+  if(-delta>lowest)delta=-lowest;
+ }
+ p.rootOffset.y+=delta;p.evaluate();return delta;
+}
 inline void ground_foot(RigPose& p,bool left,float ground,FootLock& lock,bool contact,float weight=1){
  auto l=leg_chain(left);V3 ankle=p.position(l.ankle);
  V3 target=lock.update(ankle,contact,ground);

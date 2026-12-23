@@ -41,6 +41,6 @@ const float* game_camera(float aspect,int mode,float x,float z,float zoom,float 
 
 extern "C" {
 
-float game_animation_control(unsigned command,float value){auto& p=web_animation_player();switch(command){case 1:p.play();break;case 2:p.pause();break;case 3:p.stop();break;case 4:p.seek(value);break;case 5:p.set_speed(value);break;case 6:p.loop=value!=0;break;case 7:p.step(value<0?-1:1);break;case 8:p.advance(value);break;case 9:p.transition(futebol::render::characters::lab_clip(value>=0&&value<10?unsigned(value):0),.3f);break;}return p.time;}
+float game_animation_control(unsigned command,float value){auto& p=web_animation_player();switch(command){case 1:p.play();break;case 2:p.pause();break;case 3:p.stop();break;case 4:p.seek(value);break;case 5:p.set_speed(value);break;case 6:p.loop=value!=0;break;case 7:p.step(value<0?-1:1);break;case 8:p.advance(value);break;case 9:p.transition(futebol::render::characters::lab_clip(value>=0&&value<float(futebol::render::characters::lab_clip_count)?unsigned(value):0),.3f);break;}return p.time;}
 unsigned game_animation_state(){return unsigned(web_animation_player().state);}
 }
