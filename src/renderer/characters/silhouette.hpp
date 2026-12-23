@@ -89,6 +89,36 @@ inline void build_hand(Mesh& m,float side,RGB skin){
   };loft<8>(m,finger,skin);
  }
 }
+// Leg sections share identical boundary rings, so clothing follows the
+// muscular silhouette without overlapping hidden full-length skin meshes.
+inline constexpr ProfileRing calf_profile[]={
+ {.09f,0,.115f,.050f,.052f},
+ {.15f,-.008f,.115f,.052f,.055f},
+ {.21f,-.015f,.115f,.063f,.063f,0,.005f,0,.012f},
+ {.28f,-.018f,.115f,.077f,.079f,0,.016f,0,.033f},
+ {.34f,-.012f,.115f,.083f,.083f,0,.019f,0,.038f},
+ {.39f,-.006f,.115f,.077f,.079f,0,.010f,0,.022f},
+ {.43f,0,.115f,.071f,.072f,0,.004f,0,.010f}
+};
+inline constexpr ProfileRing knee_thigh_profile[]={
+ calf_profile[6],
+ {.47f,.005f,.115f,.069f,.069f},
+ {.52f,.016f,.115f,.075f,.074f,0,0,.014f},
+ {.56f,.006f,.115f,.077f,.077f,0,.005f,.009f,.006f},
+ {.61f,.003f,.115f,.089f,.088f,.008f,.010f,.020f,.016f},
+ {.67f,.001f,.115f,.101f,.100f,.013f,.014f,.025f,.025f},
+ {.73f,0,.115f,.112f,.108f,.015f,.016f,.025f,.030f}
+};
+inline constexpr ProfileRing thigh_shorts_profile[]={
+ knee_thigh_profile[6],
+ {.78f,-.005f,.115f,.119f,.113f,.013f,.014f,.025f,.030f},
+ {.84f,-.010f,.115f,.122f,.114f,.009f,.012f,.019f,.027f},
+ {.90f,-.012f,.115f,.118f,.111f,0,.008f,.009f,.017f},
+ {.96f,-.008f,.115f,.109f,.104f}
+};
+template<unsigned N> void leg_section(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
+ ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft<16>(m,rings,color);
+}
 inline void build_silhouette(Mesh& m){
  const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
@@ -98,9 +128,9 @@ inline void build_silhouette(Mesh& m){
  mirrored_profile(m,shoulder_profile,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);
  build_hand(m,s,skin);
- const ProfileRing leg[]={{.09f,0,s*p.legSide,.048f,.05f},{.18f,-.012f,s*p.legSide,.06f,.06f},{.31f,-.025f,s*p.legSide,.087f,.077f},{.43f,0,s*p.legSide,.07f,.07f},{p.kneeY,.012f,s*p.legSide,.075f,.075f},{.62f,0,s*p.legSide,.09f,.09f},{.76f,0,s*p.legSide,.112f,.105f},{.94f,0,s*p.legSide,.105f,.10f}};loft(m,leg,skin);
- const ProfileRing socks[]={{.09f,0,s*p.legSide,.05f,.052f},{.18f,-.012f,s*p.legSide,.062f,.062f},{.31f,-.025f,s*p.legSide,.089f,.079f},{.43f,0,s*p.legSide,.072f,.072f}};loft<16>(m,socks,sock);
- const ProfileRing pants[]={{.73f,0,s*p.legSide,.116f,.11f},{.82f,0,s*p.legSide,.12f,.115f},{.96f,0,s*p.legSide,.11f,.105f}};loft<16>(m,pants,shorts);
+ leg_section(m,calf_profile,s,sock);
+ leg_section(m,knee_thigh_profile,s,skin);
+ leg_section(m,thigh_shorts_profile,s,shorts);
  proportion_volume(m,{.065f,.065f,s*p.legSide},{.155f,.065f,.085f},boot);
  }
 }

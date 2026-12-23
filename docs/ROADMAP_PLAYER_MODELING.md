@@ -76,3 +76,6 @@ Palmas com quatro perfis, cinco dedos com três perfis cada, polegares laterais,
 
 ### Correção da etapa 06 — tríceps
 A modulação dorsal anterior anulava-se no eixo posterior (z=0). Adicionado termo específico de tríceps com projeção posterior central, pico de 3,375 cm no eixo e transição até cotovelo e manga. Mantidos perfis, orçamento e volume frontal. Testes de projeção posterior e manga. Revisão visual e CI pendentes.
+
+## Etapa 08 — coxas, joelhos e panturrilhas
+Quadríceps, posteriores de coxa, patela, gastrocnêmios e afunilamento do tornozelo. Três seções de 7/7/5 anéis com 16 segmentos, limites coincidentes entre meia, pele e shorts; removida geometria de pele oculta. Mantidos altura e joelho a 0,52 m. Testes de volume anterior/posterior e junções. Malhas ainda independentes, sem rigging; CI e revisão visual pendentes.

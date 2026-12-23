@@ -58,5 +58,14 @@ int main(){
     auto triFront=characters::profile_point(arm[6],1,0);
     check(triPeak.x<triElbow.x-.035f&&arm[6].x-triPeak.x>triFront.x-arm[6].x+.015f,"visible posterior triceps silhouette");
     check(characters::profile_point(characters::shoulder_profile[0],-1,0).x<-.11f,"sleeve follows posterior muscle");
+    const auto& calf=characters::calf_profile;const auto& thigh=characters::knee_thigh_profile;
+    auto calfRear=characters::profile_point(calf[4],-1,0);
+    auto ankleRear=characters::profile_point(calf[0],-1,0);
+    auto thighRear=characters::profile_point(thigh[6],-1,0);
+    auto kneeRear=characters::profile_point(thigh[2],-1,0);
+    check(calfRear.x<ankleRear.x-.05f&&thighRear.x<kneeRear.x-.05f,"posterior calf and hamstring volume");
+    check(characters::profile_point(thigh[6],1,0).x>characters::profile_point(thigh[2],1,0).x+.03f&&thigh[2].y==p.kneeY,"quadriceps and knee landmark");
+    auto seam=[](characters::ProfileRing a,characters::ProfileRing b){for(float x:{-1.f,0.f,1.f})for(float z:{-1.f,0.f,1.f}){auto v=characters::profile_point(a,x,z),w=characters::profile_point(b,x,z);if(dot(v-w,v-w)>1e-10f)return false;}return true;};
+    check(seam(calf[6],thigh[0])&&seam(thigh[6],characters::thigh_shorts_profile[0]),"continuous clothing boundary profiles");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
