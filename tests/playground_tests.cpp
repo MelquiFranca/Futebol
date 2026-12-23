@@ -89,5 +89,8 @@ int main(){
     bool hairValid=true;
     for(unsigned i=0;i<6;++i){hairMesh.clear();characters::build_hair(hairMesh,static_cast<characters::HairStyle>(i),{.1f,.08f,.05f});hairCounts[i]=hairMesh.count;hairValid=hairValid&&!hairMesh.overflow&&hairMesh.count>0;build_character_lab(lab,static_cast<characters::HairStyle>(i));hairValid=hairValid&&!lab.overflow;}
     check(hairValid&&hairCounts[1]>hairCounts[3]&&hairCounts[4]>hairCounts[0]&&hairCounts[5]>hairCounts[3],"six modular hairstyles within character budget");
+    characters::Identity identity;check(!characters::set_identity(identity,5,0)&&!characters::set_identity(identity,0,5)&&characters::set_identity(identity,0,4)&&identity.skin==4,"identity option bounds");
+    bool identitiesValid=true;for(unsigned i=0;i<5;++i){identity.beard=i;identity.hair=i;identity.skin=i;identity.eyes=i%4;identity.face=i%3;build_character_lab(lab,characters::HairStyle::Curly,identity);identitiesValid=identitiesValid&&!lab.overflow&&lab.count>0;}
+    check(identitiesValid,"identity combinations within character mesh budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

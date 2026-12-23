@@ -166,8 +166,8 @@ inline constexpr ProfileRing nose_profile[]={
  {1.650f,.121f,0,.020f,.015f},
  {1.674f,.108f,0,.012f,.011f}
 };
-template<unsigned C> void build_face(MeshBuffer<C>& m,RGB skin){
- const RGB white{.90f,.88f,.82f},iris{.16f,.105f,.065f},dark{.055f,.038f,.03f},lip{.48f,.29f,.23f};
+template<unsigned C> void build_face(MeshBuffer<C>& m,RGB skin,RGB iris={.16f,.105f,.065f},RGB browColor={.055f,.038f,.03f}){
+ const RGB white{.90f,.88f,.82f},dark{.055f,.038f,.03f},lip{skin.r*.63f,skin.g*.43f,skin.b*.41f};
  loft<8>(m,nose_profile,skin);
  for(int i=0;i<2;++i){float side=i?1.f:-1.f;
   const ProfileRing eye[]={{1.641f,.094f,side*.048f,.012f,.025f},{1.651f,.101f,side*.048f,.016f,.032f},{1.662f,.097f,side*.048f,.012f,.025f}};
@@ -175,7 +175,7 @@ template<unsigned C> void build_face(MeshBuffer<C>& m,RGB skin){
   const ProfileRing pupil[]={{1.642f,.114f,side*.044f,.004f,.008f},{1.651f,.117f,side*.044f,.005f,.010f},{1.660f,.113f,side*.044f,.004f,.008f}};
   loft<8>(m,pupil,iris);
   const ProfileRing brow[]={{1.674f,.097f,side*.047f,.010f,.032f},{1.681f,.101f,side*.047f,.012f,.034f},{1.687f,.096f,side*.049f,.008f,.028f}};
-  loft<8>(m,brow,dark);
+  loft<8>(m,brow,browColor);
   const ProfileRing lid[]={{1.661f,.100f,side*.048f,.011f,.029f},{1.665f,.100f,side*.048f,.012f,.030f}};
   loft<8>(m,lid,skin);
  }
@@ -211,11 +211,45 @@ template<unsigned C> void build_hair(MeshBuffer<C>& m,HairStyle style,RGB color)
   loft<16>(m,crest,color);
  }
 }
-template<unsigned C> void build_silhouette(MeshBuffer<C>& m){
- RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
+enum class BeardStyle:unsigned {None,Short,Full,Goatee,Mustache,Count};
+struct Identity {unsigned skin=0,hair=0,eyes=0,face=0,beard=0;};
+inline constexpr RGB skin_colors[]={{.76f,.68f,.56f},{.92f,.78f,.66f},{.65f,.46f,.32f},{.43f,.28f,.19f},{.27f,.17f,.12f}};
+inline constexpr RGB hair_colors[]={{.105f,.075f,.045f},{.035f,.03f,.025f},{.65f,.47f,.22f},{.48f,.19f,.085f},{.68f,.68f,.66f}};
+inline constexpr RGB eye_colors[]={{.16f,.105f,.065f},{.12f,.28f,.43f},{.22f,.34f,.15f},{.32f,.32f,.30f}};
+inline unsigned identity_limit(unsigned slot){constexpr unsigned limits[]={5,5,4,3,5};return slot<5?limits[slot]:0;}
+inline bool set_identity(Identity& id,unsigned slot,unsigned value){
+ if(value>=identity_limit(slot))return false;
+ unsigned* fields[]={&id.skin,&id.hair,&id.eyes,&id.face,&id.beard};
+ if(*fields[slot]==value)return false;*fields[slot]=value;return true;
+}
+template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB color){
+ if(style==BeardStyle::None)return;
+ if(style==BeardStyle::Short||style==BeardStyle::Full){
+  float extra=style==BeardStyle::Full?.018f:0;
+  const ProfileRing jaw[]={{1.505f-extra,.049f,0,.054f,.053f},{1.535f,.036f,0,.092f+extra,.092f+extra},{1.553f,.014f,0,.105f,.104f},{1.577f,-.003f,0,.103f,.103f}};
+  loft<16>(m,jaw,color);
+ }
+ if(style==BeardStyle::Goatee){
+  const ProfileRing chin[]={{1.501f,.082f,0,.021f,.023f},{1.527f,.099f,0,.031f,.034f},{1.550f,.116f,0,.016f,.025f}};
+  loft<8>(m,chin,color);
+ }
+ if(style==BeardStyle::Mustache||style==BeardStyle::Full||style==BeardStyle::Goatee){
+  for(int i=0;i<2;++i){float side=i?1.f:-1.f;
+   const ProfileRing stache[]={{1.571f,.117f,side*.022f,.011f,.024f},{1.579f,.125f,side*.020f,.014f,.026f},{1.585f,.123f,side*.016f,.010f,.019f}};
+   loft<8>(m,stache,color);
+  }
+ }
+}
+template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
+ RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
- build_head(m,skin);build_face(m,skin);
+ unsigned faceStart=m.count;
+ build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
+ build_beard(m,static_cast<BeardStyle>(id.beard<5?id.beard:0),hair_colors[id.hair<5?id.hair:0]);
+ // Scale lower facial width only; keep cranial vault and hair attachment unchanged.
+ float jawScale=id.face==1?1.12f:id.face==2?.87f:1.f;
+ for(unsigned i=faceStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.65f-v.y)/.12f,0,1);v.z*=1+(jawScale-1)*weight;}
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
  mirrored_profile(m,shoulder_profile,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);

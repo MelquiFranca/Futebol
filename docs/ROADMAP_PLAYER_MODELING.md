@@ -91,3 +91,6 @@ Nariz de cinco anéis, olhos claros com íris, pálpebras superiores, sobrancelh
 
 ## Etapa 12 — cabelos modulares
 Seis estilos (curto clássico, cacheado, médio penteado, raspado, rabo de cavalo, moicano), volumes fechados sobre o crânio. Seletor no Character Lab web e tecla H no desktop. Cache invalidado ao trocar estilo; testes de orçamento para todos os estilos. Cor castanha fixa provisória, sem fios, física ou rigging. CI e revisão visual pendentes.
+
+## Etapa 13 — identidade facial
+Cinco tons de pele, cinco cores de cabelo e barba, quatro cores de olhos, três larguras mandibulares e cinco opções de barba. Seletor web e teclas B/T/C/I/V no desktop; cache invalidado na troca. Testes de limites e orçamento. Variações procedurais, sem texturas, rigging ou persistência. CI e revisão visual pendentes.
