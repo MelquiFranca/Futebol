@@ -396,7 +396,7 @@ async function setSound(enabled){
  try{if(enabled){if(!audio)audio=new AudioType();await audio.resume()}soundOn=enabled;$('soundToggle').setAttribute('aria-pressed',String(enabled));$('soundToggle').textContent=enabled?'Som ligado':'Som desligado';return true}catch{$('soundToggle').textContent='Áudio bloqueado';return false}
 }
 function selectMenu(mode){
- animationLab=mode==="animation";characterLab=mode==="character"||animationLab;$("labTitle").textContent=animationLab?"Animation Lab — Rigging":"Character Lab — modelo atual";$("animationOptions").hidden=!animationLab;$("labPlayback").hidden=!animationLab;api.game_animation_control(2,0);$("characterControls").hidden=!characterLab;document.querySelector("main").classList.toggle("character-lab",characterLab);if(characterLab){sessionStarted=true;setMenu(false);syncPause();return;}
+ const wasAnimation=animationLab;animationLab=mode==="animation";characterLab=mode==="character"||animationLab;$("labTitle").textContent=animationLab?"Animation Lab — Rigging":"Character Lab — modelo atual";$("animationOptions").hidden=!animationLab;$("labPlayback").hidden=!animationLab;if(api&&wasAnimation)api.game_animation_control(2,0);$("characterControls").hidden=!characterLab;document.querySelector("main").classList.toggle("character-lab",characterLab);if(characterLab){sessionStarted=true;setMenu(false);syncPause();return;}
  if(!api)return;sessionStarted=true;setMenu(false);paused=false;
  if(mode==='match'){matchMode();reset();matchBegin()}
  else if(mode==='team'){teamMode();reset()}

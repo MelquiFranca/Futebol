@@ -28,6 +28,13 @@ def limit_rendering(page):
         };
     }""")
 
+def wait_for_pitch(page, errors):
+    try:
+        page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && document.querySelector('#field').dataset.characterLab === 'false' && +document.querySelector('#field').dataset.vertices > 1000")
+    except Exception:
+        print("Pitch initialization diagnostics:", page.evaluate("""() => ({field: {...document.querySelector('#field').dataset}, status: document.querySelector('#status').textContent, menu: document.querySelector('#mainMenu').hidden, characterLab, animationLab, menuOpen})"""), "page errors:", errors, flush=True)
+        raise
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for mobile in devices:
@@ -47,7 +54,7 @@ with sync_playwright() as p:
             assert page.locator('#field').get_attribute('data-gl-error')=='0'
             page.locator('#labExit').click()
             page.locator('#menuLab').click()
-            page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
+            wait_for_pitch(page,errors)
             assert page.locator('#field').get_attribute('data-gl-error')=='0'
             page.locator('#quality').select_option('low')
             page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
@@ -104,7 +111,7 @@ with sync_playwright() as p:
         assert page.locator('#ticks').inner_text()==ticks
         page.locator('#menuContinue').click()
         assert page.locator('#gamePanel').is_visible()
-        page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
+        wait_for_pitch(page,errors)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('1');page.locator('#zoom').fill('1.2');page.wait_for_function("document.querySelector('#field').dataset.camera === '1'")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
