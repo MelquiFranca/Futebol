@@ -82,3 +82,6 @@ Quadríceps, posteriores de coxa, patela, gastrocnêmios e afunilamento do torno
 
 ## Etapa 09 — pés e tornozelos
 Substituídos elipsoides por seis anéis de 16 segmentos, sola plana, calcanhar arredondado, antepé largo e peito do pé ascendente. Comprimento preservado de 31 cm; limite superior coincide com a meia a 9 cm. 576 vértices de renderização por pé contra 672 anteriores. Testes de simetria, dimensões, sola e junção. Envelope provisório calçado, sem dedos separados, travas, rigging ou animações. CI e revisão visual pendentes.
+
+## Etapa 10 — crânio, mandíbula e orelhas
+Crânio de oito anéis com 16 segmentos, queixo projetado, mandíbula larga, maçãs do rosto, têmporas e abóbada craniana. Orelhas bilaterais de quatro anéis e oito segmentos. Altura craniana 29 cm e altura total 1,80 m preservadas. 1152 vértices de renderização no conjunto; testes de proporções, orçamento e projeção das orelhas. Orelhas ainda sem cavidade interna; rosto sem feições, malhas independentes. CI e revisão visual pendentes.

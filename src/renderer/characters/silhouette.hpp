@@ -133,11 +133,36 @@ inline constexpr ProfileRing foot_profile[]={
 inline void build_foot(Mesh& m,float side,RGB color){
  leg_section(m,foot_profile,side,color);
 }
+// Adult stylized skull: projecting chin, broad mandibular angles,
+// cheekbones, temples and rounded cranial vault. +X is facial front.
+inline constexpr ProfileRing skull_profile[]={
+ {1.51f,.045f,0,.055f,.055f},
+ {1.535f,.023f,0,.092f,.087f,0,0,.012f},
+ {1.575f,.005f,0,.112f,.103f,0,0,.008f},
+ {1.625f,-.003f,0,.119f,.112f,.008f},
+ {1.675f,-.008f,0,.117f,.104f},
+ {1.725f,-.012f,0,.119f,.110f},
+ {1.775f,-.014f,0,.084f,.080f},
+ {1.80f,-.014f,0,.024f,.026f}
+};
+inline constexpr ProfileRing ear_profile[]={
+ {1.588f,-.018f,.103f,.014f,.012f},
+ {1.610f,-.023f,.119f,.025f,.021f},
+ {1.646f,-.028f,.119f,.027f,.021f},
+ {1.670f,-.034f,.103f,.014f,.012f}
+};
+inline void build_head(Mesh& m,RGB skin){
+ loft<16>(m,skull_profile,skin);
+ for(int i=0;i<2;++i){float side=i?1.f:-1.f;ProfileRing ear[4];
+  for(unsigned j=0;j<4;++j){ear[j]=ear_profile[j];ear[j].z*=side;}
+  loft<8>(m,ear,skin);
+ }
+}
 inline void build_silhouette(Mesh& m){
- const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
+ RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
- proportion_volume(m,{0,p.height-p.head*.5f,0},{.125f,p.head*.5f,.115f},skin);
+ build_head(m,skin);
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
  mirrored_profile(m,shoulder_profile,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);

@@ -74,5 +74,12 @@ int main(){
     check(std::abs(footMaxX-footMinX-.31f)<.001f&&std::abs(footMinY)<.0001f&&std::abs(footMaxY-.09f)<.0001f&&soleVertices>=48,"flat sole and preserved foot length");
     const auto& foot=characters::foot_profile;
     check(foot[2].width>foot[5].width&&foot[2].x+foot[2].depth>foot[4].x+foot[4].depth&&seam(foot[5],calf[0]),"forefoot instep and ankle continuity");
+    static Mesh head;characters::build_head(head,{1,1,1});
+    float headMin=2,headMax=0,earMin=0,earMax=0;bool headFinite=true;
+    for(unsigned i=0;i<head.count;++i){auto v=head.data[i];headMin=std::min(headMin,v.y);headMax=std::max(headMax,v.y);earMin=std::min(earMin,v.z);earMax=std::max(earMax,v.z);headFinite=headFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
+    check(headFinite&&!head.overflow&&head.count==1152&&std::abs(headMax-headMin-p.head)<.001f&&std::abs(headMax-p.height)<.001f,"adult skull height and mesh budget");
+    const auto& skull=characters::skull_profile;
+    check(skull[1].width>skull[0].width&&skull[3].width>skull[4].width&&skull[6].width<skull[5].width,"jaw cheekbone temple and cranial vault");
+    check(earMax>.135f&&std::abs(earMin+earMax)<.0001f,"bilateral ear projection");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
