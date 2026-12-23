@@ -4,7 +4,7 @@
 futebol::Simulation& game_simulation();
 namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::surface::Kind fieldKind=futebol::surface::Kind::Dirt; futebol::render::ParticleMesh particles; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;futebol::render::texture::Library materialLibrary;}
 extern "C" {
-void game_surface_set(unsigned k){if(k<5)game_simulation().set_surface(static_cast<futebol::surface::Kind>(k));}
+void game_surface_set(unsigned k){if(k<unsigned(futebol::surface::Kind::Count))game_simulation().set_surface(static_cast<futebol::surface::Kind>(k));}
 unsigned game_surface_kind(){return unsigned(game_simulation().surface_kind());}
 unsigned game_particles_active(){return game_simulation().particles().active();}
 const float* game_particles(){auto& sim=game_simulation();particles.build(sim.particles(),sim.surface_kind(),view,sim.alpha());return &particles.data[0].x;}

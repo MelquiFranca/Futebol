@@ -107,23 +107,24 @@ template<unsigned Capacity> struct MeshBuffer {
     }
 };
 using Mesh=MeshBuffer<16000>;
-inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:return Material::Turf;case surface::Kind::Sand:return Material::Sand;case surface::Kind::Hard:return Material::Hard;default:return Material::Dirt;}}
+inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:case surface::Kind::Mixed:case surface::Kind::GrassCross:case surface::Kind::GrassDiagonal:case surface::Kind::GrassChecker:case surface::Kind::GrassUniform:return Material::Turf;default:return Material::Dirt;}}
 inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dirt){
     m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
     auto material=surface_material(kind);auto profile=surface::profile(kind);grass={profile.red*.65f,profile.green*.65f,profile.blue*.65f};
     m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass,material);
     // Broad pools of warm floodlight, worn turf and subtle patchwork, baked once.
-    auto turf=[&](int i,int j){float x=-1+2.f*i/40,z=-1+2.f*j/24;
+    auto turf=[&](int i,int j,surface::Kind local,float cut){auto profile=surface::profile(local);float x=-1+2.f*i/40,z=-1+2.f*j/24;
         unsigned k=unsigned(i+1)*73856093u^unsigned(j+1)*19349663u;k^=k>>13;k*=1274126177u;
         float variation=(float(k&255u)/255-.5f)*.035f;
-        float light=.92f-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
+        float light=(.92f+cut)-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
         float ax=x<0?-x:x;float goalWear=clamp(1-(1-ax)*9-z*z*12,0,1);
         float centerWear=clamp(1-(x*x+z*z)*18,0,1);float dirt=.065f*goalWear+.035f*centerWear;
         return RGB{clamp(profile.red*light+variation+wear+dirt,0,1),clamp(profile.green*light+variation-dirt*.35f,0,1),clamp(profile.blue*light+variation*.5f+dirt*.45f,0,1)};
     };
     for(int i=0;i<40;++i)for(int j=0;j<24;++j){float x=-l+2*l*i/40,z=-w+2*w*j/24,dx=2*l/40,dz=2*w/24;
-        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j),false,material);
-        RGB colors[]={turf(i,j),turf(i,j+1),turf(i+1,j+1),turf(i,j),turf(i+1,j+1),turf(i+1,j)};
+        auto local=surface::cell_kind(kind,i,j);float cut=0;switch(kind){case surface::Kind::Grass:cut=(i/4%2?.045f:-.045f);break;case surface::Kind::GrassCross:cut=(j/4%2?.045f:-.045f);break;case surface::Kind::GrassDiagonal:cut=((i+j)/5%2?.045f:-.045f);break;case surface::Kind::GrassChecker:cut=((i/4+j/4)%2?.045f:-.045f);break;default:break;}
+        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j,local,cut),false,surface_material(local));
+        RGB colors[]={turf(i,j,local,cut),turf(i,j+1,local,cut),turf(i+1,j+1,local,cut),turf(i,j,local,cut),turf(i+1,j+1,local,cut),turf(i+1,j,local,cut)};
         if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}
     }
     constexpr float d=.065f,y=.015f;auto stripe=[&](float a,float b,float c,float e){m.ground(a,b,c,e,y,line);};

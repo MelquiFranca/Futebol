@@ -142,3 +142,5 @@ Mapas procedurais de grama, reboco, tijolos, concreto, telhado, asfalto, tinta, 
 
 ## Campo 01 — terra batida e partículas (0.1.5)
 Piso padrão de terra batida; perfis de grama natural, sintética, areia e piso rígido. Partículas de contato em C++ a 120 Hz, renderizadas em billboards transparentes; F8 ou seletor Piso alterna superfície. Névoa de distância e tonalidade fria noturna no shader. Veja docs/SURFACES.md.
+
+Refinamento: poeira compacta, gramado misto e cortes variados; areia e quadra rígida retiradas do seletor.
