@@ -8,6 +8,7 @@
 #define far
 #endif
 #include "renderer/character_lab.hpp"
+#include "renderer/characters/two_bone_ik.hpp"
 #undef near
 #undef far
 using namespace futebol::render;
@@ -247,8 +248,17 @@ int main(){
     bool directionalLoops=true;for(unsigned c=7;c<10;++c){const auto& clip=characters::lab_clip(c);auto first=characters::sample_clip(clip,0),last=characters::sample_clip(clip,clip.duration);directionalLoops=directionalLoops&&characters::valid_clip(clip)&&clip.cyclic;for(unsigned i=0;i<characters::joint_count;++i){auto delta=first.position(i)-last.position(i);directionalLoops=directionalLoops&&dot(delta,delta)<1e-8f;}}
     auto sl=characters::sample_clip(characters::strafe_clip(true),.25f),sr=characters::sample_clip(characters::strafe_clip(false),.25f);
     check(directionalLoops&&sl.rootOffset.z>0&&sr.rootOffset.z<0&&std::abs(sl.rotations[leftHip].x+sr.rotations[rightHip].x)<1e-6f&&std::abs(sl.rotations[leftHip].z-sr.rotations[rightHip].z)<1e-6f,"directional cycles and mirrored lateral motion");
-    auto back=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
-    check(back.rotations[leftHip].z<0&&characters::quat_dot(back.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&back.rootOffset.y<0,"backward alternating defensive steps");
+    auto backPose=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
+    check(backPose.rotations[leftHip].z<0&&characters::quat_dot(backPose.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&backPose.rootOffset.y<0,"backward alternating defensive steps");
     check(&characters::next_lab_clip(&characters::backward_clip())==&characters::diagnostic_clip(),"lab clip registry wraps");
+    auto ikLength=[](V3 v){return std::sqrt(dot(v,v));};
+    auto ikCheck=[&](characters::TwoBoneIK s,V3 origin,float a,float b){return s.valid&&std::abs(ikLength(s.middle-origin)-a)<1e-4f&&std::abs(ikLength(s.end-s.middle)-b)<1e-4f;};
+    V3 ikOrigin{0,0,0};auto ik=characters::solve_two_bone(ikOrigin,{0,-.6f,0},{1,0,0},.42f,.43f);
+    check(ikCheck(ik,ikOrigin,.42f,.43f)&&ik.reachable&&ik.middle.x>0&&ikLength(ik.end-V3{0,-.6f,0})<1e-5f,"two bone IK reachable and pole");
+    auto ikFar=characters::solve_two_bone(ikOrigin,{0,-2,0},{0,-1,0},.42f,.43f);
+    auto ikClose=characters::solve_two_bone(ikOrigin,ikOrigin,{1,0,0},.42f,.43f);
+    auto ikFold=characters::solve_two_bone(ikOrigin,ikOrigin,{0,-1,0},.4f,.4f);
+    check(ikCheck(ikFar,ikOrigin,.42f,.43f)&&!ikFar.reachable&&ikCheck(ikClose,ikOrigin,.42f,.43f)&&!ikClose.reachable&&ikCheck(ikFold,ikOrigin,.4f,.4f)&&ikFold.reachable,"two bone IK reach clamp and degenerate targets");
+    check(!characters::solve_two_bone(ikOrigin,{1,0,0},{0,1,0},0,.4f).valid,"two bone IK rejects zero length");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
