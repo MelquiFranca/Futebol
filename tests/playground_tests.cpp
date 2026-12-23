@@ -229,5 +229,10 @@ int main(){
     check(characters::valid_clip(walk)&&walkLoop&&characters::quat_dot(walkStart.rotations[leftHip],walkHalf.rotations[rightHip])>.99999f&&characters::quat_dot(walkStart.rotations[rightHip],walkHalf.rotations[leftHip])>.99999f,"walk cycle closure and alternating legs");
     auto walkSwing=characters::sample_clip(walk,.75f);
     check(walkSwing.rotations[unsigned(characters::Joint::KneeL)].z<-.25f&&walkSwing.rotations[shoulder].z>0,"walk swing knee and opposing arm");
+    const auto& run=characters::run_clip();auto runStart=characters::sample_clip(run,0),runHalf=characters::sample_clip(run,run.duration*.5f),runEnd=characters::sample_clip(run,run.duration);
+    bool runLoop=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=runStart.position(i)-runEnd.position(i);runLoop=runLoop&&dot(delta,delta)<1e-8f;}
+    check(characters::valid_clip(run)&&runLoop&&run.duration<walk.duration&&characters::quat_dot(runStart.rotations[leftHip],runHalf.rotations[rightHip])>.99999f&&characters::quat_dot(runStart.rotations[rightHip],runHalf.rotations[leftHip])>.99999f,"run cycle closure and alternating legs");
+    auto runSwing=characters::sample_clip(run,.5f),runAir=characters::sample_clip(run,.3f);
+    check(runSwing.rotations[unsigned(characters::Joint::KneeL)].z<-.5f&&runStart.rotations[unsigned(characters::Joint::Spine)].z<0&&runAir.rootOffset.y>.05f,"run recovery forward lean and airborne lift");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

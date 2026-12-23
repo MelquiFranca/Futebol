@@ -75,5 +75,28 @@ inline const AnimationClip& walk_clip(){
  static const AnimationKey keys[]={walk_key(0),walk_key(1),walk_key(2),walk_key(3),walk_key(4),walk_key(5),walk_key(6),walk_key(7),walk_key(8)};
  static const AnimationClip c{"Walk",keys[8].time,keys,9};return c;
 }
+// Running cycle, in place, X forward; stance followed by airborne recovery.
+inline AnimationKey run_key(unsigned frame){
+ constexpr float hip[]={.32f,.12f,-.18f,-.30f,-.19f,.04f,.28f,.40f};
+ constexpr float knee[]={-.12f,-.20f,-.12f,-.38f,-.65f,-.75f,-.48f,-.20f};
+ constexpr float ankle[]={-.10f,.08f,.22f,.20f,.08f,-.08f,-.12f,-.12f};
+ constexpr float height[]={-.025f,-.045f,.015f,.065f};
+ unsigned l=frame%8,r=(l+4)%8;
+ AnimationKey k;k.time=float(frame)*.10f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,0,0,hip[l]);set(Joint::HipR,0,0,hip[r]);
+ set(Joint::KneeL,0,0,knee[l]);set(Joint::KneeR,0,0,knee[r]);
+ set(Joint::AnkleL,0,0,ankle[l]);set(Joint::AnkleR,0,0,ankle[r]);
+ set(Joint::ShoulderL,-.035f,0,-hip[l]*.85f);set(Joint::ShoulderR,.035f,0,-hip[r]*.85f);
+ set(Joint::ElbowL,0,0,.65f);set(Joint::ElbowR,0,0,.65f);
+ float twist=(hip[l]-hip[r])*.06f;
+ set(Joint::Pelvis,0,twist,0);set(Joint::Spine,0,0,-.065f);
+ set(Joint::Chest,0,-twist*1.5f,-.035f);set(Joint::Head,0,0,.045f);
+ k.rootOffset={0,height[l%4],0};return k;
+}
+inline const AnimationClip& run_clip(){
+ static const AnimationKey keys[]={run_key(0),run_key(1),run_key(2),run_key(3),run_key(4),run_key(5),run_key(6),run_key(7),run_key(8)};
+ static const AnimationClip c{"Run",keys[8].time,keys,9};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
