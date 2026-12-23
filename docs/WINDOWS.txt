@@ -1,4 +1,4 @@
-FUTEBOL 2.0 — MVP 0.1.0
+FUTEBOL 2.0 — MVP 0.1.1
 Windows x64 | OpenGL 3.3 | SDL3
 
 1. Extraia todos os arquivos deste ZIP para uma pasta.

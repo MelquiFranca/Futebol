@@ -55,6 +55,10 @@ with sync_playwright() as p:
         page.wait_for_timeout(100)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#playerDebug').uncheck()
+        page.locator('#gameplaytests').click()
+        page.wait_for_function("document.querySelector('#gameplayResults').dataset.passed !== undefined")
+        assert page.locator('#gameplayResults').get_attribute('data-passed')=='true', page.locator('#gameplayResults').inner_text()
+        assert '6/6' in page.locator('#gameplayResults').inner_text()
         page.locator('#footballtests').click();page.wait_for_function("document.querySelector('#footballResults').dataset.passed !== undefined")
         assert page.locator('#footballResults').get_attribute('data-passed')=='true', page.locator('#footballResults').inner_text()
         assert '12/12' in page.locator('#footballResults').inner_text()

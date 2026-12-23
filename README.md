@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.1.0 MVP
+# Futebol 2.0 — 0.1.1 Gameplay Evolution
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 5 × 5 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
 
@@ -120,3 +120,9 @@ Passe e lançamento funcionam por eventos de ponteiro independentes do analógic
 - [Jogar no navegador](https://melquifranca.github.io/Futebol/). Menu principal, configurações locais e modo de jogo limpo; Esc retorna ao menu sem encerrar a partida.
 - [Distribuições](https://github.com/MelquiFranca/Futebol/releases): a publicação da versão depende dos testes e do deploy. Pacote Windows portátil (extraia antes de abrir `futebol_desktop.exe`) e HTML offline. Preferências desktop em SDL_GetPrefPath. Não há instalador, assinatura de código nem suporte garantido a todos os dispositivos.
 - Build otimizado: `cmake --preset release`, `cmake --build --preset release`, `ctest --preset release`. OpenGL 3.3 e driver compatível necessários. Ver `docs/MVP.md`.
+
+## Gameplay Evolution 0.1.1
+- Direção de ação capturada no primeiro tick após o comando, independente do giro corporal. Com controle neutro, usa orientação. Buffer de 24 ticks retém a intenção; pausa cancela.
+- Passe coletivo considera corredor livre, distância, espaço e velocidade do recebedor. Assistência zero mantém direção manual. Alvo de recepção expira em até 3 s; passe não fica associado indefinidamente.
+- Primeiro toque amortece velocidade relativa; condução limita aceleração horizontal e mantém alvo dentro do campo. Não teleporta a bola. Comandos já enfileirados têm prioridade sobre desarme da IA no mesmo tick quando o jogador ainda é dono da bola.
+- Veja `docs/GAMEPLAY_EVOLUTION.md`. Valores iniciais, precisam de playtest humano.

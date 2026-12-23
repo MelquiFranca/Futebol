@@ -84,6 +84,7 @@ public:
     if(!rival_has_ball&&distance<1.0)rival.facing=PlayerController::turn(rival.facing,flat(b.position)-rival.position,c.turn_rate,dt);
  }
  void before(State& p,Sandbox& s,physics::Ball& b,const Config& field,Input in,double dt){
+    s.sample_aim(in,p.facing);
     move(p,s,b,field,dt);
     if(rival_has_ball){
         if(magnitude(flat(b.position)-rival.position)>1.65||b.position.y>.45){rival_has_ball=false;free_lock=12;}
@@ -97,7 +98,7 @@ public:
         // The original controller handles the human's first touch, kicks and dribbling.
         auto local=field;local.static_roster=false;
         bool had=s.controlled();
-        s.before(p,b,local,in);
+        s.before(p,b,local,in,dt);
         if(had&&!s.controlled()&&s.event!=Event::Lost)free_lock=12;
         if(s.controlled()&&!rival_cooldown&&reach(rival,b,.92+.10*config.difficulty)&&magnitude(rival.position-p.position)<1.6){
             if(protected_ball(p,rival,b,shield)){event=DuelEvent::Shield;rival_cooldown=18;}
@@ -110,15 +111,14 @@ public:
         }
     }
     if(rival_has_ball){
+        s.charge_tick();s.age_pending();
         Vec2 goal{-field.half_length,0};
         Vec2 dir=unit(goal-rival.position);
         if(magnitude(goal-rival.position)<7&&dot(rival.facing,dir)>.80&&!rival_cooldown){
             b.launch(Sandbox::xyz(dir*20,1.6),{});rival_has_ball=false;free_lock=36;rival_cooldown=72;
             ++rival_shots;event=DuelEvent::RivalShot;
         }else{
-            Vec2 desired=rival.velocity+(rival.position+rival.facing*.68-flat(b.position))*10;
-            double limit=magnitude(rival.velocity)+4,mag=magnitude(desired);if(mag>limit)desired=desired*(limit/mag);
-            b.velocity.x=desired.x;b.velocity.z=desired.z;b.spin.y*=.9;
+            control::dribble(rival,b,field,.68,10,dt);
         }
     }
  }
