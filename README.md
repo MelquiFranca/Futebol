@@ -144,3 +144,6 @@ Mapas procedurais de grama, reboco, tijolos, concreto, telhado, asfalto, tinta, 
 Piso padrão de terra batida; perfis de grama natural, sintética, areia e piso rígido. Partículas de contato em C++ a 120 Hz, renderizadas em billboards transparentes; F8 ou seletor Piso alterna superfície. Névoa de distância e tonalidade fria noturna no shader. Veja docs/SURFACES.md.
 
 Refinamento: poeira compacta, gramado misto e cortes variados; areia e quadra rígida retiradas do seletor.
+
+## 0.1.6 — iluminação noturna
+Quatro refletores com iluminação por fragmento e sombras analíticas suaves de jogadores e bola, atualizadas a cada quadro. Veja docs/LIGHTING.md.

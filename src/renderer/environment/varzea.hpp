@@ -1,5 +1,6 @@
 #pragma once
 #include "renderer/playground.hpp"
+#include "renderer/lighting.hpp"
 // Field 01: fictional Brazilian hillside community. Static batched geometry only.
 namespace futebol::render::varzea {
 using EnvironmentMesh=MeshBuffer<240000>;
@@ -260,7 +261,7 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
     }
     // Four floodlight poles outside the field; light pools are baked into turf, not runtime point lights.
     if(config.lights)for(int i=0;i<4;++i){
-        float x=(i&1?1.f:-1.f)*(l-2.5f),z=(i&2?1.f:-1.f)*(w+3.7f);
+        auto lamp=floodlight(i,{l,w});float x=lamp.x,z=lamp.z;
         m.box({x,4.8f,z},{.10f,4.8f,.10f},steel,Material::Metal);
         m.box({x,9.2f,z},{.95f,.38f,.16f},RGB{.13f,.16f,.17f});
         for(int j=0;j<3;++j){float px=x+(j-1)*.57f;float face=z+(z<0?.19f:-.19f);

@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: futebol-windows
-          path: packages/Futebol2-0.1.5-Windows.zip
+          path: packages/Futebol2-0.1.6-Windows.zip
           if-no-files-found: error
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: release-v0.1.5
+      group: release-v0.1.6
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -88,11 +88,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          grep -q 'project(Futebol2 VERSION 0.1.5' CMakeLists.txt || exit 0
-          if gh release view v0.1.5 >/dev/null 2>&1; then
-            echo "Release v0.1.5 already exists; not overwriting."
+          grep -q 'project(Futebol2 VERSION 0.1.6' CMakeLists.txt || exit 0
+          if gh release view v0.1.6 >/dev/null 2>&1; then
+            echo "Release v0.1.6 already exists; not overwriting."
             exit 0
           fi
-          mv release/index.html release/Futebol2-0.1.5-offline.html
-          (cd release && sha256sum Futebol2-0.1.5-Windows.zip Futebol2-0.1.5-offline.html > SHA256SUMS.txt)
-          gh release create v0.1.5 release/* --target "$GITHUB_SHA" --title "Futebol 2.0 — Campo de Várzea 0.1.5" --prerelease --notes-file docs/SURFACES.md
+          mv release/index.html release/Futebol2-0.1.6-offline.html
+          (cd release && sha256sum Futebol2-0.1.6-Windows.zip Futebol2-0.1.6-offline.html > SHA256SUMS.txt)
+          gh release create v0.1.6 release/* --target "$GITHUB_SHA" --title "Futebol 2.0 — Campo de Várzea 0.1.6" --prerelease --notes-file docs/LIGHTING.md

@@ -1,9 +1,11 @@
 #include "renderer/environment/varzea.hpp"
 #include "core/simulation.hpp"
 #include "renderer/particles.hpp"
+#include "renderer/lighting.hpp"
 futebol::Simulation& game_simulation();
 namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::surface::Kind fieldKind=futebol::surface::Kind::Dirt; futebol::render::ParticleMesh particles; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;futebol::render::texture::Library materialLibrary;}
 extern "C" {
+const float* game_shadow_casters(float x,float z){static futebol::render::ShadowCasters c;auto& s=game_simulation();c.build(x,z,s.ball(),s.alpha(),&s.duel(),&s.team());return c.data;}
 void game_surface_set(unsigned k){if(k<unsigned(futebol::surface::Kind::Count))game_simulation().set_surface(static_cast<futebol::surface::Kind>(k));}
 unsigned game_surface_kind(){return unsigned(game_simulation().surface_kind());}
 unsigned game_particles_active(){return game_simulation().particles().active();}
