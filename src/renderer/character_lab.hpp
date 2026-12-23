@@ -55,14 +55,7 @@ inline LabBall lab_ball(const characters::AnimationClip& clip,float time){
   // continuous alternating close-control path, ahead of the feet.
   return {true,{.45f+.13f*(1-(2*phase-1)*(2*phase-1)),radius,p.z*.35f*(1-(2*phase-1)*(2*phase-1))}};
  }
- if(i>=26&&i<=29){
-  float hit=clip.duration*.5f;auto p=sample_clip(clip,hit);
-  auto hand=[&](const RigPose& pose){return (pose.position(unsigned(Joint::PalmL))+pose.position(unsigned(Joint::PalmR)))*.5f+V3{.10f,0,0};};
-  V3 target=hand(p);if(target.y<radius)target.y=radius;
-  V3 from=target+V3{1.65f,i==26?-.25f:.25f,0};if(from.y<radius)from.y=radius;
-  V3 q=time<hit?mix(from,target,clamp(time/hit,0,1)):hand(sample_clip(clip,time));
-  if(q.y<radius)q.y=radius;return {true,q};
- }
+ if(i>=26&&i<=29)return {true,keeper_ball_target(clip,time)};
  if(i>=30)return {true,{.42f,radius,i%2==0?-.16f:.16f}};
  bool receive=i<=12,pass=i==13||i==14,slide=i>=21;
  bool left=i%2==1;

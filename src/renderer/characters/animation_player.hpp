@@ -16,6 +16,52 @@ inline const AnimationClip& next_lab_clip(const AnimationClip* current){
  for(unsigned i=0;i<lab_clip_count;++i)if(current==&lab_clip(i))return lab_clip((i+1)%lab_clip_count);
  return lab_clip(0);
 }
+// Shared independent ball target for keeper catches. Reach is measured from
+// the chest, not from the hands, so the hands must actively seek the ball.
+inline bool keeper_catch(const AnimationClip& c){return &c==&lab_clip(26)||&c==&lab_clip(27)||&c==&lab_clip(28)||&c==&lab_clip(29);}
+inline V3 keeper_ball_target(const AnimationClip& c,float time){
+ float u=clamp(time/c.duration,0,1);
+ auto pose=sample_clip(c,time);
+ auto chest=pose.position(unsigned(Joint::Chest));
+ bool low=&c==&lab_clip(26),high=&c==&lab_clip(27);
+ float side=&c==&lab_clip(28)?1.f:-1.f;
+ auto contact=sample_clip(c,c.duration*.5f).position(unsigned(Joint::Chest));
+ V3 hit=contact+(low?V3{.40f,-.30f,0}:high?V3{.32f,.39f,0}:V3{.35f,.10f,side*.18f});
+ if(hit.y<.11f)hit.y=.11f;
+ if(u<.5f)return hit+V3{1.45f*(1-2*u),(low?-.05f:.18f)*(1-2*u),0};
+ float f=clamp((u-.5f)*3,0,1);f=f*f*(3-2*f);
+ V3 carry=chest+V3{.32f,-.16f,0};
+ V3 q=hit*(1-f)+carry*f;if(q.y<.11f)q.y=.11f;return q;
+}
+inline void reach_keeper_hand(RigPose& p,bool left,V3 target,float weight){
+ unsigned shoulder=unsigned(left?Joint::ShoulderL:Joint::ShoulderR),elbow=shoulder+1,wrist=shoulder+2,palm=unsigned(left?Joint::PalmL:Joint::PalmR);
+ // Constrained coordinate descent on the actual palm, retaining the best pose.
+ // Local rotations are composed with the current orientation rather than reset.
+ RigPose best=p;
+ for(unsigned iteration=0;iteration<10;++iteration){
+  const unsigned chain[]={wrist,elbow,shoulder};for(unsigned j:chain){
+   auto origin=best.position(j);V3 from=best.position(palm)-origin,to=target-origin;
+   if(dot(from,from)<1e-8f||dot(to,to)<1e-8f)continue;
+   unsigned parent=unsigned(rest_rig[j].parent);
+   Quat delta=aim_rotation(inverse_direction(best.global[parent],from),inverse_direction(best.global[parent],to));
+   RigPose candidate=best;
+   candidate.rotations[j]=constrain_rotation(j,compose(nlerp({},delta,.75f),best.rotations[j]));
+   candidate.evaluate();
+   if(leg_error(candidate.position(palm),target)<leg_error(best.position(palm),target))best=candidate;
+  }
+ }
+ const unsigned chain[]={shoulder,elbow,wrist};for(unsigned j:chain)p.rotations[j]=nlerp(p.rotations[j],best.rotations[j],weight);
+ p.evaluate();
+}
+inline void keeper_reach(RigPose& p,const AnimationClip& c,float time){
+ if(!keeper_catch(c))return;
+ float u=clamp(time/c.duration,0,1),w=clamp(u/.28f,0,1);w=w*w*(3-2*w);
+ V3 ball=keeper_ball_target(c,time);
+ for(unsigned side=0;side<2;++side){
+  bool left=side==0;V3 target=ball+V3{-.035f,0,left?.095f:-.095f};
+  reach_keeper_hand(p,left,target,w);
+ }
+}
 enum class PlaybackState : unsigned { Stopped, Playing, Paused, Finished };
 struct AnimationPlayer {
  const AnimationClip* clip=&diagnostic_clip();
@@ -41,6 +87,7 @@ struct AnimationPlayer {
  // No persistent state: seeking, looping and pause produce the same pose.
  RigPose pose()const{
   auto target=sample_clip(*clip,time);
+  keeper_reach(target,*clip,time);
   if(fadeDuration>0&&fadeTime<fadeDuration)return blend_poses(source,target,fadeTime/fadeDuration);
   bool walk=clip==&walk_clip()||clip==&dribble_clip(),run=clip==&run_clip()||clip==&sprint_clip(),back=clip==&backward_clip();
   bool strafe=clip==&strafe_clip(true)||clip==&strafe_clip(false);

@@ -401,5 +401,22 @@ int main(){
     check(previewBallValid,"lab ball visibility and ground clearance across all clips");
     auto passBefore=lab_ball(characters::lab_clip(13),0),passAfter=lab_ball(characters::lab_clip(13),1);
     check(passAfter.center.x>passBefore.center.x+1,"preview pass ball travels after contact");
+    bool keeperReachImproves=true;
+    for(unsigned i=26;i<=29;++i){
+        const auto& clip=characters::lab_clip(i);
+        float at=clip.duration*.5f;
+        auto raw=characters::sample_clip(clip,at),solved=raw;
+        auto ball=characters::keeper_ball_target(clip,at);
+        characters::keeper_reach(solved,clip,at);
+        float before=0,after=0;
+        for(unsigned side=0;side<2;++side){
+            unsigned palm=unsigned(side==0?characters::Joint::PalmL:characters::Joint::PalmR);
+            auto target=ball+V3{-.035f,0,side==0?.095f:-.095f};
+            before+=characters::leg_error(raw.position(palm),target);
+            after+=characters::leg_error(solved.position(palm),target);
+        }
+        keeperReachImproves=keeperReachImproves&&after<before;
+    }
+    check(keeperReachImproves,"keeper hands actively reduce ball contact error in all four saves");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
