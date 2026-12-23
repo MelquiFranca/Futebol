@@ -269,5 +269,13 @@ int main(){
         compactSupport=compactSupport&&std::abs(pose.position(ankle).z-pelvis.z)<.16f&&std::abs(pose.rotations[hip].x)<.025f;
     }
     check(compactSupport,"strafe initial support foot gathered beneath torso on both sides");
+    characters::RigPose footPose;footPose.evaluate();auto footTarget=footPose.position(unsigned(characters::Joint::AnkleL));footTarget.y+=.08f;
+    auto beforeFoot=characters::leg_error(footPose.position(unsigned(characters::Joint::AnkleL)),footTarget);
+    bool footSolved=characters::solve_foot(footPose,true,footTarget);
+    check(footSolved&&characters::leg_error(footPose.position(unsigned(characters::Joint::AnkleL)),footTarget)<beforeFoot*.1f,"foot IK reduces ankle target error");
+    characters::FootLock footLock;auto anchorFoot=footLock.update({.2f,.1f,.3f},true,0);auto heldFoot=footLock.update({.4f,.2f,.5f},true,0);
+    check(characters::leg_error(anchorFoot,heldFoot)<1e-9f&&heldFoot.y==.09f,"foot locking holds contact anchor");
+    footLock.update({},false,0);auto nextFoot=footLock.update({.4f,.2f,.5f},true,0);
+    check(nextFoot.x==.4f&&nextFoot.z==.5f,"foot locking releases and reacquires");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

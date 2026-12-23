@@ -1,5 +1,6 @@
 #pragma once
 #include "renderer/characters/animation_clip.hpp"
+#include "renderer/characters/foot_ik.hpp"
 namespace futebol::render::characters {
 inline RigPose blend_poses(const RigPose& a,const RigPose& b,float weight){
  RigPose p;float f=clamp(weight,0,1);
@@ -36,7 +37,32 @@ struct AnimationPlayer {
  float delta=clamp(dt,0,.25f);fadeTime+=delta;time+=delta*speed;
  if(time>=clip->duration){if(loop&&clip->cyclic){while(time>=clip->duration)time-=clip->duration;}else{time=clip->duration;fadeDuration=0;state=PlaybackState::Finished;}}
  }
- RigPose pose()const{auto target=sample_clip(*clip,time);return fadeDuration>0&&fadeTime<fadeDuration?blend_poses(source,target,fadeTime/fadeDuration):target;}
+ // Deterministic lab contact anchors sampled at the start of each stance.
+ // No persistent state: seeking, looping and pause produce the same pose.
+ RigPose pose()const{
+  auto target=sample_clip(*clip,time);
+  if(fadeDuration>0&&fadeTime<fadeDuration)return blend_poses(source,target,fadeTime/fadeDuration);
+  bool walk=clip==&walk_clip(),run=clip==&run_clip()||clip==&sprint_clip(),back=clip==&backward_clip();
+  bool strafe=clip==&strafe_clip(true)||clip==&strafe_clip(false);
+  if(!(walk||run||back||strafe||clip==&idle_clip()||clip==&brake_clip()))return target;
+  for(unsigned side=0;side<2;++side){
+   bool left=side==0;float phase=time/clip->duration;
+   float offset=left?0:.5f;
+   if(strafe)offset=(left==(clip==&strafe_clip(true)))?.5f:0;
+   float local=phase+offset;if(local>=1)local-=1;
+   float stance=run?.30f:strafe?.50f:.50f;
+   bool stationary=clip==&idle_clip(),brake=clip==&brake_clip();
+   bool contact=stationary||(!brake&&local<stance);
+   FootLock lock;
+   if(contact){
+    float start=stationary?0:(offset==0?0:.5f)*clip->duration;
+    auto anchor=sample_clip(*clip,start);
+    lock.update(anchor.position(leg_chain(left).ankle),true,0);
+   }
+   ground_foot(target,left,0,lock,contact);
+  }
+  return target;
+ }
 };
 enum class AnimationState : unsigned { Idle, Walk, Run, Sprint, Action };
 struct AnimationStateMachine {

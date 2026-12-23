@@ -1,0 +1,59 @@
+#pragma once
+#include "renderer/characters/two_bone_ik.hpp"
+namespace futebol::render::characters {
+inline V3 inverse_direction(const Mat4& m,V3 v){
+ return {m.m[0]*v.x+m.m[1]*v.y+m.m[2]*v.z,m.m[4]*v.x+m.m[5]*v.y+m.m[6]*v.z,m.m[8]*v.x+m.m[9]*v.y+m.m[10]*v.z};
+}
+inline Quat aim_rotation(V3 a,V3 b){
+ a=unit(a);b=unit(b);float c=dot(a,b);
+ if(c<-.9999f){V3 axis=unit(cross(a,a.x*a.x<.8f?V3{1,0,0}:V3{0,0,1}));return {axis.x,axis.y,axis.z,0};}
+ V3 axis=cross(a,b);return normalized({axis.x,axis.y,axis.z,1+c});
+}
+struct LegChain {unsigned hip,knee,ankle,toe;};
+inline LegChain leg_chain(bool left){return left?LegChain{11,12,13,23}:LegChain{14,15,16,24};}
+inline float leg_error(V3 a,V3 b){V3 d=a-b;return dot(d,d);}
+inline void aim_joint(RigPose& p,unsigned joint,unsigned child,V3 direction){
+ auto parent=unsigned(rest_rig[joint].parent);
+ V3 local=inverse_direction(p.global[parent],direction);
+ V3 rest=rest_rig[child].position-rest_rig[joint].position;
+ p.rotations[joint]=constrain_rotation(joint,aim_rotation(rest,local));p.evaluate();
+}
+// Preserve the authored knee plane where possible; never accept a worse target.
+inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1){
+ auto l=leg_chain(left);RigPose candidate=p;
+ V3 hip=p.position(l.hip),knee=p.position(l.knee),ankle=p.position(l.ankle);
+ V3 axis=unit(target-hip),pole=knee-hip;pole=pole-axis*dot(pole,axis);
+ if(dot(pole,pole)<1e-6f)pole={1,0,0};
+ auto s=solve_two_bone(hip,target,hip+pole,.42f,.43f);if(!s.valid)return false;
+ aim_joint(candidate,l.hip,l.knee,s.middle-hip);
+ aim_joint(candidate,l.knee,l.ankle,s.end-candidate.position(l.knee));
+ // Level the foot in the model frame, respecting ankle limits.
+ V3 forward=inverse_direction(candidate.global[l.knee],{1,0,0});
+ V3 up=inverse_direction(candidate.global[l.knee],{0,1,0});
+ Quat q=aim_rotation({1,0,0},forward);
+ V3 rotatedUp=transform_point(joint_matrix({},q),{0,1,0});
+ q=compose(aim_rotation(rotatedUp,up),q);
+ candidate.rotations[l.ankle]=constrain_rotation(l.ankle,q);
+ candidate.evaluate();
+ if(leg_error(candidate.position(l.ankle),target)>leg_error(ankle,target)+1e-7f)return false;
+ const unsigned joints[]={l.hip,l.knee,l.ankle};for(unsigned j:joints)candidate.rotations[j]=nlerp(p.rotations[j],candidate.rotations[j],weight);
+ candidate.evaluate();if(leg_error(candidate.position(l.ankle),target)>leg_error(ankle,target)+1e-7f)return false;
+ p=candidate;return true;
+}
+// Anchors are in the caller's coordinate frame; reset on discontinuities.
+struct FootLock {
+ bool active=false;V3 anchor{};
+ void reset(){active=false;}
+ V3 update(V3 current,bool contact,float ground){
+  if(!contact){reset();return current;}
+  if(!active){anchor={current.x,ground+.09f,current.z};active=true;}
+  return anchor;
+ }
+};
+inline void ground_foot(RigPose& p,bool left,float ground,FootLock& lock,bool contact){
+ auto l=leg_chain(left);V3 ankle=p.position(l.ankle);
+ V3 target=lock.update(ankle,contact,ground);
+ if(!contact&&ankle.y<ground+.09f)target.y=ground+.09f;
+ if(contact||target.y>ankle.y)solve_foot(p,left,target);
+}
+}
