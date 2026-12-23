@@ -55,7 +55,7 @@ int main(int, char**){
             {0,1,"Nova partida"},{0,2,"Treino 5x5"},{0,3,"Duelo"},{0,4,"Treino solo"},{0,5,"Laboratorio"},
             {0,6,"Duracao do tempo"},{0,7,"Som"},{0,8,"Tela cheia"},{0,9,"Troca automatica"},
             {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,10,"Voltar"},{0,11,"Sair"}};
-        const SDL_MessageBoxData dialog{SDL_MESSAGEBOX_INFORMATION,win.get(),"Futebol 2.0 - MVP","Escolha um modo ou configure o jogo.\nWASD: mover | J: passe | K: chute | L: lancamento | E: desarme\nF4: camera | F5: som | F6: cenario | F7: materiais | F10: menu | P: pausa",int(sizeof(buttons)/sizeof(buttons[0])),buttons,nullptr};
+        const SDL_MessageBoxData dialog{SDL_MESSAGEBOX_INFORMATION,win.get(),"Futebol 2.0 - MVP","Escolha um modo ou configure o jogo.\nWASD: mover | J: passe | K: chute | L: lancamento | E: desarme\nF4: camera | F5: som | F6: cenario | F7: materiais | F9: Character Lab | F10: menu | P: pausa",int(sizeof(buttons)/sizeof(buttons[0])),buttons,nullptr};
         sim.pause(true);int id=-1;
         if(SDL_ShowMessageBox(&dialog,&id)){
             switch(id){
@@ -80,8 +80,11 @@ int main(int, char**){
         sim.pause(paused||!focused);prev=SDL_GetTicksNS();save_prefs();
     };
     show_menu();
+    bool characterLab=false;float labOrbit=0,labElevation=.15f,labZoom=1;
     while(running){SDL_Event e; while(SDL_PollEvent(&e)){
         if(e.type==SDL_EVENT_QUIT)running=false;
+        if(e.type==SDL_EVENT_KEY_DOWN&&!e.key.repeat&&e.key.scancode==SDL_SCANCODE_F9){characterLab=!characterLab;prev=SDL_GetTicksNS();continue;}
+        if(characterLab){if(e.type==SDL_EVENT_MOUSE_MOTION&&(e.motion.state&SDL_BUTTON_LMASK)){labOrbit+=e.motion.xrel*.003f;labOrbit-=std::floor(labOrbit);labElevation=std::clamp(labElevation+e.motion.yrel*.006f,-.35f,.85f);}if(e.type==SDL_EVENT_MOUSE_WHEEL)labZoom=std::clamp(labZoom+e.wheel.y*.1f,.65f,2.2f);if(e.type==SDL_EVENT_KEY_DOWN&&!e.key.repeat){if(e.key.scancode==SDL_SCANCODE_ESCAPE){characterLab=false;prev=SDL_GetTicksNS();}if(e.key.scancode==SDL_SCANCODE_1)labOrbit=0;if(e.key.scancode==SDL_SCANCODE_2)labOrbit=.25f;if(e.key.scancode==SDL_SCANCODE_3)labOrbit=.5f;}continue;}
         if(e.type==SDL_EVENT_MOUSE_WHEEL)zoom=std::clamp(zoom+e.wheel.y*.05f,.65f,1.5f);
         if(e.type==SDL_EVENT_GAMEPAD_ADDED&&!pad)open_pad();
         if(e.type==SDL_EVENT_GAMEPAD_REMOVED&&pad&&SDL_GetGamepadID(pad.get())==e.gdevice.which){pad.reset();open_pad();}
@@ -101,6 +104,7 @@ int main(int, char**){
     bool sw=pad&&SDL_GetGamepadButton(pad.get(),SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);if(sw&&!padSwitch&&focused)sim.team_switch();padSwitch=sw;
     sim.duel_shield(focused&&(k[SDL_SCANCODE_Q]||(pad&&SDL_GetGamepadAxis(pad.get(),SDL_GAMEPAD_AXIS_LEFT_TRIGGER)>12000)));
     padKick=kick;padPass=pass;padLob=lob;
+    if(characterLab){int w=0,h=0;SDL_GetWindowSizeInPixels(win.get(),&w,&h);renderer->drawCharacterLab(w,h,labOrbit,labElevation,labZoom);SDL_GL_SwapWindow(win.get());SDL_SetWindowTitle(win.get(),"Character Lab | mouse: orbita | roda: zoom | 1/2/3: vistas | F9/Esc: sair");continue;}
     sim.advance(dt,focused?futebol::Input{x,z,sprint}:futebol::Input{}); sound.update(sim); auto p=sim.interpolated();
     int width=0,height=0;SDL_GetWindowSizeInPixels(win.get(),&width,&height);renderer->draw(width,height,float(p.x),float(p.z),mode,zoom,sim.ball(),sim.alpha(),trail,sim.facing(),sim.state().velocity,debug,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),sim.state(),std::clamp(float(dt),0.f,.1f),sim.particles(),sim.surface_kind());SDL_GL_SwapWindow(win.get());
     ++frames;if(now-last_title>=250000000ULL){char title[240];if(sim.match().enabled){auto& m=sim.match();const char* phases[]={"ENTER inicia","Reposicao","Jogo","Intervalo - ENTER","Fim - ENTER novo"};const char* restarts[]={"Saida","Gol","Lateral","Escanteio","Tiro de meta"};unsigned time=m.elapsed_seconds();std::snprintf(title,sizeof(title),"Futebol 2.0 | %u x %u | T%u %02u:%02u | %s | %s | ENTER / B continua | F2 modo",sim.team().blue_goals,sim.team().red_goals,m.half,time/60,time%60,phases[static_cast<unsigned>(m.phase)],m.phase==futebol::gameplay::MatchPhase::Restart?restarts[static_cast<unsigned>(m.restart.kind)]:"");}else std::snprintf(title,sizeof(title),"Futebol 2.0 | %.0f FPS | ticks %u | %.1f m/s | %s | %s | placar %u x %u | potencia %.0f%% | TAB troca F3 tatica | F2 modo",frames/(double(now-last_title)/1e9),sim.state().ticks,futebol::magnitude(sim.state().velocity),sim.paused()?"PAUSA":"ATIVO",!sim.sandbox().enabled?"LAB":sim.sandbox().terminal()?"FIM":sim.sandbox().controlled()?"POSSE":sim.duel().rival_has_ball?"RIVAL":"LIVRE",sim.team().enabled?sim.team().blue_goals:sim.sandbox().goals,sim.team().enabled?sim.team().red_goals:sim.duel().red_goals,100*sim.sandbox().power);SDL_SetWindowTitle(win.get(),title);frames=0;last_title=now;}

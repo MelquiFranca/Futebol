@@ -20,6 +20,13 @@ with sync_playwright() as p:
         assert page.locator('#prefDuration').input_value()=='60'
         page.locator('#restorePrefs').click()
         assert page.locator('#prefQuality').input_value()=='auto'
+        page.locator('#menuCharacter').click()
+        page.wait_for_function("document.querySelector('#field').dataset.characterLab==='true'")
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(150)
+        assert page.locator('#ticks').inner_text()==ticks
+        page.locator('#labSide').click()
+        page.locator('#labExit').click()
         page.locator('#menuLab').click()
         page.wait_for_function("document.querySelector('#status').textContent.includes('ativo')")
         page.locator('#openMenu').click()

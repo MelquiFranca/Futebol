@@ -1,3 +1,4 @@
+#include "renderer/character_lab.hpp"
 #include "renderer/environment/varzea.hpp"
 #include "core/simulation.hpp"
 #include "renderer/particles.hpp"
@@ -5,6 +6,9 @@
 futebol::Simulation& game_simulation();
 namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::surface::Kind fieldKind=futebol::surface::Kind::Dirt; futebol::render::ParticleMesh particles; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;futebol::render::texture::Library materialLibrary;}
 extern "C" {
+const float* game_character_lab(){static futebol::render::Mesh m;futebol::render::build_character_lab(m);return &m.data[0].x;}
+unsigned game_character_lab_count(){static futebol::render::Mesh m;futebol::render::build_character_lab(m);return m.count;}
+const float* game_character_camera(float aspect,float orbit,float elevation,float zoom){static futebol::render::Mat4 m;m=futebol::render::character_camera(aspect,orbit,elevation,zoom);return m.m;}
 const float* game_light_matrices(){static futebol::render::Mat4 m[4];for(int i=0;i<4;++i)m[i]=futebol::render::light_matrix(i);return m[0].m;}
 const float* game_shadow_casters(float x,float z){static futebol::render::ShadowCasters c;auto& s=game_simulation();c.build(x,z,s.ball(),s.alpha(),&s.duel(),&s.team());return c.data;}
 void game_surface_set(unsigned k){if(k<unsigned(futebol::surface::Kind::Count))game_simulation().set_surface(static_cast<futebol::surface::Kind>(k));}
