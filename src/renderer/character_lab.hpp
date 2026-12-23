@@ -1,7 +1,7 @@
 #pragma once
-#include "renderer/characters/proportions.hpp"
+#include "renderer/characters/silhouette.hpp"
 namespace futebol::render {
-inline void build_character_lab(Mesh& m){m.clear();characters::IndexedMesh<256,768> platform;characters::pedestal(platform);platform.append(m,{.42f,.45f,.49f});characters::build_proportion_study(m);}
+inline void build_character_lab(Mesh& m){m.clear();characters::IndexedMesh<256,768> platform;characters::pedestal(platform);platform.append(m,{.42f,.45f,.49f});characters::build_silhouette(m);}
 inline Mat4 character_camera(float aspect,float orbit,float elevation,float zoom){
  aspect=clamp(aspect,.4f,4.f);zoom=clamp(zoom,.65f,2.2f);elevation=clamp(elevation,-.35f,.85f);
  V3 target{0,.90f,0};float fit=aspect<1.f?1.f/aspect:1.f;

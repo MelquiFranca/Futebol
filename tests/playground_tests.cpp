@@ -32,8 +32,9 @@ int main(){
     const auto p=characters::adult;
     check(p.height/p.head>6&&p.height/p.head<6.5f&&p.shoulderHalf>p.hipHalf&&p.hipHalf>p.waistHalf,"adult stylized proportions");
     check(p.hipY>p.kneeY&&p.kneeY>p.ankleY&&p.shoulderY>p.elbowY&&p.elbowY>p.wristY,"anatomical landmarks");
-    actors.clear();characters::build_proportion_study(actors);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
+    actors.clear();characters::build_silhouette(actors);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
     for(unsigned i=0;i<actors.count;++i){auto v=actors.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
     check(studyFinite&&!actors.overflow&&actors.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
+    check(std::abs((p.shoulderY-p.hipY)-.46f)<.001f,"shorter torso");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

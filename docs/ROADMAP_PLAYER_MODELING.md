@@ -61,3 +61,6 @@ IndexedMesh com posição, normal, UV, índices, normais ponderadas por área, v
 
 ## Etapa 03 — proporções
 Estudo estático no Character Lab, 1,80 m, cabeça 0,29 m (6,21 cabeças), ombros 0,51 m, cintura 0,29 m, quadril 0,38 m, marcos anatômicos e volumes elipsoidais simétricos. Pose A aproximada. Não é a silhueta final; volumes separados, sem rosto ou cabelo. Partida mantém modelo anterior. Testes de escala, simetria e capacidade. Valores autorais provisórios, não medidos do Golazo!.
+
+## Etapa 04 — silhueta base
+Tronco ombro-quadril reduzido de 0,52 para 0,46 m; quadril elevado 6 cm, joelhos 3 cm, altura total mantida. Superfícies por anéis elípticos indexados, com normais suaves e costura UV, tronco contínuo, braços e pernas contínuos individualmente, vestuário provisório. Componentes ainda separados e sobrepostos; não é malha corporal unificada nem anatomia final. Character Lab apenas. CI e revisão visual pendentes.
