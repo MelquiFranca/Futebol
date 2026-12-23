@@ -1,6 +1,7 @@
 #pragma once
 #include "renderer/characters/silhouette.hpp"
 #include "renderer/characters/skinning.hpp"
+#include "renderer/characters/animation_clip.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
 inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
@@ -35,7 +36,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
 // only in the dedicated animation model, leaving ordinary meshes unchanged.
 inline void build_skinned_model(CharacterMesh& m){m.clear();characters::build_silhouette(m,{},characters::CharacterLOD::Full,characters::bind_region<32768>);unsigned start=m.count;characters::build_hair(m,characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);characters::bind_region(m,start,characters::SkinRegion::Head,0);}
 inline void build_animation_lab(CharacterMesh& m,bool skeletonOnly=true,float blend=0){
- m.clear();if(!skeletonOnly)build_character_model(m);auto pose=characters::diagnostic_pose(skeletonOnly?blend:0);
+ m.clear();if(!skeletonOnly)build_character_model(m);auto pose=characters::animation_lab_pose(skeletonOnly?blend:0);
  for(unsigned i=0;i<unsigned(characters::Joint::Count);++i){auto a=characters::rest_rig[i];a.position=pose.position(i);m.box(a.position,{.018f,.018f,.018f},{1.f,.72f,.12f});if(a.parent<0)continue;auto b=pose.position(unsigned(a.parent));V3 d=a.position-b;V3 side=unit(cross(d,{1,0,0}))*.009f;if(dot(side,side)<.000001f)side={0,.009f,0};V3 other=unit(cross(d,side))*.009f;m.quad(b-side,b+side,a.position+side,a.position-side,{.12f,.78f,.95f});m.quad(b-other,b+other,a.position+other,a.position-other,{.12f,.78f,.95f});}
 }
 inline Mat4 character_camera(float aspect,float orbit,float elevation,float zoom){

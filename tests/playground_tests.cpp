@@ -194,5 +194,14 @@ int main(){
     auto jointA=characters::skin_weight({0,.52f,.115f}),jointB=characters::skin_weight({0,.5201f,.115f});check(jointA.a==jointB.a&&jointA.b==jointB.b&&std::abs(jointA.blend-jointB.blend)<.002f,"smooth knee transition");
     auto torsoW=characters::region_weight({0,1.15f,.35f},characters::SkinRegion::Torso);auto armW=characters::region_weight({0,1.15f,.35f},characters::SkinRegion::Arm,1);auto shortsW=characters::region_weight({0,.915f,-.01f},characters::SkinRegion::Shorts,1);
     check(torsoW.a==unsigned(characters::Joint::Pelvis)&&torsoW.b==unsigned(characters::Joint::Spine)&&armW.a==unsigned(characters::Joint::ShoulderL)&&shortsW.blend==0,"anatomical ownership prevents cross-region influence");
+    const auto& clip=characters::diagnostic_clip();
+    auto clipStart=characters::sample_clip(clip,-1),clipEnd=characters::sample_clip(clip,2),clipMid=characters::sample_clip(clip,.25f);
+    check(characters::valid_clip(clip)&&dot(clipStart.position(wrist)-rest.position(wrist),clipStart.position(wrist)-rest.position(wrist))<1e-8f&&dot(clipEnd.position(wrist)-posed.position(wrist),clipEnd.position(wrist)-posed.position(wrist))<1e-8f,"clip endpoints and time clamping");
+    auto shoulder=unsigned(characters::Joint::ShoulderL);auto expectedQ=characters::nlerp(clip.keys[0].rotations[shoulder],clip.keys[1].rotations[shoulder],.5f);
+    check(characters::quat_dot(clipMid.rotations[shoulder],expectedQ)>.99999f,"clip temporal quaternion interpolation");
+    characters::AnimationKey translationKeys[2]{};translationKeys[1].time=2;translationKeys[1].rootOffset={2,0,0};
+    characters::AnimationClip translationClip{"translation",2,translationKeys,2};auto translated=characters::sample_clip(translationClip,.5f);
+    check(std::abs(translated.rootOffset.x-.5f)<1e-6f,"clip root translation interpolation");
+    translationKeys[1].time=0;check(!characters::valid_clip(translationClip)&&characters::sample_clip(translationClip,1).rootOffset.x==0,"invalid clip fallback");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

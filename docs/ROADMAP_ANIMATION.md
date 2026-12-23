@@ -11,3 +11,5 @@ F10 desktop, S alterna esqueleto/modelo; menu web Animation Lab. Esqueleto em re
 06–08 implementadas no Animation Lab: pesos espaciais de até duas influências, paleta global vezes inversa de bind, skinning linear no vertex shader OpenGL/WebGL2. 09 inicial: transições smoothstep compartilhadas por pele e roupa; sem corretivos de volume, colisão de tecido ou revisão visual. UV reaproveitado somente no modelo animado, sem alterar Vertex ou partidas. Modelo e esqueleto alternáveis, sem overlay. CI pendente.
 
 Correção 09: pesos por região de origem da geometria, lado explícito dos membros, cintura fixa na pelve, transições contínuas dentro de cada cadeia. Validação visual pendente.
+
+10–11: formato interno AnimationClip/AnimationKey, tempo em segundos, poses locais completas, deslocamento da raiz, validação da ordem temporal, busca binária do intervalo, NLERP e interpolação linear da raiz. Animation Lab usa clipe diagnóstico de 1 segundo com 3 chaves, slider/setas existentes. Reprodução automática e looping ficam na etapa 12. CI pendente.
