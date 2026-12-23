@@ -146,5 +146,47 @@ inline const AnimationClip& brake_clip(){
  static const AnimationKey keys[]={brake_key(0),brake_key(1),brake_key(2),brake_key(3),brake_key(4),brake_key(5),brake_key(6)};
  static const AnimationClip c{"Brake",1,keys,7,false};return c;
 }
+// Defensive shuffle: Z is lateral, X remains forward. Mirror across Z.
+inline AnimationKey strafe_key(unsigned frame,bool left){
+ constexpr float lead[]={-.12f,-.24f,-.30f,-.24f,-.16f,-.12f,-.10f,-.10f};
+ constexpr float trail[]={.12f,.10f,.08f,.10f,.16f,.24f,.20f,.15f};
+ constexpr float liftLead[]={0,.12f,.22f,.10f,0,0,0,0};
+ constexpr float liftTrail[]={0,0,0,0,0,.12f,.22f,.10f};
+ constexpr float sway[]={0,.025f,.05f,.055f,.04f,.02f,.005f,-.01f};
+ unsigned i=frame%8;float sign=left?1.f:-1.f;
+ AnimationKey k;k.time=float(frame)*.125f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ auto leg=[&](Joint hip,Joint knee,Joint ankle,float spread,float lift){
+  set(hip,spread,0,.12f+lift*.35f);set(knee,0,0,-.22f-lift);set(ankle,-spread*.7f,0,.10f+lift*.65f);
+ };
+ if(left){leg(Joint::HipL,Joint::KneeL,Joint::AnkleL,lead[i],liftLead[i]);leg(Joint::HipR,Joint::KneeR,Joint::AnkleR,trail[i],liftTrail[i]);}
+ else{leg(Joint::HipR,Joint::KneeR,Joint::AnkleR,-lead[i],liftLead[i]);leg(Joint::HipL,Joint::KneeL,Joint::AnkleL,-trail[i],liftTrail[i]);}
+ set(Joint::Spine,-sign*.035f,0,-.055f);set(Joint::Chest,sign*.02f,0,-.025f);
+ set(Joint::ShoulderL,-.12f,0,.08f);set(Joint::ShoulderR,.12f,0,.08f);
+ set(Joint::ElbowL,0,0,.28f);set(Joint::ElbowR,0,0,.28f);
+ k.rootOffset={0,-.055f+(i%4==2?.015f:0),sign*sway[i]};return k;
+}
+inline const AnimationClip& strafe_clip(bool left){
+ static const AnimationKey l[]={strafe_key(0,true),strafe_key(1,true),strafe_key(2,true),strafe_key(3,true),strafe_key(4,true),strafe_key(5,true),strafe_key(6,true),strafe_key(7,true),strafe_key(8,true)};
+ static const AnimationKey r[]={strafe_key(0,false),strafe_key(1,false),strafe_key(2,false),strafe_key(3,false),strafe_key(4,false),strafe_key(5,false),strafe_key(6,false),strafe_key(7,false),strafe_key(8,false)};
+ static const AnimationClip a{"Strafe left",1,l,9},b{"Strafe right",1,r,9};return left?a:b;
+}
+inline AnimationKey backward_key(unsigned frame){
+ constexpr float hip[]={-.19f,-.12f,.02f,.14f,.20f,.12f,-.04f,-.16f};
+ constexpr float knee[]={-.20f,-.32f,-.26f,-.16f,-.12f,-.18f,-.28f,-.25f};
+ unsigned l=frame%8,r=(l+4)%8;AnimationKey k;k.time=float(frame)*.15f;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,0,0,hip[l]);set(Joint::HipR,0,0,hip[r]);
+ set(Joint::KneeL,0,0,knee[l]);set(Joint::KneeR,0,0,knee[r]);
+ set(Joint::AnkleL,0,0,-hip[l]-knee[l]);set(Joint::AnkleR,0,0,-hip[r]-knee[r]);
+ set(Joint::Spine,0,0,.035f);set(Joint::Chest,0,.03f*hip[l]/.2f,-.015f);
+ set(Joint::ShoulderL,-.07f,0,-hip[l]*.5f);set(Joint::ShoulderR,.07f,0,-hip[r]*.5f);
+ set(Joint::ElbowL,0,0,.25f);set(Joint::ElbowR,0,0,.25f);
+ k.rootOffset={0,-.04f+(l%4==2?.02f:0),0};return k;
+}
+inline const AnimationClip& backward_clip(){
+ static const AnimationKey keys[]={backward_key(0),backward_key(1),backward_key(2),backward_key(3),backward_key(4),backward_key(5),backward_key(6),backward_key(7),backward_key(8)};
+ static const AnimationClip c{"Backward",keys[8].time,keys,9};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }

@@ -7,6 +7,14 @@ inline RigPose blend_poses(const RigPose& a,const RigPose& b,float weight){
  p.rootOffset=a.rootOffset*(1-f)+b.rootOffset*f;p.evaluate();return p;
 }
 inline const AnimationClip& rest_clip(){static const AnimationKey keys[]={AnimationKey{},diagnostic_key(1,0)};static const AnimationClip c{"Rest",1,keys,2};return c;}
+inline constexpr unsigned lab_clip_count=10;
+inline const AnimationClip& lab_clip(unsigned i){
+ switch(i){case 1:return rest_clip();case 2:return idle_clip();case 3:return walk_clip();case 4:return run_clip();case 5:return sprint_clip();case 6:return brake_clip();case 7:return strafe_clip(true);case 8:return strafe_clip(false);case 9:return backward_clip();default:return diagnostic_clip();}
+}
+inline const AnimationClip& next_lab_clip(const AnimationClip* current){
+ for(unsigned i=0;i<lab_clip_count;++i)if(current==&lab_clip(i))return lab_clip((i+1)%lab_clip_count);
+ return lab_clip(0);
+}
 enum class PlaybackState : unsigned { Stopped, Playing, Paused, Finished };
 struct AnimationPlayer {
  const AnimationClip* clip=&diagnostic_clip();

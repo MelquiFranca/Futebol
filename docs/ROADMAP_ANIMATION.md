@@ -27,3 +27,5 @@ Correção 09: pesos por região de origem da geometria, lado explícito dos mem
 18: Sprint in-place, ciclo de 0,64 s, 9 keyframes, maior cadência, flexão de recuperação, extensão no impulso, inclinação anterior, contrabalanço dos braços e elevação da raiz. Seleção desktop/web e crossfade existente. Contato físico dos pés e integração em partida pendentes. CI anterior ainda em execução na consulta; novo CI pendente.
 
 19: Brake finito de 1 s, 7 keyframes, alcance, absorção, recolhimento e recuperação até a pose inicial de Idle. Metadado cyclic impede repetição mesmo com loop habilitado; mantém pose final. Seleção desktop/web e crossfade existente. Sem desaceleração física ou retorno automático ao clipe Idle. CI da etapa 18 aprovado; novo CI pendente.
+
+20: Strafe esquerdo/direito espelhados (1 s, 9 keys), recuo (1,2 s, 9 keys), postura defensiva baixa, orientação frontal preservada. Registro central de 10 clipes compartilhado desktop/WASM. Testes de fechamento, simetria e alternância. In-place; seleção por velocidade/direção e contato preciso dos pés pendentes. CI anterior em execução na consulta; novo CI pendente.

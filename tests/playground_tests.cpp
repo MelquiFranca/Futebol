@@ -244,5 +244,11 @@ int main(){
     check(characters::valid_clip(brake)&&!brake.cyclic&&brakeRest&&brakeImpact.rootOffset.y<-.09f&&brakeImpact.rotations[unsigned(characters::Joint::Spine)].z>0,"braking absorption backward lean and idle endpoint");
     characters::AnimationPlayer braking;braking.select(brake);braking.loop=true;braking.play();for(int i=0;i<5;++i)braking.advance(.25f);
     check(braking.state==characters::PlaybackState::Finished&&braking.time==brake.duration,"braking one shot ignores loop preference");
+    bool directionalLoops=true;for(unsigned c=7;c<10;++c){const auto& clip=characters::lab_clip(c);auto first=characters::sample_clip(clip,0),last=characters::sample_clip(clip,clip.duration);directionalLoops=directionalLoops&&characters::valid_clip(clip)&&clip.cyclic;for(unsigned i=0;i<characters::joint_count;++i){auto delta=first.position(i)-last.position(i);directionalLoops=directionalLoops&&dot(delta,delta)<1e-8f;}}
+    auto sl=characters::sample_clip(characters::strafe_clip(true),.25f),sr=characters::sample_clip(characters::strafe_clip(false),.25f);
+    check(directionalLoops&&sl.rootOffset.z>0&&sr.rootOffset.z<0&&std::abs(sl.rotations[leftHip].x+sr.rotations[rightHip].x)<1e-6f&&std::abs(sl.rotations[leftHip].z-sr.rotations[rightHip].z)<1e-6f,"directional cycles and mirrored lateral motion");
+    auto back=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
+    check(back.rotations[leftHip].z<0&&characters::quat_dot(back.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&back.rootOffset.y<0,"backward alternating defensive steps");
+    check(&characters::next_lab_clip(&characters::backward_clip())==&characters::diagnostic_clip(),"lab clip registry wraps");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
