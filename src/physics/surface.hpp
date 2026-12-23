@@ -14,9 +14,25 @@ inline constexpr Profile profile(Kind k){
  }
 }
 inline bool contains(physics::V3 p,const futebol::Config& c){return physics::absolute(p.x)<=c.half_length+.4&&physics::absolute(p.z)<=c.half_width+.4;}
-// Same normalized cell classification for field mesh and contact emitters.
-inline Kind cell_kind(Kind k,int i,int j){if(k!=Kind::Mixed)return k;float x=(i+.5f)/20-1,z=(j+.5f)/12-1;float ax=x<0?-x:x;unsigned hash=unsigned(i/3+1)*73856093u^unsigned(j/3+1)*19349663u;hash^=hash>>13;hash*=1274126177u;return ((ax>.78f&&z*z<.15f)||(x*x+z*z<.065f)||(hash%100<32))?Kind::Dirt:Kind::Grass;}
-inline Kind at(Kind k,physics::V3 p,const Config& c){int i=int(physics::bound((p.x/c.half_length+1)*20,0,39)),j=int(physics::bound((p.z/c.half_width+1)*12,0,23));return cell_kind(k,i,j);}
+// Continuous seeded value noise, shared by contact classification and contour mesh.
+inline float patch_hash(int x,int z){unsigned h=unsigned(x)*73856093u^unsigned(z)*19349663u^0x8d712a3u;h^=h>>13;h*=1274126177u;h^=h>>16;return float(h&65535u)/65535.f;}
+inline int patch_floor(float x){int i=int(x);return x<i?i-1:i;}
+inline float patch_noise(float x,float z){int i=patch_floor(x),j=patch_floor(z);float u=x-i,v=z-j;u=u*u*(3-2*u);v=v*v*(3-2*v);float a=patch_hash(i,j),b=patch_hash(i+1,j),c=patch_hash(i,j+1),d=patch_hash(i+1,j+1);return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;}
+inline float patch_score(float x,float z){
+ float ax=x<0?-x:x;
+ float wear=float(physics::bound(1-(1-ax)*(1-ax)*35-z*z*7,0,1))*.22f+float(physics::bound(1-(x*x+z*z)*18,0,1))*.20f;
+ return .56f*patch_noise(x*4+8,z*3+9)+.29f*patch_noise(x*9+21,z*7+17)+.15f*patch_noise(x*19+41,z*15+32)+wear-.57f;
+}
+inline float patch_vertex(int i,int j){return patch_score(-1+2.f*i/40,-1+2.f*j/24);}
+inline Kind cell_kind(Kind k,int i,int j){if(k!=Kind::Mixed)return k;return patch_score(-1+2.f*(i+.5f)/40,-1+2.f*(j+.5f)/24)>=0?Kind::Dirt:Kind::Grass;}
+inline Kind at(Kind k,physics::V3 p,const Config& c){
+ if(k!=Kind::Mixed)return k;
+ float x=float(physics::bound((p.x/c.half_length+1)*20,0,40)),z=float(physics::bound((p.z/c.half_width+1)*12,0,24));
+ int i=x>=40?39:int(x),j=z>=24?23:int(z);float u=x-i,v=z-j;
+ float a=patch_vertex(i,j),b=patch_vertex(i,j+1),cc=patch_vertex(i+1,j+1),d=patch_vertex(i+1,j);
+ float score=v>=u?a*(1-v)+b*(v-u)+cc*u:a*(1-u)+cc*v+d*(u-v);
+ return score>=0?Kind::Dirt:Kind::Grass;
+}
 struct Particle {physics::V3 pos{},prev{},velocity{};float age=0,life=0,size=0;Profile material{};};
 class Particles {
  unsigned seed=0x37c451u,next=0;

@@ -109,6 +109,16 @@ template<unsigned Capacity> struct MeshBuffer {
 using Mesh=MeshBuffer<16000>;
 inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:case surface::Kind::Mixed:case surface::Kind::GrassCross:case surface::Kind::GrassDiagonal:case surface::Kind::GrassChecker:case surface::Kind::GrassCircular:case surface::Kind::GrassUniform:return Material::Turf;default:return Material::Dirt;}}
 inline float circular_cut(float x,float z,float half_width){float r=root(x*x+z*z)/(half_width*.19f);int band=int(r);float f=r-band;float edge=clamp((f-.82f)/.18f,0,1);float sign=band%2?1.f:-1.f;return .13f*sign*(1-2*edge);}
+// Clip each terrain triangle against the interpolated zero contour. No square material tiles.
+inline void mixed_triangle(Mesh& m,const V3 (&v)[3],const float (&score)[3],RGB dirt,RGB grass){
+ for(int side=0;side<2;++side){V3 poly[6];unsigned n=0;float sign=side?1.f:-1.f;
+ for(int i=0;i<3;++i){int j=(i+1)%3;float a=score[i]*sign,b=score[j]*sign;
+ if(a>=0)poly[n++]=v[i];
+ if((a<0&&b>0)||(a>0&&b<0))poly[n++]=v[i]+(v[j]-v[i])*(a/(a-b));
+ }
+ for(unsigned i=1;i+1<n;++i)m.tri(poly[0],poly[i],poly[i+1],side?dirt:grass,false,side?Material::Dirt:Material::Turf);
+ }
+}
 inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dirt){
     m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
     auto material=surface_material(kind);auto profile=surface::profile(kind);grass={profile.red*.65f,profile.green*.65f,profile.blue*.65f};
@@ -124,7 +134,14 @@ inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dir
         return RGB{clamp(profile.red*light+variation+wear+dirt,0,1),clamp(profile.green*light+variation-dirt*.35f,0,1),clamp(profile.blue*light+variation*.5f+dirt*.45f,0,1)};
     };
     for(int i=0;i<40;++i)for(int j=0;j<24;++j){float x=-l+2*l*i/40,z=-w+2*w*j/24,dx=2*l/40,dz=2*w/24;
-        auto local=surface::cell_kind(kind,i,j);float cut=0;switch(kind){case surface::Kind::Grass:cut=(i/4%2?.045f:-.045f);break;case surface::Kind::GrassCross:cut=(j/4%2?.045f:-.045f);break;case surface::Kind::GrassDiagonal:cut=((i+j)/5%2?.045f:-.045f);break;case surface::Kind::GrassChecker:cut=((i/4+j/4)%2?.045f:-.045f);break;default:break;}
+        if(kind==surface::Kind::Mixed){
+ V3 a{x,0,z},b{x,0,z+dz},c{x+dx,0,z+dz},d{x+dx,0,z};
+ float sa=surface::patch_vertex(i,j),sb=surface::patch_vertex(i,j+1),sc=surface::patch_vertex(i+1,j+1),sd=surface::patch_vertex(i+1,j);
+ RGB dirt=turf(i,j,surface::Kind::Dirt,0),grass=turf(i,j,surface::Kind::Grass,0);
+ const V3 v1[]={a,b,c},v2[]={a,c,d};const float s1[]={sa,sb,sc},s2[]={sa,sc,sd};
+ mixed_triangle(m,v1,s1,dirt,grass);mixed_triangle(m,v2,s2,dirt,grass);continue;
+ }
+ auto local=surface::cell_kind(kind,i,j);float cut=0;switch(kind){case surface::Kind::Grass:cut=(i/4%2?.045f:-.045f);break;case surface::Kind::GrassCross:cut=(j/4%2?.045f:-.045f);break;case surface::Kind::GrassDiagonal:cut=((i+j)/5%2?.045f:-.045f);break;case surface::Kind::GrassChecker:cut=((i/4+j/4)%2?.045f:-.045f);break;default:break;}
         unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j,local,cut),false,surface_material(local));
         RGB colors[]={turf(i,j,local,cut),turf(i,j+1,local,cut),turf(i+1,j+1,local,cut),turf(i,j,local,cut),turf(i+1,j+1,local,cut),turf(i+1,j,local,cut)};
         if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}

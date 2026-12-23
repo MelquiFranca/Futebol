@@ -6,3 +6,5 @@ Atmosfera: névoa dependente da profundidade e tonalidade fria, preservando supe
 Poeira curta, suave, com dispersão lateral e velocidade limitada. Cada partícula guarda o perfil do contato. Gramado irregular usa classificação determinística por célula compartilhada com a malha. Cortes longitudinais, transversais, diagonais, xadrez e uniforme alteram apenas a cor visual. Areia e quadra rígida não são selecionáveis; camadas antigas de textura permanecem reservadas para compatibilidade. Física da bola no gramado misto mantém calibração global, sem mudança local de atrito.
 
 Corte circular concêntrico: opção 8, anéis radiais centrados no meio-campo, calculados em metros para preservar círculos reais, com contraste alternado e interpolação de cor na malha existente. Mesmo perfil físico e partículas da grama natural.
+
+Gramado irregular: ruído de valor determinístico em três escalas, desgaste localizado e recorte de triângulos pelo contorno interpolado. A classificação de contato usa a mesma interpolação triangular, sem blocos quadrados. A semente é fixa para manter o cenário estável entre execuções.
