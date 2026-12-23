@@ -4,7 +4,7 @@ namespace futebol::render::characters {
 // Immutable, non-owning clip view; keys use seconds and local rotations.
 // Key storage must outlive the clip. No allocation or platform clock.
 struct AnimationKey {float time=0;Quat rotations[joint_count]{};V3 rootOffset{};};
-struct AnimationClip {const char* name;float duration;const AnimationKey* keys;unsigned count;};
+struct AnimationClip {const char* name;float duration;const AnimationKey* keys;unsigned count;bool cyclic=true;};
 inline bool valid_clip(const AnimationClip& c){
  if(!c.keys||!c.count||!(c.duration>=0)||c.keys[0].time!=0||c.keys[c.count-1].time!=c.duration)return false;
  for(unsigned i=1;i<c.count;++i)if(!(c.keys[i].time>c.keys[i-1].time))return false;
@@ -120,6 +120,31 @@ inline AnimationKey sprint_key(unsigned frame){
 inline const AnimationClip& sprint_clip(){
  static const AnimationKey keys[]={sprint_key(0),sprint_key(1),sprint_key(2),sprint_key(3),sprint_key(4),sprint_key(5),sprint_key(6),sprint_key(7),sprint_key(8)};
  static const AnimationClip c{"Sprint",keys[8].time,keys,9};return c;
+}
+// Finite braking sequence: reach, absorb, gather, recover to idle.
+inline AnimationKey brake_key(unsigned frame){
+ constexpr float times[]={0,.12f,.26f,.42f,.62f,.82f,1};
+ constexpr float left[]={.38f,.30f,.12f,-.06f,.05f,.015f,0};
+ constexpr float right[]={-.24f,-.14f,.08f,.25f,.08f,-.015f,0};
+ constexpr float bend[]={-.12f,-.28f,-.40f,-.27f,-.14f,-.04f,0};
+ constexpr float lean[]={-.06f,.06f,.13f,.09f,.045f,.015f,0};
+ constexpr float height[]={0,-.045f,-.10f,-.065f,-.035f,-.01f,0};
+ if(frame>=6)return idle_key(1,0,0);
+ AnimationKey k;k.time=times[frame];
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::HipL,0,0,left[frame]);set(Joint::HipR,0,0,right[frame]);
+ set(Joint::KneeL,0,0,bend[frame]);set(Joint::KneeR,0,0,bend[frame]*.85f);
+ set(Joint::AnkleL,0,0,-left[frame]-bend[frame]);set(Joint::AnkleR,0,0,-right[frame]-bend[frame]*.85f);
+ set(Joint::Spine,0,0,lean[frame]);set(Joint::Chest,0,0,lean[frame]*.45f);
+ set(Joint::Head,0,0,-lean[frame]*.5f);
+ float arm=(1-times[frame]);
+ set(Joint::ShoulderL,-.06f*arm,0,-left[frame]*.7f);set(Joint::ShoulderR,.06f*arm,0,-right[frame]*.7f);
+ set(Joint::ElbowL,0,0,.025f+.55f*arm);set(Joint::ElbowR,0,0,.025f+.55f*arm);
+ k.rootOffset={0,height[frame],0};return k;
+}
+inline const AnimationClip& brake_clip(){
+ static const AnimationKey keys[]={brake_key(0),brake_key(1),brake_key(2),brake_key(3),brake_key(4),brake_key(5),brake_key(6)};
+ static const AnimationClip c{"Brake",1,keys,7,false};return c;
 }
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }

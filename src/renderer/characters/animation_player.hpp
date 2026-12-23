@@ -26,7 +26,7 @@ struct AnimationPlayer {
  if(state!=PlaybackState::Playing||!(dt>0))return;
  // Bound suspension gaps; normal frames use elapsed seconds.
  float delta=clamp(dt,0,.25f);fadeTime+=delta;time+=delta*speed;
- if(time>=clip->duration){if(loop){while(time>=clip->duration)time-=clip->duration;}else{time=clip->duration;state=PlaybackState::Finished;}}
+ if(time>=clip->duration){if(loop&&clip->cyclic){while(time>=clip->duration)time-=clip->duration;}else{time=clip->duration;fadeDuration=0;state=PlaybackState::Finished;}}
  }
  RigPose pose()const{auto target=sample_clip(*clip,time);return fadeDuration>0&&fadeTime<fadeDuration?blend_poses(source,target,fadeTime/fadeDuration):target;}
 };

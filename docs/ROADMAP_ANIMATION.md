@@ -25,3 +25,5 @@ Correção 09: pesos por região de origem da geometria, lado explícito dos mem
 17: Run in-place, ciclo de 0,8 s, 9 keyframes, recuperação com flexão acentuada dos joelhos, braços flexionados, inclinação anterior do tronco, rotação alternada e elevação da raiz para simular fase aérea. Seleção desktop/web e crossfade. Contato físico dos pés e integração na partida pendentes. CI novo pendente.
 
 18: Sprint in-place, ciclo de 0,64 s, 9 keyframes, maior cadência, flexão de recuperação, extensão no impulso, inclinação anterior, contrabalanço dos braços e elevação da raiz. Seleção desktop/web e crossfade existente. Contato físico dos pés e integração em partida pendentes. CI anterior ainda em execução na consulta; novo CI pendente.
+
+19: Brake finito de 1 s, 7 keyframes, alcance, absorção, recolhimento e recuperação até a pose inicial de Idle. Metadado cyclic impede repetição mesmo com loop habilitado; mantém pose final. Seleção desktop/web e crossfade existente. Sem desaceleração física ou retorno automático ao clipe Idle. CI da etapa 18 aprovado; novo CI pendente.

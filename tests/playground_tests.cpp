@@ -239,5 +239,10 @@ int main(){
     check(characters::valid_clip(sprint)&&sprintLoop&&sprint.duration<run.duration&&characters::quat_dot(sprintStart.rotations[leftHip],sprintHalf.rotations[rightHip])>.99999f&&characters::quat_dot(sprintStart.rotations[rightHip],sprintHalf.rotations[leftHip])>.99999f,"sprint cycle closure and alternating legs");
     auto sprintSwing=characters::sample_clip(sprint,.4f),sprintAir=characters::sample_clip(sprint,.24f);
     check(sprintSwing.rotations[unsigned(characters::Joint::KneeL)].z<runSwing.rotations[unsigned(characters::Joint::KneeL)].z&&sprintStart.rotations[unsigned(characters::Joint::Spine)].z<runStart.rotations[unsigned(characters::Joint::Spine)].z&&sprintAir.rootOffset.y>runAir.rootOffset.y,"sprint stronger recovery lean and airborne lift");
+    const auto& brake=characters::brake_clip();auto brakeImpact=characters::sample_clip(brake,.26f),brakeEnd=characters::sample_clip(brake,1);
+    bool brakeRest=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=brakeEnd.position(i)-idleStart.position(i);brakeRest=brakeRest&&dot(delta,delta)<1e-8f;}
+    check(characters::valid_clip(brake)&&!brake.cyclic&&brakeRest&&brakeImpact.rootOffset.y<-.09f&&brakeImpact.rotations[unsigned(characters::Joint::Spine)].z>0,"braking absorption backward lean and idle endpoint");
+    characters::AnimationPlayer braking;braking.select(brake);braking.loop=true;braking.play();for(int i=0;i<5;++i)braking.advance(.25f);
+    check(braking.state==characters::PlaybackState::Finished&&braking.time==brake.duration,"braking one shot ignores loop preference");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
