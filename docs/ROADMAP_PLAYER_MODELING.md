@@ -126,3 +126,6 @@ Ramo de materiais de personagem com três níveis difusos (0, 0.48, 1), limiares
 
 ## Etapa 21 — contornos e detalhes internos
 Escurecimento de bordas por ângulo normal/visão (limiares 0.10–0.23), com intensidade distinta para pele e demais materiais, preservando impressões. Quatro vincos afilados projetados na frente da camisa, 12 vértices adicionais. Mesmo shader em desktop e web, sem passes adicionais. Trata-se de contorno interno por incidência, não de outline externo de espessura constante; normais por face podem gerar facetas. CI e inspeção visual pendentes.
+
+### Refinamento de caimento após etapa 21
+Short com folga radial de 18–36 mm, sem modulação muscular, barra aberta com retorno interno e cós ampliado. Camisa com folga variável de até 60 mm lateral, mangas mais soltas e projeção de estampas compartilhando o perfil da camisa. Mantidos comprimento e anatomia. 96 vértices a menos por perna do short. Teste de folga e contagem atualizado; CI e inspeção visual pendentes.

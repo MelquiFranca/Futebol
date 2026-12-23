@@ -287,9 +287,15 @@ template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB colo
 }
 // Jersey shell follows the athletic torso with fabric ease and alternating
 // shallow compression folds near the waist. No duplicate bare torso.
+inline ProfileRing jersey_fabric_ring(unsigned i){
+ auto r=torso_profile[i];
+ constexpr float depth[]={.026f,.032f,.038f,.042f,.038f,.029f,.023f,.020f,.018f,.017f,.015f,.010f,0,0};
+ constexpr float width[]={.036f,.042f,.053f,.060f,.052f,.037f,.026f,.022f,.019f,.018f,.015f,.010f,0,0};
+ r.depth+=depth[i];r.width+=width[i];r.chest*=.18f;r.back*=.18f;r.abdomen*=.18f;r.triceps*=.18f;
+ return r;
+}
 template<unsigned C> void build_jersey(MeshBuffer<C>& m,RGB shirt){
- ProfileRing fabric[14];for(unsigned i=0;i<14;++i){fabric[i]=torso_profile[i];if(i<12){fabric[i].depth+=.008f;fabric[i].width+=.009f;}}
- fabric[1].depth+=.006f;fabric[3].depth+=.007f;fabric[4].width+=.006f;
+ ProfileRing fabric[14];for(unsigned i=0;i<14;++i)fabric[i]=jersey_fabric_ring(i);
  loft(m,fabric,shirt);
  const RGB trim{shirt.r*.66f,shirt.g*.66f,shirt.b*.66f};
  // Raised ribbed crew-neck band; inner radius overlaps the neck, not the face.
@@ -301,7 +307,7 @@ template<unsigned C> void build_jersey(MeshBuffer<C>& m,RGB shirt){
  ring.normals();for(unsigned j=0;j<3;++j){unsigned a=j*25,b=a+24;auto n=unit(ring.vertices[a].normal+ring.vertices[b].normal);ring.vertices[a].normal=ring.vertices[b].normal=n;}ring.append(m,trim);
 }
 template<unsigned C> void build_sleeve(MeshBuffer<C>& m,float side,RGB shirt){
- ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=shoulder_profile[i];fabric[i].z*=side;fabric[i].depth+=.007f;fabric[i].width+=.007f;}
+ ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=shoulder_profile[i];fabric[i].z*=side;fabric[i].depth+=.018f;fabric[i].width+=.018f;fabric[i].chest*=.25f;fabric[i].back*=.25f;fabric[i].triceps*=.25f;}
  fabric[1].depth+=.005f;fabric[2].width+=.004f;
  loft(m,fabric,shirt);
  const RGB trim{shirt.r*.66f,shirt.g*.66f,shirt.b*.66f};
@@ -311,18 +317,32 @@ template<unsigned C> void build_sleeve(MeshBuffer<C>& m,float side,RGB shirt){
  loft<16>(m,cuff,trim);
 }
 // Retro shorts: short inseam, fabric ease and a contrasting leg opening.
+inline ProfileRing shorts_fabric_ring(unsigned i){
+ auto r=thigh_shorts_profile[i];
+ constexpr float depth[]={.036f,.034f,.031f,.026f,.020f};
+ constexpr float width[]={.028f,.027f,.025f,.022f,.018f};
+ r.depth+=depth[i];r.width+=width[i];r.chest=r.back=r.abdomen=r.triceps=0;
+ return r;
+}
+// Open tube with a folded inner lip rather than a solid disk at the thigh.
 template<unsigned C> void build_shorts_leg(MeshBuffer<C>& m,float side,RGB color){
- ProfileRing fabric[5];for(unsigned i=0;i<5;++i){fabric[i]=thigh_shorts_profile[i];fabric[i].depth+=.006f;fabric[i].width+=.006f;}
- fabric[1].depth+=.004f;fabric[2].width+=.003f;
- leg_section(m,fabric,side,color);
- ProfileRing hem[]={fabric[0],fabric[0],fabric[0]};
- hem[0].y-=.003f;hem[1].y+=.004f;hem[2].y+=.012f;
- for(auto& r:hem){r.depth+=.002f;r.width+=.002f;}
- leg_section(m,hem,side,{color.r*.65f,color.g*.65f,color.b*.65f});
+ ProfileRing fabric[5];for(unsigned i=0;i<5;++i){fabric[i]=shorts_fabric_ring(i);fabric[i].z*=side;}
+ auto strip=[&](ProfileRing a,ProfileRing b,RGB tint){
+ float x=1,z=0;for(unsigned i=0;i<16;++i){float nx=x*.923879533f-z*.382683432f,nz=x*.382683432f+z*.923879533f;
+ if(i==15){nx=1;nz=0;}
+ m.quad(profile_point(a,x,z),profile_point(b,x,z),profile_point(b,nx,nz),profile_point(a,nx,nz),tint);x=nx;z=nz;}
+ };
+ for(unsigned i=0;i<4;++i)strip(fabric[i],fabric[i+1],color);
+ ProfileRing lip=fabric[0],inner=lip,inside=lip;lip.y-=.003f;lip.depth+=.002f;lip.width+=.002f;
+ inner.y=lip.y;inner.depth-=.006f;inner.width-=.006f;
+ inside=inner;inside.y+=.015f;
+ RGB trim{color.r*.70f,color.g*.70f,color.b*.70f};
+ strip(lip,fabric[0],trim);strip(inner,lip,trim);strip(inside,inner,trim);
 }
 template<unsigned C> void build_shorts_waist(MeshBuffer<C>& m,RGB color){
- loft(m,pelvis_profile,color);
- ProfileRing band[]={pelvis_profile[3],pelvis_profile[4],pelvis_profile[4]};
+ ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=pelvis_profile[i];float ease=i<4?.026f:.012f;fabric[i].depth+=ease;fabric[i].width+=ease;fabric[i].back=0;}
+ loft(m,fabric,color);
+ ProfileRing band[]={fabric[3],fabric[4],fabric[4]};
  band[0].y=.968f;band[1].y=.981f;band[2].y=.994f;
  for(auto& r:band){r.depth+=.005f;r.width+=.005f;}
  loft<16>(m,band,{color.r*.76f,color.g*.76f,color.b*.76f});
@@ -342,8 +362,7 @@ template<unsigned C> void build_sock(MeshBuffer<C>& m,float side,RGB color,RGB s
 }
 // Project insignia onto the same triangulated jersey rings used by the shell.
 inline V3 jersey_mark_point(float y,float z,bool front){
- ProfileRing r[14];for(unsigned i=0;i<14;++i){r[i]=torso_profile[i];if(i<12){r[i].depth+=.008f;r[i].width+=.009f;}}
- r[1].depth+=.006f;r[3].depth+=.007f;r[4].width+=.006f;
+ ProfileRing r[14];for(unsigned i=0;i<14;++i)r[i]=jersey_fabric_ring(i);
  unsigned j=0;while(j<12&&y>r[j+1].y)++j;
  float f=clamp((y-r[j].y)/(r[j+1].y-r[j].y),0,1);
  auto sample=[&](ProfileRing a){float q=clamp(z/a.width,-1,1);return profile_point(a,(front?1.f:-1.f)*root(1-q*q),q).x;};

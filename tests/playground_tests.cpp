@@ -117,7 +117,7 @@ int main(){
     float shortsBottom=2,sockTop=0,sockBottom=2;
     for(unsigned i=0;i<shortsLeg.count;++i)shortsBottom=std::min(shortsBottom,shortsLeg.data[i].y);
     for(unsigned i=0;i<sockMesh.count;++i){sockTop=std::max(sockTop,sockMesh.data[i].y);sockBottom=std::min(sockBottom,sockMesh.data[i].y);}
-    check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==768&&sockMesh.count==1152&&waistMesh.count==1152,"retro shorts hems waistband and sock bands");
+    check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==672&&sockMesh.count==1152&&waistMesh.count==1152,"retro shorts hems waistband and sock bands");
     check(std::abs(shortsBottom-.727f)<.001f&&std::abs(sockTop-.43f)<.001f&&std::abs(sockBottom-.09f)<.001f,"retro garment lengths preserve exposed thigh and ankle");
     build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"retro garments fit character budget");
     static CharacterMesh bootA,bootB;characters::build_boot(bootA,1,{.16f,.18f,.21f});characters::build_boot(bootB,-1,{.16f,.18f,.21f});
@@ -140,5 +140,7 @@ int main(){
     for(unsigned i=0;i<lab.count;++i){float mat=lab.data[i].material;if(mat==0)continue;int k=int(mat)-14;if(k<0||k>=6||mat!=float(k+14))validMaterials=false;else ++materialCounts[k];}
     for(unsigned i=0;i<6;++i)validMaterials=validMaterials&&materialCounts[i]>0;
     check(validMaterials&&!lab.overflow,"six character surface materials and budget");
+    auto looseHem=characters::shorts_fabric_ring(0),looseShirt=characters::jersey_fabric_ring(3);
+    check(looseHem.depth>characters::thigh_shorts_profile[0].depth+.03f&&looseHem.width>characters::thigh_shorts_profile[0].width+.025f&&looseShirt.width>characters::torso_profile[3].width+.05f,"relaxed garment ease");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
