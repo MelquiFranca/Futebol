@@ -346,5 +346,39 @@ inline const AnimationClip& tackle_clip(bool left,bool slide){
  static const AnimationClip a{"Standing tackle left",.9f,l,7,false},b{"Standing tackle right",.9f,r,7,false},c{"Sliding tackle left",1.6f,sl,7,false},d{"Sliding tackle right",1.6f,sr,7,false};
  return slide?(left?c:d):(left?a:b);
 }
+// Keeper preview actions: ready, shuffle, low catch, high catch and dive.
+enum class KeeperMove { Ready, Shuffle, Low, High, Dive };
+inline AnimationKey keeper_key(unsigned frame,KeeperMove move,bool left){
+ const float phase[]={0,.16f,.32f,.5f,.68f,.84f,1};
+ float duration=move==KeeperMove::Ready?2:move==KeeperMove::Shuffle?1:move==KeeperMove::Dive?1.6f:1.2f;
+ float sign=left?1.f:-1.f;
+ constexpr float envelope[]={0,.45f,.85f,1,.75f,.30f,0};
+ float e=envelope[frame];AnimationKey k=idle_key(phase[frame]*duration,0,0);
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ float crouch=.16f,reach=.30f,spread=.22f;
+ k.rootOffset={0,-.065f,0};
+ if(move==KeeperMove::Ready)k.rootOffset.y-=.012f*e;
+ if(move==KeeperMove::Shuffle){
+  k.rootOffset.z=sign*.16f*e;
+  crouch+=.05f*e;
+ }
+ if(move==KeeperMove::Low){crouch+=.48f*e;reach-=.22f*e;k.rootOffset.y-=.30f*e;}
+ if(move==KeeperMove::High){crouch-=.12f*e;reach+=1.45f*e;spread-=.12f*e;k.rootOffset.y+=.28f*e;}
+ if(move==KeeperMove::Dive){crouch+=.12f*e;reach+=.55f*e;spread+=.30f*e;k.rootOffset.z=sign*.65f*e;k.rootOffset.y-=.34f*e;}
+ float stride=move==KeeperMove::Shuffle?.16f*e:0;
+ set(Joint::HipL,-.08f-stride*(left?1:0),0,crouch);
+ set(Joint::HipR,.08f+stride*(left?0:1),0,crouch);
+ set(Joint::KneeL,0,0,-2*crouch);set(Joint::KneeR,0,0,-2*crouch);
+ set(Joint::AnkleL,0,0,crouch);set(Joint::AnkleR,0,0,crouch);
+ set(Joint::ShoulderL,-spread,0,reach);set(Joint::ShoulderR,spread,0,reach);
+ set(Joint::ElbowL,0,0,.38f*(1-.7f*e));set(Joint::ElbowR,0,0,.38f*(1-.7f*e));
+ set(Joint::Spine,0,0,-.10f);set(Joint::Chest,0,0,-.035f);
+ if(move==KeeperMove::Dive){set(Joint::Pelvis,sign*.85f*e,0,0);set(Joint::Spine,sign*.22f*e,0,-.10f);}
+ return k;
+}
+template<KeeperMove M,bool L> inline const AnimationClip& keeper_variant(){
+ static const AnimationKey keys[]={keeper_key(0,M,L),keeper_key(1,M,L),keeper_key(2,M,L),keeper_key(3,M,L),keeper_key(4,M,L),keeper_key(5,M,L),keeper_key(6,M,L)};
+ static const AnimationClip c{M==KeeperMove::Ready?"Keeper ready":M==KeeperMove::Shuffle?(L?"Keeper shuffle left":"Keeper shuffle right"):M==KeeperMove::Low?"Keeper low catch":M==KeeperMove::High?"Keeper high catch":L?"Keeper dive left":"Keeper dive right",keys[6].time,keys,7,M==KeeperMove::Ready||M==KeeperMove::Shuffle};return c;
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
