@@ -58,3 +58,6 @@ Character Lab isolado com modelo atual compartilhado, plataforma, câmera orbita
 
 ## Etapa 02 — infraestrutura de malhas
 IndexedMesh com posição, normal, UV, índices, normais ponderadas por área, validação de índices e capacidade, costura UV e arestas rígidas. Plataforma circular do Character Lab usa a infraestrutura. Ponte expande índices para o formato atual de nove floats e aplica iluminação suave por vértice; GPU ainda não usa EBO nem atributos de normal dedicados. Jogador antigo preservado. Testes de topologia, normais, UV, capacidade e integração. Próxima etapa: proporções corporais.
+
+## Etapa 03 — proporções
+Estudo estático no Character Lab, 1,80 m, cabeça 0,29 m (6,21 cabeças), ombros 0,51 m, cintura 0,29 m, quadril 0,38 m, marcos anatômicos e volumes elipsoidais simétricos. Pose A aproximada. Não é a silhueta final; volumes separados, sem rosto ou cabelo. Partida mantém modelo anterior. Testes de escala, simetria e capacidade. Valores autorais provisórios, não medidos do Golazo!.

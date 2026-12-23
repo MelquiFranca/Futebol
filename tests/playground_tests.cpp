@@ -29,5 +29,11 @@ int main(){
     check(model.vertices[0].normal.x>.9f&&model.vertices[66].normal.y<-.99f&&model.vertices[99].normal.y>.99f,"outward normals and hard cap edges");
     MeshBuffer<3> small;check(!model.append(small,{1,1,1})&&small.count==0&&small.overflow,"atomic capacity guard");
     build_character_lab(actors);check(!actors.overflow&&actors.count>model.indexCount,"indexed platform in character lab");
+    const auto p=characters::adult;
+    check(p.height/p.head>6&&p.height/p.head<6.5f&&p.shoulderHalf>p.hipHalf&&p.hipHalf>p.waistHalf,"adult stylized proportions");
+    check(p.hipY>p.kneeY&&p.kneeY>p.ankleY&&p.shoulderY>p.elbowY&&p.elbowY>p.wristY,"anatomical landmarks");
+    actors.clear();characters::build_proportion_study(actors);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
+    for(unsigned i=0;i<actors.count;++i){auto v=actors.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
+    check(studyFinite&&!actors.overflow&&actors.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
