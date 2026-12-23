@@ -148,12 +148,12 @@ inline const AnimationClip& brake_clip(){
 }
 // Defensive shuffle: Z is lateral, X remains forward. Mirror across Z.
 inline AnimationKey strafe_key(unsigned frame,bool left){
- constexpr float lead[]={-.12f,-.24f,-.30f,-.24f,-.16f,-.12f,-.10f,-.10f};
+ constexpr float lead[]={-.015f,-.12f,-.23f,-.20f,-.13f,-.075f,-.035f,-.015f};
  // Gather the support foot under the torso before the next lateral push.
- constexpr float trail[]={.015f,.025f,.045f,.065f,.10f,.12f,.065f,.025f};
+ constexpr float trail[]={.015f,.045f,.095f,.15f,.19f,.13f,.055f,.015f};
  constexpr float liftLead[]={0,.12f,.22f,.10f,0,0,0,0};
  constexpr float liftTrail[]={0,0,0,0,0,.12f,.22f,.10f};
- constexpr float sway[]={0,.025f,.05f,.055f,.04f,.02f,.005f,-.01f};
+ constexpr float sway[]={0,.045f,.105f,.16f,.19f,.145f,.075f,.025f};
  unsigned i=frame%8;float sign=left?1.f:-1.f;
  AnimationKey k;k.time=float(frame)*.125f;
  auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
@@ -162,7 +162,8 @@ inline AnimationKey strafe_key(unsigned frame,bool left){
  };
  if(left){leg(Joint::HipL,Joint::KneeL,Joint::AnkleL,lead[i],liftLead[i]);leg(Joint::HipR,Joint::KneeR,Joint::AnkleR,trail[i],liftTrail[i]);}
  else{leg(Joint::HipR,Joint::KneeR,Joint::AnkleR,-lead[i],liftLead[i]);leg(Joint::HipL,Joint::KneeL,Joint::AnkleL,-trail[i],liftTrail[i]);}
- set(Joint::Spine,-sign*.035f,0,-.055f);set(Joint::Chest,sign*.02f,0,-.025f);
+ float lean=sway[i]*.24f;
+ set(Joint::Spine,-sign*lean,0,-.055f);set(Joint::Chest,sign*lean*.35f,0,-.025f);
  set(Joint::ShoulderL,-.12f,0,.08f);set(Joint::ShoulderR,.12f,0,.08f);
  set(Joint::ElbowL,0,0,.28f);set(Joint::ElbowR,0,0,.28f);
  k.rootOffset={0,-.055f+(i%4==2?.015f:0),sign*sway[i]};return k;

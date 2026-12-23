@@ -277,5 +277,15 @@ int main(){
     check(characters::leg_error(anchorFoot,heldFoot)<1e-9f&&heldFoot.y==.09f,"foot locking holds contact anchor");
     footLock.update({},false,0);auto nextFoot=footLock.update({.4f,.2f,.5f},true,0);
     check(nextFoot.x==.4f&&nextFoot.z==.5f,"foot locking releases and reacquires");
+    bool strafeGathered=true;
+    for(bool left:{true,false}){
+        const auto& clip=characters::strafe_clip(left);
+        auto initial=characters::sample_clip(clip,0),travel=characters::sample_clip(clip,.375f);
+        auto pelvis=initial.position(unsigned(characters::Joint::Pelvis));
+        auto l=initial.position(unsigned(characters::Joint::AnkleL)),r=initial.position(unsigned(characters::Joint::AnkleR));
+        float sign=left?1.f:-1.f;
+        strafeGathered=strafeGathered&&std::abs(l.z+r.z-2*pelvis.z)<1e-5f&&std::abs(l.z-pelvis.z)<.16f&&std::abs(r.z-pelvis.z)<.16f&&std::abs(l.y-r.y)<1e-5f&&sign*travel.rootOffset.z>.14f&&sign*(travel.position(unsigned(characters::Joint::Chest)).z-initial.position(unsigned(characters::Joint::Chest)).z)>.14f;
+    }
+    check(strafeGathered,"strafe symmetric initial stance and torso follows leading leg");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

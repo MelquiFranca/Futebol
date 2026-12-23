@@ -53,9 +53,10 @@ struct AnimationPlayer {
    float stance=run?.30f:strafe?.50f:.50f;
    bool stationary=clip==&idle_clip(),brake=clip==&brake_clip();
    bool contact=stationary||(!brake&&local<stance);
+   if(strafe&&phase<.001f)contact=true;
    FootLock lock;
    if(contact){
-    float start=stationary?0:(offset==0?0:.5f)*clip->duration;
+    float start=stationary||(strafe&&phase<.001f)?0:(offset==0?0:.5f)*clip->duration;
     auto anchor=sample_clip(*clip,start);
     lock.update(anchor.position(leg_chain(left).ankle),true,0);
    }
