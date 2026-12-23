@@ -1,0 +1,19 @@
+FUTEBOL 2.0 — MVP 0.1.0
+Windows x64 | OpenGL 3.3 | SDL3
+
+1. Extraia todos os arquivos deste ZIP para uma pasta.
+2. Abra futebol_desktop.exe. Não execute dentro do ZIP.
+3. Escolha o modo no menu. F10/Esc retorna ao menu.
+
+WASD/setas: mover | Shift: sprint | J: passe | K: chute
+L: lançamento | Q: proteção | E: desarme | Tab: troca
+Enter: iniciar/continuar | P: pausa | R: reiniciar
+F4: câmera dinâmica | F5: som | F10: menu
+Gamepad padrão: analógico esquerdo, RT, A/B/X/Y, LT, LB.
+
+Requisitos: Windows x64 e driver OpenGL 3.3 compatível.
+O runtime C++ do Visual Studio pode ser necessário.
+Não há instalador nem assinatura digital. Não ignore alertas
+de segurança sem verificar a origem e o SHA256 do pacote.
+Preferências são gravadas na pasta de usuário via SDL_GetPrefPath.
+Problemas: https://github.com/MelquiFranca/Futebol/issues

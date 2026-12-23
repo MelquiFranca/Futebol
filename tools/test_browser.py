@@ -8,7 +8,26 @@ with sync_playwright() as p:
     for mobile in (False, True):
         context=browser.new_context(**(p.devices['iPhone 13'] if mobile else {'viewport':{'width':1200,'height':850}}))
         page=context.new_page(); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
-        page.set_content(html);page.wait_for_function("document.querySelector('#status').textContent.includes('ativo')")
+        # Same-origin navigation enables localStorage verification without external network.
+        page.route('https://futebol.test/**',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body=html))
+        page.goto('https://futebol.test/');page.wait_for_function("!document.querySelector('#menuLab').disabled")
+        assert page.locator('#mainMenu').is_visible()
+        assert not page.locator('#gamePanel').is_visible()
+        page.locator('#prefQuality').select_option('low')
+        page.locator('#prefDuration').select_option('60')
+        page.reload();page.wait_for_function("!document.querySelector('#menuLab').disabled")
+        assert page.locator('#prefQuality').input_value()=='low'
+        assert page.locator('#prefDuration').input_value()=='60'
+        page.locator('#restorePrefs').click()
+        assert page.locator('#prefQuality').input_value()=='auto'
+        page.locator('#menuLab').click()
+        page.wait_for_function("document.querySelector('#status').textContent.includes('ativo')")
+        page.locator('#openMenu').click()
+        assert page.locator('#mainMenu').is_visible()
+        ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(150)
+        assert page.locator('#ticks').inner_text()==ticks
+        page.locator('#menuContinue').click()
+        assert page.locator('#gamePanel').is_visible()
         page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('1');page.locator('#zoom').fill('1.2');page.wait_for_timeout(100)

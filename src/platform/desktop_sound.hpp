@@ -25,7 +25,9 @@ public:
     }
     ~DesktopSound(){if(stream)SDL_DestroyAudioStream(stream);}
     DesktopSound(const DesktopSound&)=delete;DesktopSound& operator=(const DesktopSound&)=delete;
-    void toggle(){muted=!muted;if(muted&&stream)SDL_ClearAudioStream(stream);}
+    bool enabled()const{return !muted;}
+    void set_enabled(bool value){muted=!value;if(muted&&stream)SDL_ClearAudioStream(stream);}
+    void toggle(){set_enabled(muted);}
     void update(const Simulation& sim){
         auto k=sim.ball().launch_serial,i=sim.ball().impact_serial;
         int p=sim.match().enabled?static_cast<int>(sim.match().phase):-1;

@@ -1,6 +1,6 @@
-# Futebol 2.0 — 0.0.9 Polish
+# Futebol 2.0 — 0.1.0 MVP
 
-Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
+Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 5 × 5 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
 
 ## Validação imediata
 Abra `dist/index.html` em um navegador com JavaScript e WebAssembly habilitados após o build web. O HTML contém o binário WASM integralmente, não requer internet nem servidor. Alguns visualizadores de arquivos móveis não executam JS; nesses casos utilize um site HTTPS (veja abaixo). Direcionais por toque, WASD/setas, Shift/sprint, P/pausa, R/reset. Gamepad padrão: analógico esquerdo e RT, sujeito ao suporte do navegador. O botão **Executar testes C++** cria uma segunda instância do mesmo módulo WASM, sem afetar o marcador atual. `Simular travamento` demonstra o limite de recuperação do loop.
@@ -17,7 +17,7 @@ ctest --preset core
 Executável headless: `build/core/futebol_headless` (Windows: `.exe`).
 
 ## Desktop SDL3
-No Windows, use um terminal Developer PowerShell do Visual Studio com ferramentas C++. A configuração baixa SDL3 3.2.10 se não houver pacote SDL3 instalado. Requer internet na primeira configuração e SDKs de plataforma. O executável usa OpenGL 3.3 Core, com funções carregadas por SDL3; SDL_GPU permanece como evolução opcional. Teclas 1/2/3 mudam a câmera. Execute a partir do diretório de build, para carregar `config/foundation.cfg`.
+No Windows, use um terminal Developer PowerShell do Visual Studio com ferramentas C++. A configuração baixa SDL3 3.2.10 se não houver pacote SDL3 instalado. Requer internet na primeira configuração e SDKs de plataforma. O executável usa OpenGL 3.3 Core, com funções carregadas por SDL3; SDL_GPU permanece como evolução opcional. Teclas 1/2/3 mudam a câmera. O aplicativo carrega `config/foundation.cfg` junto ao executável. F10/Esc abre o menu.
 
 ```sh
 cmake --preset desktop
@@ -27,7 +27,7 @@ cd build/desktop
 ./futebol_desktop
 ```
 
-No Windows use `./futebol_desktop.exe`. O aplicativo utiliza janela, logs SDL, teclado, gamepad e inicializa áudio (sem sons ainda). A janela, o áudio e o gamepad físico não foram testados neste ambiente, que não dispõe de SDL3.
+No Windows use `./futebol_desktop.exe`. O aplicativo utiliza janela, logs SDL, teclado, gamepad e reproduz efeitos sonoros sintetizados. A janela, o áudio e o gamepad físico não foram testados neste ambiente, que não dispõe de SDL3.
 
 ## Recompilar WebAssembly
 Requisitos: Python 3, Clang com backend wasm32 e wasm-ld. Não é necessário Emscripten para este núcleo freestanding. Em versões futuras, se necessário, adotar SDK Emscripten para biblioteca padrão e integração SDL.
@@ -115,3 +115,8 @@ Sem contato jogador-bola, colisão com rede ou outros jogadores, regras, IA, ani
 
 ### Correção de comandos simultâneos
 Passe e lançamento funcionam por eventos de ponteiro independentes do analógico, com botões agrupados na área de controle. Novos testes de regressão exercitam movimento + passe/lançamento, inclusive com dois toques simultâneos no Chromium emulado.
+
+## MVP 0.1.0
+- [Jogar no navegador](https://melquifranca.github.io/Futebol/). Menu principal, configurações locais e modo de jogo limpo; Esc retorna ao menu sem encerrar a partida.
+- [Distribuições](https://github.com/MelquiFranca/Futebol/releases): a publicação da versão depende dos testes e do deploy. Pacote Windows portátil (extraia antes de abrir `futebol_desktop.exe`) e HTML offline. Preferências desktop em SDL_GetPrefPath. Não há instalador, assinatura de código nem suporte garantido a todos os dispositivos.
+- Build otimizado: `cmake --preset release`, `cmake --build --preset release`, `ctest --preset release`. OpenGL 3.3 e driver compatível necessários. Ver `docs/MVP.md`.

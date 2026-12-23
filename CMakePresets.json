@@ -1,1 +1,68 @@
-{"version":6,"configurePresets":[{"name":"core","generator":"Ninja","binaryDir":"${sourceDir}/build/core","cacheVariables":{"CMAKE_BUILD_TYPE":"Debug","BUILD_TESTING":"ON"}},{"name":"desktop","inherits":"core","binaryDir":"${sourceDir}/build/desktop","cacheVariables":{"FUTEBOL_DESKTOP":"ON","FUTEBOL_FETCH_SDL":"ON"}}],"buildPresets":[{"name":"core","configurePreset":"core"},{"name":"desktop","configurePreset":"desktop"}],"testPresets":[{"name":"core","configurePreset":"core","output":{"outputOnFailure":true}},{"name":"desktop","configurePreset":"desktop","output":{"outputOnFailure":true}}]}
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "core",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/core",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "desktop",
+      "inherits": "core",
+      "binaryDir": "${sourceDir}/build/desktop",
+      "cacheVariables": {
+        "FUTEBOL_DESKTOP": "ON",
+        "FUTEBOL_FETCH_SDL": "ON"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "desktop",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "core",
+      "configurePreset": "core"
+    },
+    {
+      "name": "desktop",
+      "configurePreset": "desktop"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "core",
+      "configurePreset": "core",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "desktop",
+      "configurePreset": "desktop",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
