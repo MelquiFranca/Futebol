@@ -15,3 +15,6 @@ Oclusão ambiental em espaço de tela no passe de composição HDR: reconstruç�
 
 ## PBR metallic-roughness
 No HDR, iluminação direta Cook–Torrance com distribuição GGX, geometria Smith-Schlick, Fresnel Schlick e difusão Lambert com conservação aproximada de energia. Parâmetros por camada de material, albedo convertido para linear, normal geométrica e direção de visão reconstruída pela matriz VP. Quatro refletores com PCF. Ambiente aproximado, sem IBL, mapas de normal, transparência ou reflexões de vidro; fallback LDR anterior. Uniformes e bola ainda usam Plain quando não têm material próprio. Valores iniciais precisam de ajuste visual.
+
+## Color grading — Várzea noturna
+Após ACES aproximado, balanço cromático por luminância com sombras frias e altas luzes quentes, saturação adaptativa (0,94–1,045), contraste suave e dessaturação discreta de altas luzes. Conversão final sRGB por função de transferência por partes. Sem vinheta, granulação ou aberração cromática para preservar legibilidade. Perfil fixo no HDR desktop e Web alto; fallback direto inalterado. Sem LUT externa, sem novos buffers ou passagens. Ajustes visuais em monitor físico pendentes.

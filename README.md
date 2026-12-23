@@ -155,3 +155,5 @@ HDR/Bloom: renderização intermediária RGBA16F, blur separável e tone mapping
 SSAO: oclusão de contato por profundidade com 16 amostras hemisféricas, integrada à composição HDR no desktop e navegador alto compatível.
 
 PBR: BRDF Cook–Torrance/GGX no HDR, com rugosidade e metalicidade por material e fallback LDR.
+
+Color grading: perfil Várzea noturna com split toning por luminância, saturação adaptativa, contraste suave e saída sRGB no pipeline HDR.
