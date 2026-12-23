@@ -36,5 +36,13 @@ int main(){
     for(unsigned i=0;i<actors.count;++i){auto v=actors.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
     check(studyFinite&&!actors.overflow&&actors.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
     check(std::abs((p.shoulderY-p.hipY)-.46f)<.001f,"shorter torso");
+    const auto chest=characters::torso_profile[8];
+    auto front=characters::profile_point(chest,.70710678f,.70710678f);
+    auto mirror=characters::profile_point(chest,.70710678f,-.70710678f);
+    auto back=characters::profile_point(chest,-.70710678f,.70710678f);
+    check(front.x>chest.x+.70710678f*chest.depth&&back.x<chest.x-.70710678f*chest.depth&&std::abs(front.x-mirror.x)<.0001f&&std::abs(front.z+mirror.z)<.0001f,"paired chest and back anatomical shaping");
+    bool ordered=true;for(unsigned i=1;i<sizeof(characters::torso_profile)/sizeof(characters::ProfileRing);++i)ordered=ordered&&characters::torso_profile[i].y>characters::torso_profile[i-1].y;
+    check(ordered&&characters::torso_profile[3].width<characters::torso_profile[10].width,"ordered torso rings and V silhouette");
+    build_character_lab(actors);check(!actors.overflow&&actors.count<actors.capacity,"refined anatomy fits lab buffer");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

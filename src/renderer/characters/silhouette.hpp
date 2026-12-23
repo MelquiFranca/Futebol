@@ -1,11 +1,42 @@
 #pragma once
 #include "renderer/characters/proportions.hpp"
 namespace futebol::render::characters {
-struct ProfileRing {float y,x,z,depth,width;};
+struct ProfileRing {float y,x,z,depth,width;float chest=0,back=0,abdomen=0;};
+// Paired pectoral and dorsal volumes, with a shallow central groove.
+// The angular modulation is continuous across the UV seam.
+inline V3 profile_point(ProfileRing r,float x,float z){
+ float lateral=z*z,front=clamp(x,0,1),rear=clamp(-x,0,1);
+ float paired=4*lateral*(1-lateral);
+ return {r.x+x*r.depth+front*(r.chest*paired+r.abdomen*(1-lateral))-rear*r.back*paired,r.y,r.z+z*r.width};
+}
+inline constexpr ProfileRing torso_profile[]={
+ {.955f,-.006f,0,.12f,.17f},
+ {.985f,-.004f,0,.126f,.173f},
+ {1.025f,.002f,0,.119f,.155f,0,0,.009f},
+ {1.075f,.008f,0,.111f,.145f,0,.006f,.012f},
+ {1.12f,.008f,0,.117f,.153f,0,.012f,.009f},
+ {1.17f,.004f,0,.128f,.177f,.005f,.018f,.004f},
+ {1.22f,0,0,.142f,.205f,.014f,.023f},
+ {1.27f,-.003f,0,.151f,.228f,.027f,.024f},
+ {1.32f,-.005f,0,.154f,.245f,.033f,.022f},
+ {1.36f,-.008f,0,.148f,.252f,.026f,.018f},
+ {1.40f,-.008f,0,.13f,.255f,.012f,.012f},
+ {1.43f,-.005f,0,.112f,.226f,.005f,.006f},
+ {1.46f,0,0,.088f,.15f},
+ {1.48f,0,0,.075f,.085f}
+};
+inline constexpr ProfileRing pelvis_profile[]={
+ {.88f,-.015f,0,.102f,.16f},
+ {.91f,-.022f,0,.124f,.182f,0,.012f},
+ {.94f,-.024f,0,.137f,.19f,0,.018f},
+ {.97f,-.016f,0,.137f,.19f,0,.014f},
+ {1.00f,-.006f,0,.13f,.181f},
+ {1.025f,.002f,0,.121f,.156f}
+};
 // Ascending horizontal rings; closed ends, shared interior vertices, UV seam.
 template<unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color){
  constexpr unsigned S=24;IndexedMesh<N*(S+1)+2,N*S*6> mesh;
- for(unsigned j=0;j<N;++j){auto r=rings[j];float x=1,z=0;for(unsigned i=0;i<=S;++i){if(i==S){x=1;z=0;}mesh.add({r.x+x*r.depth,r.y,r.z+z*r.width},float(i)/S,float(j)/(N-1));float nx=x*.965925826f-z*.258819045f;z=x*.258819045f+z*.965925826f;x=nx;}}
+ for(unsigned j=0;j<N;++j){auto r=rings[j];float x=1,z=0;for(unsigned i=0;i<=S;++i){if(i==S){x=1;z=0;}mesh.add(profile_point(r,x,z),float(i)/S,float(j)/(N-1));float nx=x*.965925826f-z*.258819045f;z=x*.258819045f+z*.965925826f;x=nx;}}
  for(unsigned j=0;j+1<N;++j)for(unsigned i=0;i<S;++i){unsigned a=j*(S+1)+i,b=a+1,c=b+S+1,e=a+S+1;mesh.triangle(a,e,c);mesh.triangle(a,c,b);}
  unsigned bottom=mesh.add({rings[0].x,rings[0].y,rings[0].z},.5f,0),top=mesh.add({rings[N-1].x,rings[N-1].y,rings[N-1].z},.5f,1);
  for(unsigned i=0;i<S;++i){mesh.triangle(bottom,i,i+1);unsigned a=(N-1)*(S+1)+i;mesh.triangle(top,a+1,a);}
@@ -13,8 +44,7 @@ template<unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color
 }
 inline void build_silhouette(Mesh& m){
  const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
- const ProfileRing torso[]={{p.hipY-.015f,0,0,.12f,.17f},{1.02f,0,0,.12f,.16f},{1.10f,0,0,.115f,p.waistHalf},{1.20f,.008f,0,.14f,.19f},{1.32f,.012f,0,.155f,.235f},{1.40f,0,0,.13f,p.shoulderHalf},{1.45f,0,0,.095f,.19f},{1.48f,0,0,.075f,.085f}};loft(m,torso,shirt);
- const ProfileRing pelvis[]={{.88f,0,0,.10f,.16f},{.94f,0,0,.13f,.19f},{1.02f,0,0,.13f,.175f}};loft(m,pelvis,shorts);
+ loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  proportion_volume(m,{0,p.height-p.head*.5f,0},{.125f,p.head*.5f,.115f},skin);
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;

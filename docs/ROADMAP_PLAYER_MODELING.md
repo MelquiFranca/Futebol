@@ -64,3 +64,6 @@ Estudo estático no Character Lab, 1,80 m, cabeça 0,29 m (6,21 cabeças), ombro
 
 ## Etapa 04 — silhueta base
 Tronco ombro-quadril reduzido de 0,52 para 0,46 m; quadril elevado 6 cm, joelhos 3 cm, altura total mantida. Superfícies por anéis elípticos indexados, com normais suaves e costura UV, tronco contínuo, braços e pernas contínuos individualmente, vestuário provisório. Componentes ainda separados e sobrepostos; não é malha corporal unificada nem anatomia final. Character Lab apenas. CI e revisão visual pendentes.
+
+## Etapa 05 — tronco refinado
+14 perfis no tronco e 6 no quadril; modulação angular bilateral de peitoral e dorsais, abdômen suave, curvatura sagital, cintura e glúteos. Mantidos 1,80 m e 46 cm ombro-quadril. Camisa provisória acompanha volumes; sem músculos desenhados ou malha unificada. Testes de simetria, volumes, ordenação e capacidade. Revisão visual e CI pendentes.
