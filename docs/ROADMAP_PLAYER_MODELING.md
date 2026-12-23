@@ -100,3 +100,6 @@ Todos os seis penteados recebem seis anéis posteriores de 16 segmentos, entre 1
 
 ## Etapa 14 — camisa, gola e mangas
 Casca da camisa com folga de 8–9 mm, dobras rasas na cintura, gola redonda aberta em faixa de três anéis, mangas com folga e punhos contrastantes. 864 vértices adicionais (288 gola e 288 por punho). Sem duplicar torso de pele. Testes de orçamento e abertura da gola. Costuras finas, texturas e outros tipos de gola ficam para acabamento; CI e revisão visual pendentes.
+
+### Revisão anatômica antes da etapa 15
+Referências Golazo fornecidas pelo usuário: atleta esguio, ombros moderados e definição muscular discreta. Redução das profundidades do torso em 14%, largura superior em 12%, raios dos braços em 21% (punhos preservados), ombros em 17%, panturrilhas e coxas expostas em 14% (tornozelos preservados). Modulações musculares reduzidas em 55–62%. Eixos dos braços aproximados do torso, mantendo mãos, altura, cabeça e junções das pernas. Testes ajustados para definição discreta e novos limites. CI e revisão visual pendentes.

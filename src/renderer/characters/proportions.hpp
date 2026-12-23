@@ -3,9 +3,9 @@
 namespace futebol::render::characters {
 // Metres; +X forward, Y up, Z lateral. Static A-pose, not collision geometry.
 struct Proportions {
- float height=1.80f,head=.29f,shoulderY=1.43f,shoulderHalf=.255f,waistHalf=.145f,hipHalf=.19f;
+ float height=1.80f,head=.29f,shoulderY=1.43f,shoulderHalf=.2244f,waistHalf=.13775f,hipHalf=.1786f;
  float hipY=.97f,kneeY=.52f,ankleY=.105f,elbowY=1.15f,wristY=.88f;
- float elbowSide=.36f,wristSide=.46f,legSide=.115f;
+ float elbowSide=.34f,wristSide=.46f,legSide=.115f;
 };
 inline constexpr Proportions adult{};
 // Smooth ellipsoidal measuring volumes, intentionally not final anatomy.
