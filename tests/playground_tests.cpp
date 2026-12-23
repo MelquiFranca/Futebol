@@ -126,5 +126,9 @@ int main(){
     check(!bootA.overflow&&!bootB.overflow&&bootA.count==3264&&bootB.count==bootA.count&&bootMirror,"mirrored detailed classic boots");
     check(std::abs(bootMin)<.0001f&&std::abs(bootMax-.09f)<.001f&&groundVertices>=144,"studs contact ground and ankle height preserved");
     build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"detailed boots fit character budget");
+    static CharacterMesh marks,accessories;characters::build_kit_marks(marks,10);characters::build_kit_accessories(accessories);
+    unsigned frontMarks=0,backMarks=0;for(unsigned i=0;i<marks.count;++i){auto v=marks.data[i];if(v.x>0)++frontMarks;else ++backMarks;}
+    check(!marks.overflow&&!accessories.overflow&&frontMarks==105&&backMarks==768&&accessories.count==384,"kit number crest and accessories");
+    build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"kit details fit character budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

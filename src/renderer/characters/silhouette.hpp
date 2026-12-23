@@ -141,7 +141,8 @@ template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
  const RGB soleColor{.075f,.078f,.085f},detail{.80f,.81f,.79f};
  const ProfileRing sole[]={{.010f,.065f,.115f,.145f,.074f},{.017f,.065f,.115f,.155f,.080f},{.025f,.065f,.115f,.154f,.079f}};
  leg_section(m,sole,side,soleColor);
- for(float x:{-.036f,.105f,.172f})for(float z:{.078f,.152f}){
+ constexpr float studX[]={-.036f,.105f,.172f},studZ[]={.078f,.152f};
+ for(float x:studX)for(float z:studZ){
   const ProfileRing stud[]={{0,x,z,.009f,.009f},{.006f,x,z,.013f,.013f},{.014f,x,z,.014f,.014f}};
   ProfileRing rings[3];for(unsigned i=0;i<3;++i){rings[i]=stud[i];rings[i].z*=side;}loft<8>(m,rings,soleColor);
  }
@@ -153,7 +154,8 @@ template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
   ProfileRing rings[2];for(unsigned j=0;j<2;++j){rings[j]=lace[j];rings[j].z*=side;}loft<8>(m,rings,detail);
  }
  // Three short contrasting side panels, on both sides of each boot.
- for(unsigned i=0;i<3;++i)for(float edge:{-1.f,1.f}){
+ constexpr float edges[]={-1.f,1.f};
+ for(unsigned i=0;i<3;++i)for(float edge:edges){
   float x=.045f+i*.021f,z=.115f+edge*.071f;
   const ProfileRing stripe[]={{.033f,x,z,.006f,.004f},{.049f,x-.007f,z-edge*.002f,.006f,.005f},{.061f,x-.014f,z-edge*.009f,.005f,.004f}};
   ProfileRing rings[3];for(unsigned j=0;j<3;++j){rings[j]=stripe[j];rings[j].z*=side;}loft<8>(m,rings,detail);
@@ -333,9 +335,46 @@ template<unsigned C> void build_sock(MeshBuffer<C>& m,float side,RGB color,RGB s
  for(auto& r:band){r.depth+=.001f;r.width+=.001f;}
  leg_section(m,band,side,stripe);
 }
+// Project insignia onto the same triangulated jersey rings used by the shell.
+inline V3 jersey_mark_point(float y,float z,bool front){
+ ProfileRing r[14];for(unsigned i=0;i<14;++i){r[i]=torso_profile[i];if(i<12){r[i].depth+=.008f;r[i].width+=.009f;}}
+ r[1].depth+=.006f;r[3].depth+=.007f;r[4].width+=.006f;
+ unsigned j=0;while(j<12&&y>r[j+1].y)++j;
+ float f=clamp((y-r[j].y)/(r[j+1].y-r[j].y),0,1);
+ auto sample=[&](ProfileRing a){float q=clamp(z/a.width,-1,1);return profile_point(a,(front?1.f:-1.f)*root(1-q*q),q).x;};
+ return {sample(r[j])*(1-f)+sample(r[j+1])*f+(front?.002f:-.002f),y,z};
+}
+template<unsigned C> void jersey_mark_rect(MeshBuffer<C>& m,float y,float z,float h,float w,bool front,RGB color){
+ // Subdivide to follow curvature rather than floating a flat number off the shirt.
+ for(unsigned i=0;i<4;++i)for(unsigned j=0;j<4;++j){
+ float a=y+h*i/4,b=y+h*(i+1)/4,c=z+w*j/4,e=z+w*(j+1)/4;
+ auto p=jersey_mark_point(a,c,front),q=jersey_mark_point(b,c,front),r=jersey_mark_point(b,e,front),v=jersey_mark_point(a,e,front);
+ if(front)m.quad(p,q,r,v,color);else m.quad(v,r,q,p,color);
+ }
+}
+template<unsigned C> void build_kit_marks(MeshBuffer<C>& m,unsigned number=10){
+ constexpr unsigned masks[]={0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f};
+ constexpr float seg[7][4]={{.126f,.012f,.012f,.048f},{.072f,.048f,.054f,.012f},{.006f,.048f,.054f,.012f},{0,.012f,.012f,.048f},{.006f,0,.054f,.012f},{.072f,0,.054f,.012f},{.060f,.012f,.012f,.048f}};
+ RGB white{.94f,.94f,.88f};number%=100;
+ for(unsigned i=0;i<2;++i){unsigned digit=i?number%10:number/10;if(!i&&number<10)continue;
+ float z=number<10?-.030f:i?-.070f:.010f;
+ for(unsigned k=0;k<7;++k)if(masks[digit]&(1u<<k))jersey_mark_rect(m,1.205f+seg[k][0],z+seg[k][1],seg[k][2],seg[k][3],false,white);
+ }
+ auto a=jersey_mark_point(1.365f,.074f,true),b=jersey_mark_point(1.365f,.116f,true),c=jersey_mark_point(1.337f,.116f,true),e=jersey_mark_point(1.317f,.095f,true),f=jersey_mark_point(1.337f,.074f,true);
+ m.quad(a,f,c,b,{.94f,.78f,.24f});m.tri(f,e,c,{.94f,.78f,.24f});
+ jersey_mark_rect(m,1.339f,.084f,.016f,.022f,true,{.12f,.35f,.60f});
+}
+template<unsigned C> void build_kit_accessories(MeshBuffer<C>& m){
+ ProfileRing captain[]={arm_profile[7],arm_profile[7]};captain[0].y=1.255f;captain[1].y=1.275f;
+ for(auto& r:captain){r.depth+=.009f;r.width+=.009f;}
+ leg_section(m,captain,-1,{.92f,.76f,.19f});
+ ProfileRing wrist[]={arm_profile[0],arm_profile[0]};wrist[0].y=.895f;wrist[1].y=.920f;
+ for(auto& r:wrist){r.depth+=.005f;r.width+=.005f;}
+ leg_section(m,wrist,1,{.91f,.91f,.86f});
+}
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
- build_jersey(m,shirt);build_shorts_waist(m,shorts);
+ build_jersey(m,shirt);build_kit_marks(m);build_shorts_waist(m,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
@@ -352,5 +391,6 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  build_shorts_leg(m,s,shorts);
  build_boot(m,s,boot);
  }
+ build_kit_accessories(m);
 }
 }

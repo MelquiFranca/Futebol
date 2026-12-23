@@ -111,3 +111,6 @@ Shorts retrô com folga de 6 mm, dobras discretas, bainhas contrastantes e cós.
 
 ## Etapa 16 — chuteiras clássicas
 Cabedal preto elevado, solado independente, seis travas arredondadas por pé, lingueta, quatro cadarços transversais e três detalhes contrastantes em cada lateral. 3264 vértices por chuteira, 5376 adicionais no personagem. Travas no plano do chão e tornozelo a 9 cm preservados. Testes de simetria, contagem, contato e orçamento. Sem alteração de colisão ou tração; CI e revisão visual pendentes.
+
+## Etapa 17 — números, escudos e acessórios
+Numeração geométrica de dois dígitos projetada sobre a camisa (10 padrão), escudo fictício no peito, braçadeira amarela e munhequeira clara. 1257 vértices adicionais. Testes de distribuição e orçamento. Corrigidos loops com initializer_list das chuteiras para arrays constexpr compatíveis com WASM freestanding. Sem interface de seleção de número/acessórios nesta etapa; CI e revisão visual pendentes.
