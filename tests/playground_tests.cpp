@@ -1,6 +1,15 @@
-#include "renderer/playground.hpp"
 #include <cmath>
 #include <iostream>
+// Reproduce legacy Windows SDK macros on every CI platform.
+#ifndef near
+#define near
+#endif
+#ifndef far
+#define far
+#endif
+#include "renderer/playground.hpp"
+#undef near
+#undef far
 using namespace futebol::render;
 int main(){
     int fail=0,total=0;auto check=[&](bool ok,const char* name){++total; if(!ok)++fail;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};

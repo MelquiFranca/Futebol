@@ -24,8 +24,9 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     float fit=aspect<1.6f?1.6f/aspect:1.f;
     V3 eye=target+offset*(fit/zoom), f=unit(target-eye), r=unit(cross(f,{0,1,0})), u=cross(r,f);
     Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};
-    constexpr float n=.1f, far=350.f, s=2.41421356f;
-    Mat4 proj{{s/aspect,0,0,0,0,s,0,0,0,0,-(far+n)/(far-n),-1,0,0,-2*far*n/(far-n),0}};
+    // Avoid legacy near/far macros from Windows SDK / OpenGL headers.
+    constexpr float nearClip=.1f, farClip=350.f, focalScale=2.41421356f;
+    Mat4 proj{{focalScale/aspect,0,0,0,0,focalScale,0,0,0,0,-(farClip+nearClip)/(farClip-nearClip),-1,0,0,-2*farClip*nearClip/(farClip-nearClip),0}};
     return multiply(proj,view);
 }
 struct Field { float half_length=20,half_width=12; };
