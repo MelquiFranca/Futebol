@@ -167,5 +167,10 @@ int main(){
     check(characters::character_lod(11.f)==characters::CharacterLOD::Full&&characters::character_lod(12.f)==characters::CharacterLOD::Medium&&characters::character_lod(25.f)==characters::CharacterLOD::Far,"character LOD distance thresholds");
     bool rigValid=true;for(unsigned i=1;i<unsigned(characters::Joint::Count);++i)rigValid=rigValid&&characters::rest_rig[i].parent>=0&&unsigned(characters::rest_rig[i].parent)<i;
     check(rigValid,"rest rig parent hierarchy");
+    static MatchActorMesh matchActors;
+    matchView=camera(1.6f,0,0,0,1);
+    build_dynamic(matchActors,0,0,{},nullptr,1,false,{1,0},{},false,false,nullptr,nullptr,nullptr,match_actor);
+    bool matchMaterial=false;for(unsigned i=0;i<matchActors.count;++i)if(matchActors.data[i].material==14.f)matchMaterial=true;
+    check(!matchActors.overflow&&matchMaterial&&matchActors.count>16000,"static match character integration and budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

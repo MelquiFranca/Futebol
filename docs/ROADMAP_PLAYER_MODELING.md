@@ -147,3 +147,6 @@ Três biotipos (atlético esguio padrão, longilíneo, robusto) e alturas nomina
 
 ## Etapa 23 — LOD e preparação para rigging
 Modelo independente do pedestal, três níveis de detalhe por remoção seletiva de acessórios e substituição de chuteiras; LOD distante simplifica face e cabelo. Seletor de distância 12/25 m disponível para futura integração. Character Lab mantém Full. Esqueleto de repouso de 17 articulações com hierarquia; sem pesos, skinning ou animação. Testes de contagem decrescente, limiares e hierarquia. CI e inspeção visual pendentes; LOD ainda não ligado às partidas.
+
+## Etapa 24 — integração estática
+Desktop e WASM usam modelos de personagem em cache por função e LOD, sem pedestal, com transformação por posição/direção e cores de equipe. LOD usa profundidade da câmera (clip W), não distância euclidiana. Buffer dedicado de 340000 vértices; indicadores, bola e física preservados. Pose estática substitui animação provisória de caixas; rigging futuro. Teste de orçamento e materiais; CI, FPS e revisão visual pendentes.

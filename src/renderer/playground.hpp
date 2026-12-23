@@ -194,23 +194,24 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
     m.box({x+.19f,1.30f+a.bob,z},{.065f,.045f,.07f},skin);
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
-inline void build_dynamic(Mesh& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr){
-    m.clear();player(m,x,z,true,true,facing,active_state?pose(*active_state,alpha):Pose{},team&&team->enabled&&team->active==0);
+template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr,void (*model)(MeshBuffer<N>&,float,float,bool,bool,Vec2,Pose,bool)=nullptr){
+    auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
+    m.clear();actor(m,x,z,true,true,facing,active_state?pose(*active_state,alpha):Pose{},team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){
         for(int i=0;i<gameplay::Team::count;++i)if(i!=team->active){
-            auto p=team->position(i,alpha);player(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),pose(team->players[i],alpha),i%5==0);
+            auto p=team->position(i,alpha);actor(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),pose(team->players[i],alpha),i%5==0);
             if(i==team->owner)m.ring(float(p.x),float(p.z),.62f,.055f,.043f,i<5?RGB{.25f,1,.45f}:RGB{1,.42f,.24f});
             if(i==team->receiver)m.ring(float(p.x),float(p.z),.65f,.035f,.04f,{.75f,.85f,1});
             if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
         }
         if(team->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
     }else if(duel&&duel->enabled){
-        auto p=duel->position(alpha);player(m,float(p.x),float(p.z),false,false,duel->facing(alpha),pose(duel->rival,alpha));
+        auto p=duel->position(alpha);actor(m,float(p.x),float(p.z),false,false,duel->facing(alpha),pose(duel->rival,alpha));
         m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
         if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
         if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
-    }else for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);player(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
+    }else for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);actor(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
     float fx=float(facing.x),fz=float(facing.z);
     m.tri({x+fx*1.02f,.04f,z+fz*1.02f},{x+fx*.72f-fz*.17f,.04f,z+fz*.72f+fx*.17f},{x+fx*.72f+fz*.17f,.04f,z+fz*.72f-fx*.17f},{1,.85f,.24f});
     if(debug){
