@@ -60,6 +60,10 @@ with sync_playwright() as p:
         page.locator('#camera').select_option('3')
         page.wait_for_function("document.querySelector('#field').dataset.camera === '3'")
         page.locator('#field').screenshot(path=str(screenshots/('mobile-gameplay.png' if mobile else 'desktop-gameplay.png')))
+        page.locator('#quality').select_option('high')
+        page.wait_for_function("document.querySelector('#field').dataset.quality === 'high'")
+        assert page.locator('#field').get_attribute('data-postprocess') in ('hdr-bloom','direct')
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#quality').select_option('low')
         page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
         assert float(page.locator('#field').get_attribute('data-pixel-ratio')) <= .81

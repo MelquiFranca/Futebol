@@ -3,3 +3,6 @@ Quatro refletores com atenuação por distância, cone e normal geométrica deri
 
 ## PC-first: shadow mapping
 Desktop: four 2048² depth layers, each rendered from one floodlight every frame; 3x3 PCF, per-light occlusion, buildings and actors cast shadows. Web high quality: 1024² layers; auto/low retain analytic fallback. Framebuffer completeness fallback. No volumetric scattering or bloom yet. GPU cost and visual bias require hardware review.
+
+## HDR e bloom
+Desktop usa framebuffer RGBA16F com profundidade, extração de brilho acima de 1, blur gaussiano separável em meia resolução, composição e curva aproximada ACES com gamma. Web em qualidade alta usa o mesmo pipeline se EXT_color_buffer_float e framebuffer completo; fallback direto. Emissão dos refletores identificada por posição e cor do painel existente, não material emissivo genérico. Sem volumetria real nesta entrega; névoa anterior preservada. Sem medição de GPU física.

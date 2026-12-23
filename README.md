@@ -149,3 +149,5 @@ Refinamento: poeira compacta, gramado misto e cortes variados; areia e quadra r�
 Quatro refletores com iluminação por fragmento e sombras analíticas suaves de jogadores e bola, atualizadas a cada quadro. Veja docs/LIGHTING.md.
 
 PC é a plataforma principal. Navegador é laboratório auxiliar. Desktop usa shadow maps 2048² por refletor; navegador em qualidade alta usa 1024².
+
+HDR/Bloom: renderização intermediária RGBA16F, blur separável e tone mapping ACES aproximado no desktop e no modo alto WebGL compatível.
