@@ -135,3 +135,6 @@ Luz principal superior frontal, preenchimento lateral frio, rebote traseiro quen
 
 ### Ajuste da inserção do short no quadril
 Dois anéis superiores das pernas afunilados em profundidade e largura, com centros deslocados para dentro; anel terminal embutido no envelope elíptico do quadril. Barras e comprimento inalterados. Teste de contenção superior e transição lateral; sem aumento de vértices. CI e revisão visual pendentes.
+
+### Refinamento de cintura e comprimento
+Folga lateral da camisa na cintura reduzida de 60 para 24 mm por lado; profundidade adicional de 42 para 20 mm. Folga do quadril reduzida de 26 para 12 mm e cós mais discreto. Inserções superiores reajustadas. Barra do short 45 mm mais baixa, com transição gradual nos anéis seguintes; abertura e anatomia preservadas. Testes de comprimento, folga e inserção atualizados. CI e inspeção visual pendentes.

@@ -289,8 +289,8 @@ template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB colo
 // shallow compression folds near the waist. No duplicate bare torso.
 inline ProfileRing jersey_fabric_ring(unsigned i){
  auto r=torso_profile[i];
- constexpr float depth[]={.026f,.032f,.038f,.042f,.038f,.029f,.023f,.020f,.018f,.017f,.015f,.010f,0,0};
- constexpr float width[]={.036f,.042f,.053f,.060f,.052f,.037f,.026f,.022f,.019f,.018f,.015f,.010f,0,0};
+ constexpr float depth[]={.015f,.017f,.019f,.020f,.021f,.023f,.023f,.020f,.018f,.017f,.015f,.010f,0,0};
+ constexpr float width[]={.017f,.019f,.022f,.024f,.025f,.027f,.026f,.022f,.019f,.018f,.015f,.010f,0,0};
  r.depth+=depth[i];r.width+=width[i];r.chest*=.18f;r.back*=.18f;r.abdomen*=.18f;r.triceps*=.18f;
  return r;
 }
@@ -324,8 +324,11 @@ inline ProfileRing shorts_fabric_ring(unsigned i){
  r.depth+=depth[i];r.width+=width[i];r.chest=r.back=r.abdomen=r.triceps=0;
  // Taper the upper insertion inside the pelvis shell, not the loose hem.
  // Both depth and lateral radius must fit the elliptical hip cross-section.
- if(i==3){r.z=.098f;r.width=.098f;r.depth=.105f;}
- if(i==4){r.x=-.016f;r.z=.078f;r.width=.090f;r.depth=.091f;}
+ if(i==0)r.y-=.045f;
+ if(i==1)r.y-=.025f;
+ if(i==2)r.y-=.010f;
+ if(i==3){r.z=.090f;r.width=.088f;r.depth=.098f;}
+ if(i==4){r.x=-.016f;r.z=.070f;r.width=.080f;r.depth=.085f;}
  return r;
 }
 // Open tube with a folded inner lip rather than a solid disk at the thigh.
@@ -344,11 +347,11 @@ template<unsigned C> void build_shorts_leg(MeshBuffer<C>& m,float side,RGB color
  strip(lip,fabric[0],trim);strip(inner,lip,trim);strip(inside,inner,trim);
 }
 template<unsigned C> void build_shorts_waist(MeshBuffer<C>& m,RGB color){
- ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=pelvis_profile[i];float ease=i<4?.026f:.012f;fabric[i].depth+=ease;fabric[i].width+=ease;fabric[i].back=0;}
+ ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=pelvis_profile[i];float ease=i<4?.012f:.006f;fabric[i].depth+=ease;fabric[i].width+=ease;fabric[i].back=0;}
  loft(m,fabric,color);
  ProfileRing band[]={fabric[3],fabric[4],fabric[4]};
  band[0].y=.968f;band[1].y=.981f;band[2].y=.994f;
- for(auto& r:band){r.depth+=.005f;r.width+=.005f;}
+ for(auto& r:band){r.depth+=.003f;r.width+=.003f;}
  loft<16>(m,band,{color.r*.76f,color.g*.76f,color.b*.76f});
 }
 template<unsigned C> void build_sock(MeshBuffer<C>& m,float side,RGB color,RGB stripe){
