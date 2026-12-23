@@ -242,5 +242,43 @@ inline const AnimationClip& reception_clip(bool left){
  static const AnimationKey r[]={reception_key(0,false),reception_key(1,false),reception_key(2,false),reception_key(3,false),reception_key(4,false),reception_key(5,false),reception_key(6,false)};
  static const AnimationClip a{"Receive left",1,l,7,false},b{"Receive right",1,r,7,false};return left?a:b;
 }
+// Inside-foot pass and instep shot share a mirrored, finite action structure.
+inline constexpr float pass_contact_time=.40f,shot_contact_time=.48f;
+inline AnimationKey strike_key(unsigned frame,bool left,bool shot){
+ constexpr float times[]={0,.16f,.30f,.40f,.53f,.72f,1};
+ constexpr float shotTimes[]={0,.18f,.34f,.48f,.62f,.88f,1.2f};
+ constexpr float passHip[]={0,-.14f,-.24f,.16f,.29f,.12f,0};
+ constexpr float shotHip[]={0,-.24f,-.40f,.24f,.55f,.18f,0};
+ constexpr float passKnee[]={0,-.18f,-.40f,-.07f,-.15f,-.20f,0};
+ constexpr float shotKnee[]={0,-.35f,-.85f,-.10f,-.24f,-.35f,0};
+ constexpr float transfer[]={0,.035f,.07f,.08f,.06f,.025f,0};
+ float time=shot?shotTimes[frame]:times[frame];
+ AnimationKey k=idle_key(time,0,0);
+ if(frame==0||frame==6)return k;
+ float sign=left?1.f:-1.f,hip=shot?shotHip[frame]:passHip[frame],knee=shot?shotKnee[frame]:passKnee[frame];
+ float turn=shot?.035f:.22f,amount=transfer[frame];
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(left?Joint::HipL:Joint::HipR,-sign*.035f,sign*turn,hip);
+ set(left?Joint::KneeL:Joint::KneeR,0,0,knee);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,sign*turn*.3f,shot?-.16f:-hip-knee);
+ set(left?Joint::HipR:Joint::HipL,sign*.025f,0,.07f);
+ set(left?Joint::KneeR:Joint::KneeL,0,0,-.14f);
+ set(left?Joint::AnkleR:Joint::AnkleL,0,0,.07f);
+ set(Joint::Pelvis,0,sign*hip*.20f,0);
+ set(Joint::Spine,sign*amount*.4f,0,-(shot?.10f:.045f));
+ set(Joint::Chest,0,-sign*hip*.28f,-.025f);
+ set(Joint::ShoulderL,-.12f,0,-sign*hip*.55f);
+ set(Joint::ShoulderR,.12f,0,sign*hip*.55f);
+ set(Joint::ElbowL,0,0,.28f);set(Joint::ElbowR,0,0,.28f);
+ k.rootOffset={amount*.45f,-amount*.35f,-sign*amount};return k;
+}
+inline const AnimationClip& strike_clip(bool left,bool shot){
+ static const AnimationKey pl[]={strike_key(0,true,false),strike_key(1,true,false),strike_key(2,true,false),strike_key(3,true,false),strike_key(4,true,false),strike_key(5,true,false),strike_key(6,true,false)};
+ static const AnimationKey pr[]={strike_key(0,false,false),strike_key(1,false,false),strike_key(2,false,false),strike_key(3,false,false),strike_key(4,false,false),strike_key(5,false,false),strike_key(6,false,false)};
+ static const AnimationKey sl[]={strike_key(0,true,true),strike_key(1,true,true),strike_key(2,true,true),strike_key(3,true,true),strike_key(4,true,true),strike_key(5,true,true),strike_key(6,true,true)};
+ static const AnimationKey sr[]={strike_key(0,false,true),strike_key(1,false,true),strike_key(2,false,true),strike_key(3,false,true),strike_key(4,false,true),strike_key(5,false,true),strike_key(6,false,true)};
+ static const AnimationClip a{"Pass left",1,pl,7,false},b{"Pass right",1,pr,7,false},c{"Shot left",1.2f,sl,7,false},d{"Shot right",1.2f,sr,7,false};
+ return shot?(left?c:d):(left?a:b);
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }

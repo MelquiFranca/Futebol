@@ -250,7 +250,7 @@ int main(){
     check(directionalLoops&&sl.rootOffset.z>0&&sr.rootOffset.z<0&&std::abs(sl.rotations[leftHip].x+sr.rotations[rightHip].x)<1e-6f&&std::abs(sl.rotations[leftHip].z-sr.rotations[rightHip].z)<1e-6f,"directional cycles and mirrored lateral motion");
     auto backPose=characters::sample_clip(characters::backward_clip(),0),backHalf=characters::sample_clip(characters::backward_clip(),.6f);
     check(backPose.rotations[leftHip].z<0&&characters::quat_dot(backPose.rotations[leftHip],backHalf.rotations[rightHip])>.99999f&&backPose.rootOffset.y<0,"backward alternating defensive steps");
-    check(&characters::next_lab_clip(&characters::reception_clip(false))==&characters::diagnostic_clip(),"lab clip registry wraps");
+    check(&characters::next_lab_clip(&characters::strike_clip(false,true))==&characters::diagnostic_clip(),"lab clip registry wraps");
     auto ikLength=[](V3 v){return std::sqrt(dot(v,v));};
     auto ikCheck=[&](characters::TwoBoneIK s,V3 origin,float a,float b){return s.valid&&std::abs(ikLength(s.middle-origin)-a)<1e-4f&&std::abs(ikLength(s.end-s.middle)-b)<1e-4f;};
     V3 ikOrigin{0,0,0};auto ik=characters::solve_two_bone(ikOrigin,{0,-.6f,0},{1,0,0},.42f,.43f);
@@ -312,5 +312,19 @@ int main(){
         receptionValid=receptionValid&&receivePlayer.state==characters::PlaybackState::Finished;
     }
     check(receptionValid&& &characters::lab_clip(11)==&characters::reception_clip(true)&& &characters::lab_clip(12)==&characters::reception_clip(false),"bilateral reception contact cushioning and finite playback");
+    bool strikesValid=true;
+    for(bool left:{true,false})for(bool shot:{false,true}){
+        const auto& clip=characters::strike_clip(left,shot);
+        unsigned hip=unsigned(left?characters::Joint::HipL:characters::Joint::HipR);
+        auto start=characters::sample_clip(clip,0),end=characters::sample_clip(clip,clip.duration);
+        auto windup=characters::sample_clip(clip,shot?.34f:.30f),contact=characters::sample_clip(clip,shot?characters::shot_contact_time:characters::pass_contact_time);
+        auto follow=characters::sample_clip(clip,shot?.62f:.53f);
+        strikesValid=strikesValid&&characters::valid_clip(clip)&&!clip.cyclic&&windup.rotations[hip].z<0&&contact.rotations[hip].z>0&&follow.rotations[hip].z>contact.rotations[hip].z;
+        for(unsigned i=0;i<characters::joint_count;++i){auto delta=start.position(i)-end.position(i);strikesValid=strikesValid&&dot(delta,delta)<1e-8f;}
+        characters::AnimationPlayer player;player.select(clip);player.play();for(int i=0;i<6;++i)player.advance(.25f);
+        strikesValid=strikesValid&&player.state==characters::PlaybackState::Finished&& &characters::lab_clip(13+(shot?2:0)+(left?0:1))==&clip;
+    }
+    check(strikesValid,"bilateral pass and shot windup contact follow through and finite playback");
+    check(characters::sample_clip(characters::strike_clip(true,true),.62f).rotations[leftHip].z>characters::sample_clip(characters::strike_clip(true,false),.53f).rotations[leftHip].z,"shot has greater follow through than pass");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
