@@ -1,11 +1,17 @@
 """Optional browser smoke test: pip install playwright; playwright install chromium."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, re
+import argparse, os, re, time
+parser=argparse.ArgumentParser()
+parser.add_argument('--device', choices=('desktop','mobile','all'), default='all')
+args=parser.parse_args()
+devices={'desktop':(False,), 'mobile':(True,), 'all':(False,True)}[args.device]
 html=(Path(__file__).resolve().parents[1]/'dist/index.html').read_text(encoding='utf-8')
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    for mobile in (False, True):
+    for mobile in devices:
+        started=time.monotonic()
+        print(f"Starting {'mobile' if mobile else 'desktop'} browser suite",flush=True)
         context=browser.new_context(**(p.devices['iPhone 13'] if mobile else {'viewport':{'width':1200,'height':850}}))
         page=context.new_page(); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
         # Same-origin navigation enables localStorage verification without external network.
@@ -37,9 +43,9 @@ with sync_playwright() as p:
         assert page.locator('#gamePanel').is_visible()
         page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
-        page.locator('#camera').select_option('1');page.locator('#zoom').fill('1.2');page.wait_for_timeout(100)
+        page.locator('#camera').select_option('1');page.locator('#zoom').fill('1.2');page.wait_for_function("document.querySelector('#field').dataset.camera === '1'")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
-        page.locator('#camera').select_option('2');page.wait_for_timeout(100)
+        page.locator('#camera').select_option('2');page.wait_for_function("document.querySelector('#field').dataset.camera === '2'")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('4')
         page.locator('#zoom').fill('1')
@@ -190,5 +196,6 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
         print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 12/12, match 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
+        print(f"Browser suite elapsed: {time.monotonic()-started:.1f}s",flush=True)
         context.close()
     browser.close()

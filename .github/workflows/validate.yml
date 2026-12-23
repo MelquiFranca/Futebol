@@ -20,17 +20,31 @@ jobs:
           name: futebol-web-offline
           path: dist/index.html
           if-no-files-found: error
-      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
-      - run: python3 tools/test_browser.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: campo-01-visual
-          path: artifacts/varzea/
-          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
+  browser:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: futebol-web-offline
+          path: dist
+      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+      - name: Run browser tests (${{ matrix.device }})
+        run: python3 -u tools/test_browser.py --device ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campo-01-visual-${{ matrix.device }}
+          path: artifacts/varzea/
+          if-no-files-found: error
   desktop-windows:
     runs-on: windows-latest
     steps:
@@ -48,7 +62,7 @@ jobs:
           if-no-files-found: error
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [validate, desktop-windows]
+    needs: [validate, browser, desktop-windows]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -66,7 +80,7 @@ jobs:
 
   release-mvp:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [validate, desktop-windows, deploy]
+    needs: [validate, browser, desktop-windows, deploy]
     runs-on: ubuntu-latest
     permissions:
       contents: write
