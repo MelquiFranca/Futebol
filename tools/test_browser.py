@@ -119,7 +119,32 @@ with sync_playwright() as p:
         page.locator('#focusToggle').click()
         assert page.locator('main').evaluate("e => e.classList.contains('focus-mode')")
         page.locator('#focusToggle').click()
+        # Visual checks above retain their original quality and screenshots.
+        print(f"Visual checks elapsed: {time.monotonic()-started:.1f}s",flush=True)
         page.locator('#quality').select_option('auto')
+        page.wait_for_function("document.querySelector('#field').dataset.quality === 'auto'")
+        if not mobile:
+            page.locator('#quality').select_option('low')
+            page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
+            # CI-only wrapper: keep simulation and telemetry on every animation
+            # frame, but limit software rasterization during functional checks.
+            page.evaluate("""() => {
+                const original=renderer.draw.bind(renderer);
+                let last=-Infinity, previous='', elapsed=0;
+                window.ciRenderErrors=[];
+                renderer.draw=(...args)=>{
+                    const now=performance.now();
+                    elapsed+=args[6]||0;
+                    const signature=JSON.stringify([args[2],args[3],args[4],args[5],args[7],args[8]]);
+                    if(now-last<100 && signature===previous)return;
+                    args[6]=elapsed;elapsed=0;last=now;previous=signature;
+                    original(...args);
+                    const field=document.querySelector('#field');
+                    field.dataset.ciFrames=String(+(field.dataset.ciFrames||0)+1);
+                    if(field.dataset.glError!=='0')window.ciRenderErrors.push(field.dataset.glError);
+                };
+            }""")
+        functional_started=time.monotonic()
         page.locator('#camera').select_option('0');page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
         assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
         assert '12/12' in page.locator('#results').inner_text()
@@ -129,8 +154,10 @@ with sync_playwright() as p:
         page.locator('#playertests').click();page.wait_for_function("document.querySelector('#playerResults').dataset.passed !== undefined")
         assert page.locator('#playerResults').get_attribute('data-passed')=='true', page.locator('#playerResults').inner_text()
         assert '12/12' in page.locator('#playerResults').inner_text()
+        before=page.locator('#field').get_attribute('data-ci-frames')
         page.locator('#playerDebug').check()
-        page.wait_for_timeout(100)
+        if before is not None: page.wait_for_function("previous => +document.querySelector('#field').dataset.ciFrames > +previous",arg=before)
+        else: page.wait_for_timeout(100)
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#playerDebug').uncheck()
         page.locator('#gameplaytests').click()
@@ -230,6 +257,8 @@ with sync_playwright() as p:
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
+        if not mobile: assert not page.evaluate('window.ciRenderErrors'), 'WebGL errors during functional checks'
+        print(f"Functional checks elapsed: {time.monotonic()-functional_started:.1f}s",flush=True)
         print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 12/12, match 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
         print(f"Browser suite elapsed: {time.monotonic()-started:.1f}s",flush=True)
         context.close()
