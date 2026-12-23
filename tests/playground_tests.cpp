@@ -382,9 +382,15 @@ int main(){
     check(shieldL.rootOffset.z>.07f&&shieldR.rootOffset.z<-.07f&&absorbL.rootOffset.z<-.1f,"duel mirrored support and contact absorption");
     characters::RigPose orientL,orientR;orientL.evaluate();orientR.evaluate();
     characters::orient_body(orientL,{.35f,0,1});characters::orient_body(orientR,{.35f,0,-1});
-    unsigned head=unsigned(characters::Joint::Head);
-    auto forwardL=characters::transform_point(orientL.global[head],{1,0,0})-orientL.position(head);
-    auto forwardR=characters::transform_point(orientR.global[head],{1,0,0})-orientR.position(head);
+    unsigned orientationHead=unsigned(characters::Joint::Head);
+    auto forwardL=characters::transform_point(orientL.global[orientationHead],{1,0,0})-orientL.position(orientationHead);
+    auto forwardR=characters::transform_point(orientR.global[orientationHead],{1,0,0})-orientR.position(orientationHead);
     check(forwardL.z>.5f&&forwardR.z<-.5f&&orientL.rootOffset.z==0,"layered body orientation mirrored without root translation");
+    bool keeperDetail=true;
+    for(unsigned i=23;i<30;++i)keeperDetail=keeperDetail&&characters::lab_clip(i).count==13;
+    auto shuffleLead=characters::sample_clip(characters::lab_clip(24),.25f);
+    auto shuffleTrail=characters::sample_clip(characters::lab_clip(24),.5f);
+    unsigned keeperKL=unsigned(characters::Joint::KneeL),keeperKR=unsigned(characters::Joint::KneeR);
+    check(keeperDetail&&shuffleLead.rotations[keeperKL].z<shuffleLead.rotations[keeperKR].z&&shuffleTrail.rotations[keeperKL].z>shuffleTrail.rotations[keeperKR].z,"keeper independent leading and trailing leg recovery");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

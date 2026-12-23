@@ -346,39 +346,73 @@ inline const AnimationClip& tackle_clip(bool left,bool slide){
  static const AnimationClip a{"Standing tackle left",.9f,l,7,false},b{"Standing tackle right",.9f,r,7,false},c{"Sliding tackle left",1.6f,sl,7,false},d{"Sliding tackle right",1.6f,sr,7,false};
  return slide?(left?c:d):(left?a:b);
 }
-// Keeper preview actions: ready, shuffle, low catch, high catch and dive.
+// Independent keeper choreography, 13 poses per move. Values are
+// local half-angle tangents, with +X forward and +Z left.
 enum class KeeperMove { Ready, Shuffle, Low, High, Dive };
-inline AnimationKey keeper_key(unsigned frame,KeeperMove move,bool left){
- const float phase[]={0,.16f,.32f,.5f,.68f,.84f,1};
+inline AnimationKey keeper_key(unsigned f,KeeperMove move,bool left){
+ constexpr float sway[]={0,.35f,.8f,1,.7f,.25f,0,-.35f,-.8f,-1,-.7f,-.25f,0};
+ constexpr float pulse[]={0,.15f,.45f,.8f,1,.85f,.65f,.4f,.2f,.1f,.04f,.01f,0};
  float duration=move==KeeperMove::Ready?2:move==KeeperMove::Shuffle?1:move==KeeperMove::Dive?1.6f:1.2f;
  float sign=left?1.f:-1.f;
- constexpr float envelope[]={0,.45f,.85f,1,.75f,.30f,0};
- float e=envelope[frame];AnimationKey k=idle_key(phase[frame]*duration,0,0);
- auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
- float crouch=.16f,reach=.30f,spread=.22f;
- k.rootOffset={0,-.065f,0};
- if(move==KeeperMove::Ready)k.rootOffset.y-=.012f*e;
- if(move==KeeperMove::Shuffle){
-  k.rootOffset.z=sign*.16f*e;
-  crouch+=.05f*e;
+ AnimationKey k=idle_key(float(f)/12*duration,0,0);
+ float hl=.17f,hr=.17f,kl=-.34f,kr=-.34f,al=.17f,ar=.17f;
+ float spreadL=.11f,spreadR=.11f,armL=.32f,armR=.32f,el=.58f,er=.58f;
+ float hipRoll=0,hipYaw=0,spine=-.13f,chest=-.035f,roll=0,head=0;
+ float x=0,y=-.065f,z=0;
+ if(move==KeeperMove::Ready){
+  float s=sway[f];z=.027f*s;y-=.012f*pulse[f];hl+=.025f*s;hr-=.025f*s;
+  kl-=.05f*s;kr+=.05f*s;armL+=.045f*s;armR-=.045f*s;
+  el+=.06f*s;er-=.06f*s;hipRoll=-.025f*s;roll=.035f*s;head=-.035f*s;
+ }else if(move==KeeperMove::Shuffle){
+  constexpr float travel[]={0,.025f,.065f,.12f,.16f,.19f,.20f,.17f,.12f,.065f,.025f,.01f,0};
+  constexpr float lead[]={0,.08f,.22f,.34f,.28f,.14f,.04f,0,.02f,.06f,.04f,.01f,0};
+  constexpr float trail[]={0,0,.02f,.04f,.10f,.24f,.32f,.25f,.12f,.04f,.01f,0,0};
+  float l=left?lead[f]:trail[f],r=left?trail[f]:lead[f];
+  z=sign*travel[f];y+=.025f*(l+r)-.015f*pulse[f];
+  spreadL+=l;spreadR+=r;kl-=l*.9f;kr-=r*.9f;hl+=l*.25f;hr+=r*.25f;
+  al+=l*.15f;ar+=r*.15f;hipRoll=-sign*.06f*pulse[f];roll=-hipRoll*.7f;
+  armL+=r*.5f;armR+=l*.5f;el-=l*.4f;er-=r*.4f;
+ }else if(move==KeeperMove::Low){
+  constexpr float bend[]={0,.08f,.24f,.48f,.66f,.72f,.70f,.62f,.46f,.27f,.12f,.04f,0};
+  constexpr float hands[]={0,.05f,.18f,.38f,.60f,.75f,.70f,.48f,.25f,.10f,.03f,.01f,0};
+  float b=bend[f],h=hands[f];hl+=b*.65f;hr+=b*.55f;kl-=b*1.8f;kr-=b*1.65f;
+  al+=b*.45f;ar+=b*.40f;y-=b*.46f;x+=b*.16f;z=.025f*b;
+  spine-=b*.30f;chest-=b*.12f;head=b*.18f;armL-=h*.35f;armR-=h*.30f;
+  el-=h*.65f;er-=h*.60f;spreadL+=b*.12f;spreadR+=b*.08f;
+ }else if(move==KeeperMove::High){
+  constexpr float lift[]={0,-.07f,-.11f,-.03f,.15f,.30f,.34f,.27f,.10f,-.08f,-.05f,-.02f,0};
+  constexpr float reach[]={0,.02f,.12f,.45f,1.15f,2.1f,2.5f,1.9f,1.1f,.45f,.12f,.03f,0};
+  constexpr float load[]={0,.18f,.32f,.12f,-.12f,-.15f,-.10f,.02f,.14f,.35f,.22f,.08f,0};
+  float b=load[f],r=reach[f];y+=lift[f];hl+=b*.65f;hr+=b*.55f;kl-=b*1.6f;kr-=b*1.4f;
+  al+=b*.55f;ar+=b*.5f;armL+=r;armR+=r*.94f;el-=r*.19f;er-=r*.18f;
+  spine+=r*.045f;head=r*.055f;spreadL-=r*.025f;spreadR-=r*.025f;
+ }else{
+  constexpr float travel[]={0,.015f,.07f,.20f,.42f,.65f,.78f,.82f,.70f,.48f,.24f,.07f,0};
+  constexpr float height[]={0,-.07f,-.12f,.02f,.16f,.04f,-.30f,-.43f,-.42f,-.30f,-.16f,-.04f,0};
+  constexpr float tilt[]={0,.04f,.12f,.30f,.58f,.85f,1.05f,1.12f,.90f,.60f,.28f,.08f,0};
+  constexpr float reach[]={0,.05f,.15f,.55f,1.15f,1.7f,1.9f,1.55f,.95f,.48f,.15f,.03f,0};
+  constexpr float tuck[]={0,.16f,.32f,.10f,-.10f,.04f,.18f,.40f,.55f,.42f,.20f,.06f,0};
+  float b=tuck[f],r=reach[f];z=sign*travel[f];y+=height[f];hipRoll=-sign*tilt[f];roll=-sign*tilt[f]*.12f;
+  hl+=b*(left?.35f:.85f);hr+=b*(left?.85f:.35f);kl-=b*(left?.65f:1.7f);kr-=b*(left?1.7f:.65f);
+  spreadL+=left?r*.18f:r*.04f;spreadR+=left?r*.04f:r*.18f;
+  armL+=r*(left?1:.72f);armR+=r*(left?.72f:1);el-=r*(left?.24f:.12f);er-=r*(left?.12f:.24f);
+  hipYaw=-sign*.08f*pulse[f];head=sign*.08f*pulse[f];spine+=.08f*pulse[f];
  }
- if(move==KeeperMove::Low){crouch+=.48f*e;reach-=.22f*e;k.rootOffset.y-=.30f*e;}
- if(move==KeeperMove::High){crouch-=.12f*e;reach+=1.45f*e;spread-=.12f*e;k.rootOffset.y+=.28f*e;}
- if(move==KeeperMove::Dive){crouch+=.12f*e;reach+=.55f*e;spread+=.30f*e;k.rootOffset.z=sign*.65f*e;k.rootOffset.y-=.34f*e;}
- float stride=move==KeeperMove::Shuffle?.16f*e:0;
- set(Joint::HipL,-.08f-stride*(left?1:0),0,crouch);
- set(Joint::HipR,.08f+stride*(left?0:1),0,crouch);
- set(Joint::KneeL,0,0,-2*crouch);set(Joint::KneeR,0,0,-2*crouch);
- set(Joint::AnkleL,0,0,crouch);set(Joint::AnkleR,0,0,crouch);
- set(Joint::ShoulderL,-spread,0,reach);set(Joint::ShoulderR,spread,0,reach);
- set(Joint::ElbowL,0,0,.38f*(1-.7f*e));set(Joint::ElbowR,0,0,.38f*(1-.7f*e));
- set(Joint::Spine,0,0,-.10f);set(Joint::Chest,0,0,-.035f);
- if(move==KeeperMove::Dive){set(Joint::Pelvis,sign*.85f*e,0,0);set(Joint::Spine,sign*.22f*e,0,-.10f);}
- return k;
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(Joint::Pelvis,hipRoll,hipYaw,0);
+ set(Joint::HipL,-spreadL*.65f,0,hl);set(Joint::HipR,spreadR*.65f,0,hr);
+ set(Joint::KneeL,0,0,kl);set(Joint::KneeR,0,0,kr);
+ set(Joint::AnkleL,0,0,al);set(Joint::AnkleR,0,0,ar);
+ set(Joint::ShoulderL,-spreadL,0,armL);set(Joint::ShoulderR,spreadR,0,armR);
+ set(Joint::ElbowL,0,0,el);set(Joint::ElbowR,0,0,er);
+ set(Joint::WristL,0,.08f*pulse[f],-.08f*pulse[f]);set(Joint::WristR,0,-.08f*pulse[f],-.08f*pulse[f]);
+ set(Joint::Spine,roll,0,spine);set(Joint::Chest,roll*.4f,0,chest);
+ set(Joint::Head,-roll*.7f,0,head);
+ k.rootOffset={x,y,z};return k;
 }
 template<KeeperMove M,bool L> inline const AnimationClip& keeper_variant(){
- static const AnimationKey keys[]={keeper_key(0,M,L),keeper_key(1,M,L),keeper_key(2,M,L),keeper_key(3,M,L),keeper_key(4,M,L),keeper_key(5,M,L),keeper_key(6,M,L)};
- static const AnimationClip c{M==KeeperMove::Ready?"Keeper ready":M==KeeperMove::Shuffle?(L?"Keeper shuffle left":"Keeper shuffle right"):M==KeeperMove::Low?"Keeper low catch":M==KeeperMove::High?"Keeper high catch":L?"Keeper dive left":"Keeper dive right",keys[6].time,keys,7,M==KeeperMove::Ready||M==KeeperMove::Shuffle};return c;
+ static const AnimationKey keys[]={keeper_key(0,M,L),keeper_key(1,M,L),keeper_key(2,M,L),keeper_key(3,M,L),keeper_key(4,M,L),keeper_key(5,M,L),keeper_key(6,M,L),keeper_key(7,M,L),keeper_key(8,M,L),keeper_key(9,M,L),keeper_key(10,M,L),keeper_key(11,M,L),keeper_key(12,M,L)};
+ static const AnimationClip c{M==KeeperMove::Ready?"Keeper ready":M==KeeperMove::Shuffle?(L?"Keeper shuffle left":"Keeper shuffle right"):M==KeeperMove::Low?"Keeper low catch":M==KeeperMove::High?"Keeper high catch":L?"Keeper dive left":"Keeper dive right",keys[12].time,keys,13,M==KeeperMove::Ready||M==KeeperMove::Shuffle};return c;
 }
 // Layered upper-body orientation relative to the actor's forward (+X).
 // Input is a horizontal direction in model coordinates, not a world angle.
