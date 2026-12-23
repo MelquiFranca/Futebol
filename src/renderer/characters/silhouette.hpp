@@ -252,9 +252,34 @@ template<unsigned C> void build_beard(MeshBuffer<C>& m,BeardStyle style,RGB colo
   }
  }
 }
+// Jersey shell follows the athletic torso with fabric ease and alternating
+// shallow compression folds near the waist. No duplicate bare torso.
+template<unsigned C> void build_jersey(MeshBuffer<C>& m,RGB shirt){
+ ProfileRing fabric[14];for(unsigned i=0;i<14;++i){fabric[i]=torso_profile[i];if(i<12){fabric[i].depth+=.008f;fabric[i].width+=.009f;}}
+ fabric[1].depth+=.006f;fabric[3].depth+=.007f;fabric[4].width+=.006f;
+ loft(m,fabric,shirt);
+ const RGB trim{shirt.r*.66f,shirt.g*.66f,shirt.b*.66f};
+ // Raised ribbed crew-neck band; inner radius overlaps the neck, not the face.
+ const ProfileRing collar[]={{1.466f,0,0,.091f,.093f},{1.477f,0,0,.089f,.090f},{1.489f,0,0,.083f,.084f}};
+ // Open annular strip avoids a solid disk across the neck.
+ IndexedMesh<75,288> ring;
+ for(unsigned j=0;j<3;++j){float x=1,z=0;for(unsigned i=0;i<=24;++i){if(i==24){x=1;z=0;}ring.add(profile_point(collar[j],x,z),float(i)/24,float(j)/2);float nx=x*.965925826f-z*.258819045f;z=x*.258819045f+z*.965925826f;x=nx;}}
+ for(unsigned j=0;j<2;++j)for(unsigned i=0;i<24;++i){unsigned a=j*25+i,b=a+1,c=b+25,e=a+25;ring.triangle(a,e,c);ring.triangle(a,c,b);}
+ ring.normals();for(unsigned j=0;j<3;++j){unsigned a=j*25,b=a+24;auto n=unit(ring.vertices[a].normal+ring.vertices[b].normal);ring.vertices[a].normal=ring.vertices[b].normal=n;}ring.append(m,trim);
+}
+template<unsigned C> void build_sleeve(MeshBuffer<C>& m,float side,RGB shirt){
+ ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=shoulder_profile[i];fabric[i].z*=side;fabric[i].depth+=.007f;fabric[i].width+=.007f;}
+ fabric[1].depth+=.005f;fabric[2].width+=.004f;
+ loft(m,fabric,shirt);
+ const RGB trim{shirt.r*.66f,shirt.g*.66f,shirt.b*.66f};
+ ProfileRing cuff[]={fabric[0],fabric[0],fabric[0]};
+ cuff[0].y-=.004f;cuff[1].y+=.004f;cuff[2].y+=.012f;
+ for(unsigned i=0;i<3;++i){cuff[i].depth+=.003f;cuff[i].width+=.003f;}
+ loft<16>(m,cuff,trim);
+}
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
- loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
+ build_jersey(m,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
@@ -263,7 +288,7 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  float jawScale=id.face==1?1.12f:id.face==2?.87f:1.f;
  for(unsigned i=faceStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.65f-v.y)/.12f,0,1);v.z*=1+(jawScale-1)*weight;}
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
- mirrored_profile(m,shoulder_profile,s,shirt);
+ build_sleeve(m,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);
  build_hand(m,s,skin);
  leg_section(m,calf_profile,s,sock);

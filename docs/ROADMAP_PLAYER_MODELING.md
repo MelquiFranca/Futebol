@@ -97,3 +97,6 @@ Cinco tons de pele, cinco cores de cabelo e barba, quatro cores de olhos, três 
 
 ### Correção da etapa 12 — cobertura occipital e nuca
 Todos os seis penteados recebem seis anéis posteriores de 16 segmentos, entre 1,555 e 1,750 m, com espessura reduzida para raspado e moicano. A extensão permanece atrás da face e se sobrepõe à base superior. Teste de cobertura posterior em três alturas e ausência de invasão facial. Revisão visual e CI pendentes.
+
+## Etapa 14 — camisa, gola e mangas
+Casca da camisa com folga de 8–9 mm, dobras rasas na cintura, gola redonda aberta em faixa de três anéis, mangas com folga e punhos contrastantes. 864 vértices adicionais (288 gola e 288 por punho). Sem duplicar torso de pele. Testes de orçamento e abertura da gola. Costuras finas, texturas e outros tipos de gola ficam para acabamento; CI e revisão visual pendentes.

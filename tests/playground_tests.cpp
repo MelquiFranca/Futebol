@@ -105,5 +105,8 @@ int main(){
         napeCovered=napeCovered&&low&&mid&&upper&&faceClear&&!hairMesh.overflow;
     }
     check(napeCovered,"all hairstyles cover posterior skull toward nape without facial intrusion");
+    static CharacterMesh jersey,sleeve;characters::build_jersey(jersey,{.22f,.48f,.72f});characters::build_sleeve(sleeve,1,{.22f,.48f,.72f});
+    bool collarOpen=true;unsigned collarVertices=0;for(unsigned i=0;i<jersey.count;++i){auto v=jersey.data[i];if(v.y>1.48f){++collarVertices;collarOpen=collarOpen&&(v.x*v.x+v.z*v.z>.006f);}}
+    check(!jersey.overflow&&!sleeve.overflow&&jersey.count==2304&&sleeve.count==1152&&collarVertices>0&&collarOpen,"jersey shell open collar and sleeve trim");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
