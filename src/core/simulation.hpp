@@ -1,11 +1,6 @@
 #pragma once
-#include "physics/ball.hpp"
+#include "gameplay/player/controller.hpp"
 namespace futebol {
-struct Vec2 { double x{}, z{}; };
-struct Input { double x{}, z{}; bool sprint{}; };
-struct State { Vec2 position{}, previous{}; unsigned ticks{}; };
-struct Config { double speed{5.0}, sprint_multiplier{1.6}, half_length{20.0}, half_width{12.0}; };
-// Foundation only: a diagnostic marker, not the final character controller.
 class Simulation {
 public:
     static constexpr double step = 1.0 / 120.0;
@@ -21,6 +16,8 @@ public:
     [[nodiscard]] double alpha() const noexcept { return accumulator_ / step; }
     [[nodiscard]] unsigned dropped() const noexcept { return dropped_; }
     [[nodiscard]] double discarded_seconds() const noexcept { return discarded_; }
+    const Config& config() const noexcept { return config_; }
+    Vec2 facing() const noexcept { return unit(state_.previous_facing+(state_.facing-state_.previous_facing)*alpha()); }
     physics::Ball& ball() noexcept { return ball_; }
     const physics::Ball& ball() const noexcept { return ball_; }
 private:

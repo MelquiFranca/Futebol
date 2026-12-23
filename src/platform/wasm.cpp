@@ -3,7 +3,7 @@ namespace { futebol::Simulation sim; }
 futebol::Simulation& game_simulation(){return sim;}
 extern "C" {
 void game_reset(){sim.reset();}
-void game_config(double speed,double sprint){sim.configure({speed,sprint,20,12});}
+void game_config(double speed,double sprint){auto c=sim.config();c.speed=speed;c.sprint_multiplier=sprint;sim.configure(c);}
 unsigned game_advance(double seconds,double x,double z,int sprint){return sim.advance(seconds,{x,z,sprint!=0});}
 void game_pause(int value){sim.pause(value!=0);}
 double game_x(){return sim.interpolated().x;}
@@ -14,6 +14,13 @@ unsigned game_ticks(){return sim.state().ticks;}
 unsigned game_dropped(){return sim.dropped();}
 double game_discarded(){return sim.discarded_seconds();}
 double game_alpha(){return sim.alpha();}
+void game_player_config(double acceleration,double braking,double agility,double turn,double sprint_turn,double curve,int collisions){auto c=sim.config();c.acceleration=acceleration;c.braking=braking;c.agility=agility;c.turn_rate=turn;c.sprint_turn_factor=sprint_turn;c.response_curve=curve;c.collisions=collisions!=0;sim.configure(c);}
+double game_player_speed(){return futebol::magnitude(sim.state().velocity);}
+double game_player_vx(){return sim.state().velocity.x;}
+double game_player_vz(){return sim.state().velocity.z;}
+double game_player_fx(){return sim.state().facing.x;}
+double game_player_fz(){return sim.state().facing.z;}
+unsigned game_player_contacts(){return sim.state().contacts;}
 void game_ball_place(double x,double y,double z){sim.ball().reset({x,y,z});}
 void game_ball_launch(double x,double y,double z,double spin){if(!sim.paused())sim.ball().launch({x,y,z},{0,spin,0});}
 void game_ball_config(double gravity,double restitution,double rolling,double drag,double magnus){auto c=sim.ball().config;c.gravity=gravity;c.restitution=restitution;c.rolling=rolling;c.drag=drag;c.magnus=magnus;sim.ball().configure(c);}

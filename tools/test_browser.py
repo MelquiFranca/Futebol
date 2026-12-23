@@ -21,6 +21,13 @@ with sync_playwright() as p:
         page.locator('#balltests').click();page.wait_for_function("document.querySelector('#ballResults').dataset.passed !== undefined")
         assert page.locator('#ballResults').get_attribute('data-passed')=='true', page.locator('#ballResults').inner_text()
         assert '12/12' in page.locator('#ballResults').inner_text()
+        page.locator('#playertests').click();page.wait_for_function("document.querySelector('#playerResults').dataset.passed !== undefined")
+        assert page.locator('#playerResults').get_attribute('data-passed')=='true', page.locator('#playerResults').inner_text()
+        assert '12/12' in page.locator('#playerResults').inner_text()
+        page.locator('#playerDebug').check()
+        page.wait_for_timeout(100)
+        assert page.locator('#field').get_attribute('data-gl-error')=='0'
+        page.locator('#playerDebug').uncheck()
         page.locator('#lob').click()
         page.wait_for_function("+document.querySelector('#ballDetail').dataset.height > 0.15")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
@@ -28,13 +35,21 @@ with sync_playwright() as p:
         if mobile:
             # Real Chromium touch events through CDP, emulating a phone.
             cdp=context.new_cdp_session(page);button=page.locator('[data-dir=right]');button.scroll_into_view_if_needed();r=button.bounding_box();x=r['x']+r['width']/2;y=r['y']+r['height']/2
-            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(350);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_function("parseFloat(document.querySelector('#detail').textContent.split('X: ')[1]) > 0.4", timeout=10000);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         else:
-            page.keyboard.down('KeyD');page.wait_for_timeout(350);page.keyboard.up('KeyD')
+            page.keyboard.down('KeyD');page.wait_for_function("parseFloat(document.querySelector('#detail').textContent.split('X: ')[1]) > 0.4", timeout=10000);page.keyboard.up('KeyD')
         pos=float(re.search(r'X: ([\d.-]+)',page.locator('#detail').inner_text())[1]);assert pos>0.3, pos
+        page.wait_for_function("+document.querySelector('#playerDetail').dataset.speed < 0.01", timeout=10000)
+        if mobile:
+            page.locator('#reset').click()
+            stick=page.locator('#joystick');stick.scroll_into_view_if_needed();r=stick.bounding_box()
+            x=r['x']+r['width']*.85;y=r['y']+r['height']*.5
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+            page.wait_for_function("parseFloat(document.querySelector('#detail').textContent.split('X: ')[1]) > 0.4",timeout=10000)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         page.locator('#pause').click();ticks=page.locator('#ticks').inner_text();page.wait_for_timeout(200);assert page.locator('#ticks').inner_text()==ticks
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
         assert not errors,errors
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12; live lob; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12; live lob and analog; pause; no JS errors; no horizontal overflow')
         context.close()
     browser.close()

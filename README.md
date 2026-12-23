@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.0.3 Ball Physics
+# Futebol 2.0 — 0.0.4 Player Controller
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Apenas um jogador é controlável; a bola tem física independente, os outros jogadores são estáticos.
 
@@ -61,6 +61,13 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Simulação de bola a 120 Hz no mesmo núcleo C++: gravidade, impulso, restituição, resistência ao rolamento, arrasto quadrático, Magnus, amortecimento angular e CCD com chão e cápsulas das traves.
 - CTest inclui testes de física da bola; testes WebAssembly independentes acessíveis no laboratório. Veja docs/BALL_PHYSICS.md.
 - O raio físico é 0,11 m; representação visual de 0,15 m para leitura em telas pequenas. O modelo ainda não simula orientação visual do giro, deformação ou rede.
+
+## Player Controller — movimentação
+- Controlador cinemático C++ a 120 Hz: aceleração, frenagem, agilidade, orientação limitada, sprint e resposta analógica.
+- Colisões contínuas de círculos no plano X/Z com nove personagens estáticos e postes; deslizamento tangencial e limites do campo considerando o raio do jogador.
+- Web: analógico virtual e direcionais por toque; parâmetros de movimento, três presets de agilidade, telemetria e volumes de colisão. F1 no desktop alterna a visualização de debug. Configuração desktop em config/foundation.cfg.
+- Os controles permanecem orientados aos eixos do campo, independentemente da câmera.
+- Ainda não há animação de passos, fadiga, contato com a bola nem controle dos outros jogadores. Ver docs/PLAYER_CONTROLLER.md.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

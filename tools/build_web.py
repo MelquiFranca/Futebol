@@ -3,7 +3,7 @@
 import base64, os, pathlib, subprocess
 root = pathlib.Path(__file__).resolve().parents[1]
 out = root / 'dist'; out.mkdir(exist_ok=True)
-exports = 'reset config advance pause x z raw_x raw_z ticks dropped discarded alpha field field_count actors actors_count camera ball_place ball_launch ball_config ball_x ball_y ball_z ball_speed ball_vx ball_vy ball_vz ball_spin ball_contacts ball_grounded ball_trail_count'.split()
+exports = 'reset config advance pause x z raw_x raw_z ticks dropped discarded alpha field field_count actors actors_count camera ball_place ball_launch ball_config ball_x ball_y ball_z ball_speed ball_vx ball_vy ball_vz ball_spin ball_contacts ball_grounded ball_trail_count player_config player_speed player_vx player_vz player_fx player_fz player_contacts'.split()
 cmd = [os.environ.get('CXX_WASM','clang++'), '--target=wasm32', '-std=c++23', '-O2', '-nostdlib', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-I'+str(root/'src'), str(root/'src/core/simulation.cpp'), str(root/'src/platform/wasm.cpp'), str(root/'src/platform/playground_wasm.cpp'), '-Wl,--no-entry', *['-Wl,--export=game_'+x for x in exports], '-o',str(out/'core.wasm')]
 subprocess.run(cmd,check=True)
 html=(root/'web/index.template.html').read_text(encoding='utf-8'); html=html.replace('__PLAYGROUND_JS__',(root/'web/playground.js').read_text(encoding='utf-8')); html=html.replace('__WASM_BASE64__',base64.b64encode((out/'core.wasm').read_bytes()).decode())

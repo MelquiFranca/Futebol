@@ -1,0 +1,109 @@
+#pragma once
+#include "physics/ball.hpp"
+namespace futebol {
+struct Vec2 { double x{},z{}; };
+inline Vec2 operator+(Vec2 a,Vec2 b){return {a.x+b.x,a.z+b.z};}
+inline Vec2 operator-(Vec2 a,Vec2 b){return {a.x-b.x,a.z-b.z};}
+inline Vec2 operator*(Vec2 a,double s){return {a.x*s,a.z*s};}
+inline double dot(Vec2 a,Vec2 b){return a.x*b.x+a.z*b.z;}
+inline double magnitude(Vec2 a){return physics::length({a.x,0,a.z});}
+inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
+inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
+struct Input { double x{},z{}; bool sprint{}; };
+struct State {
+    Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
+    unsigned ticks{},contacts{};
+};
+struct Config {
+    double speed{5},sprint_multiplier{1.6},half_length{20},half_width{12};
+    double acceleration{20},braking{26},agility{32},turn_rate{720},sprint_turn_factor{.65},response_curve{1};
+    bool collisions{true};
+};
+// One roster definition for rendering and collision; static teammates/opponents in v0.0.4.
+struct Actor {Vec2 position;bool blue;};
+inline Actor static_actor(int i,double l,double w){
+    double side=i%2?1:-1;
+    if(i<4)return {{-l*(i<2?.46:.78),side*w*.43},true};
+    int j=i-4;side=j%2?1:-1;
+    return {{j==4?l*.9:l*(j<2?.28:.60),j==4?0:side*w*.48},false};
+}
+class PlayerController {
+public:
+    static constexpr double radius=.35;
+    static void configure(Config& c){
+        c.speed=clamp_value(c.speed,.1,20);c.sprint_multiplier=clamp_value(c.sprint_multiplier,1,3);
+        c.half_length=clamp_value(c.half_length,1,100);c.half_width=clamp_value(c.half_width,1,100);
+        c.acceleration=clamp_value(c.acceleration,1,100);c.braking=clamp_value(c.braking,1,100);
+        c.agility=clamp_value(c.agility,1,100);c.turn_rate=clamp_value(c.turn_rate,90,1080);
+        c.sprint_turn_factor=clamp_value(c.sprint_turn_factor,.2,1);c.response_curve=clamp_value(c.response_curve,0,1);
+    }
+    static Vec2 input_direction(Input in,double curve){
+        Vec2 v{in.x==in.x?clamp_value(in.x,-1,1):0,in.z==in.z?clamp_value(in.z,-1,1):0};
+        double m=magnitude(v);if(m>1){v=v*(1/m);m=1;}
+        // Blend linear and quadratic response without pow, preserving direction and full deflection.
+        return v*(1-curve+curve*m);
+    }
+    static Vec2 turn(Vec2 from,Vec2 to,double degrees,double dt){
+        if(magnitude(to)<1e-8)return from;
+        from=unit(from);to=unit(to);if(magnitude(from)<.5)return to;
+        double a=degrees*dt*.017453292519943295;
+        double a2=a*a;
+        // a <= 0.158 rad at 120 Hz; bounded polynomial rotation, no libc in WASM.
+        double co=1-a2/2+a2*a2/24,si=a*(1-a2/6+a2*a2/120);
+        if(dot(from,to)>=co)return to;
+        double sign=from.x*to.z-from.z*to.x>=0?1:-1;
+        return unit({from.x*co-from.z*si*sign,from.x*si*sign+from.z*co});
+    }
+    static void bounds(State& s,const Config& c){
+        const double l=c.half_length-radius,w=c.half_width-radius;
+        double x=clamp_value(s.position.x,-l,l),z=clamp_value(s.position.z,-w,w);
+        if(x!=s.position.x&&s.velocity.x*s.position.x>0)s.velocity.x=0;
+        if(z!=s.position.z&&s.velocity.z*s.position.z>0)s.velocity.z=0;
+        s.position={x,z};
+    }
+    static bool sweep(Vec2 p,Vec2 d,Vec2 center,double R,double& t,Vec2& normal){
+        Vec2 a=p-center;double dist=magnitude(a);
+        if(dist<R-1e-8){normal=dist>1e-8?a*(1/dist):Vec2{1,0};t=0;return true;}
+        double aa=dot(d,d),bb=dot(a,d),cc=dot(a,a)-R*R;
+        if(aa<1e-16||bb>=0)return false;
+        double disc=bb*bb-aa*cc;if(disc<0)return false;
+        double root=disc>1?disc:1;for(int i=0;i<32;++i)root=(root+disc/root)*.5;
+        double hit=(-bb-root)/aa;if(hit<0)hit=0;if(hit>t)return false;
+        normal=unit(a+d*hit);if(magnitude(normal)<.5)return false;t=hit;return true;
+    }
+    static void move(State& s,const Config& c,double dt){
+        if(!c.collisions){s.position=s.position+s.velocity*dt;bounds(s,c);return;}
+        double remaining=dt;
+        for(int k=0;k<5&&remaining>1e-8;++k){
+            Vec2 d=s.velocity*remaining,normal{},center{};double t=1,R=0;bool hit=false;
+            for(int i=0;i<13;++i){
+                Vec2 q;double r;
+                if(i<9){q=static_actor(i,c.half_length,c.half_width).position;r=2*radius;}
+                else{int j=i-9;q={j<2?-c.half_length:c.half_length,(j%2?1:-1)*c.half_width*.25};r=radius+.055;}
+                double at=t;Vec2 n;
+                if(sweep(s.position,d,q,r,at,n)){t=at;normal=n;center=q;R=r;hit=true;}
+            }
+            s.position=s.position+d*t;
+            if(!hit)break;
+            ++s.contacts;
+            s.position=center+normal*(R+.0001);
+            double vn=dot(s.velocity,normal);if(vn<0)s.velocity=s.velocity-normal*vn;
+            remaining*=1-t;
+        }
+        bounds(s,c);
+    }
+    static void step(State& s,Input in,const Config& c,double dt){
+        s.previous=s.position;s.previous_facing=s.facing;
+        Vec2 wish=input_direction(in,c.response_curve);
+        double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
+        Vec2 target=wish*limit;
+        double rate=c.acceleration;
+        if(m<1e-8||magnitude(target)<v-1e-8)rate=c.braking;
+        if(m>1e-8&&v>1e-8&&dot(unit(wish),unit(s.velocity))<.75)rate=c.agility;
+        Vec2 delta=target-s.velocity;double d=magnitude(delta);
+        if(d<=rate*dt)s.velocity=target;else s.velocity=s.velocity+delta*(rate*dt/d);
+        if(m>1e-8)s.facing=turn(s.facing,wish,c.turn_rate*(in.sprint?c.sprint_turn_factor:1),dt);
+        move(s,c,dt);
+    }
+};
+}
