@@ -154,9 +154,11 @@ int main(){
     bool bodyOptions=true;characters::Identity variant{};
     for(unsigned body=0;body<3;++body)for(unsigned height=0;height<3;++height){
       variant.body=body;variant.height=height;build_character_lab(lab,characters::HairStyle::Classic,variant);
-      float top=0;for(unsigned i=0;i<lab.count;++i)if(lab.data[i].material!=20.f)top=std::max(top,lab.data[i].y);
+      float top=0,skinTop=0;for(unsigned i=0;i<lab.count;++i){auto v=lab.data[i];if(v.material!=20.f)top=std::max(top,v.y);if(v.material==14.f)skinTop=std::max(skinTop,v.y);}
       float expected=height==1?1.70f:height==2?1.90f:1.80f;
-      bodyOptions=bodyOptions&&!lab.overflow&&std::abs(top-expected)<.025f;
+      // Classic crown reaches 1.825 m at nominal 1.80 m stature.
+      float expectedHair=1.825f*expected/1.80f;
+      bodyOptions=bodyOptions&&!lab.overflow&&std::abs(skinTop-expected)<.025f&&std::abs(top-expectedHair)<.001f;
     }
     check(bodyOptions&&!characters::set_identity(variant,6,3)&&!characters::set_identity(variant,7,3),"nine body and height combinations");
     unsigned lodCounts[3]={};bool lodValid=true;
