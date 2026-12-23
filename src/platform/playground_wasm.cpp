@@ -14,7 +14,8 @@ void game_character_hair(unsigned style){if(style>=6)return;auto next=static_cas
 const float* game_character_lab(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle,identity);return &characterMesh.data[0].x;}
 unsigned game_character_lab_count(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle,identity);return characterMesh.count;}
 static futebol::render::CharacterMesh animationMeshes[2];
-const float* game_animation_lab(unsigned only,unsigned step){auto& m=animationMeshes[only?1:0];static unsigned previous=99;if(step>10)step=10;if(!m.count||(only&&previous!=step)){futebol::render::build_animation_lab(m,only!=0,float(step)/10);if(only)previous=step;}return &m.data[0].x;}
+const float* game_animation_lab(unsigned only,unsigned step){auto& m=animationMeshes[only?1:0];static unsigned previous=99;if(step>10)step=10;if(!only){if(!m.count)futebol::render::build_skinned_model(m);}else if(!m.count||previous!=step){futebol::render::build_animation_lab(m,true,float(step)/10);previous=step;}return &m.data[0].x;}
+const float* game_skin_palette(unsigned step){static futebol::render::characters::SkinPalette palette;palette=futebol::render::characters::skin_palette(futebol::render::characters::diagnostic_pose(float(step>10?10:step)/10));return palette.bones[0].m;}
 unsigned game_animation_lab_count(unsigned only,unsigned step){game_animation_lab(only,step);return animationMeshes[only?1:0].count;}
 const float* game_character_camera(float aspect,float orbit,float elevation,float zoom){static futebol::render::Mat4 m;m=futebol::render::character_camera(aspect,orbit,elevation,zoom);return m.m;}
 const float* game_light_matrices(){static futebol::render::Mat4 m[4];for(int i=0;i<4;++i)m[i]=futebol::render::light_matrix(i);return m[0].m;}
