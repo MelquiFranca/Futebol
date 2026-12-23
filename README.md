@@ -151,3 +151,5 @@ Quatro refletores com iluminação por fragmento e sombras analíticas suaves de
 PC é a plataforma principal. Navegador é laboratório auxiliar. Desktop usa shadow maps 2048² por refletor; navegador em qualidade alta usa 1024².
 
 HDR/Bloom: renderização intermediária RGBA16F, blur separável e tone mapping ACES aproximado no desktop e no modo alto WebGL compatível.
+
+SSAO: oclusão de contato por profundidade com 16 amostras hemisféricas, integrada à composição HDR no desktop e navegador alto compatível.

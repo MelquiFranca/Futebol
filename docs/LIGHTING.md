@@ -9,3 +9,6 @@ Desktop usa framebuffer RGBA16F com profundidade, extração de brilho acima de 
 
 ## Volumetria
 Ray marching de 16 amostras por pixel na composição HDR, limitado pela profundidade da cena e pela altura da névoa. Quatro cones, atenuação e consulta aos mapas de sombra, densidade exponencial por altura. Desktop e Web alto com HDR e sombras disponíveis. Não há ainda densidade local vinculada às partículas; custo e banding pendentes de avaliação. Correção preventiva de ordem de inclusão de cmath no desktop após falha MSVC.
+
+## SSAO
+Oclusão ambiental em espaço de tela no passe de composição HDR: reconstrução de posição pelo depth buffer, normal geométrica por diferenças de profundidade com seleção do vizinho mais próximo, 16 amostras hemisféricas determinísticas, raio de 0,18 a 1 m, bias de 3,5 cm e redução máxima de 42%. Aplicada antes do bloom e da dispersão volumétrica; não altera a física. Desktop HDR e navegador alto compatível. Sem filtro temporal ou bilateral dedicado; não considera geometria fora da tela. Custo e aparência em GPU física pendentes.
