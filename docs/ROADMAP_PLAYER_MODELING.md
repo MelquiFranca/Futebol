@@ -138,3 +138,6 @@ Dois anéis superiores das pernas afunilados em profundidade e largura, com cent
 
 ### Refinamento de cintura e comprimento
 Folga lateral da camisa na cintura reduzida de 60 para 24 mm por lado; profundidade adicional de 42 para 20 mm. Folga do quadril reduzida de 26 para 12 mm e cós mais discreto. Inserções superiores reajustadas. Barra do short 45 mm mais baixa, com transição gradual nos anéis seguintes; abertura e anatomia preservadas. Testes de comprimento, folga e inserção atualizados. CI e inspeção visual pendentes.
+
+### Reconstrução anatômica da junção pélvica
+Substituição do quadril fechado e sobreposto por superfície aberta com perímetro compartilhado com os dois ramos do short. Raízes das pernas convergem para costura central e arco externo do quadril; removidos tampões e cós volumoso separado. Comprimento e abertura inferior mantidos. Teste de coincidência da junção e simetria; CI e inspeção visual pendentes.

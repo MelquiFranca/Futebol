@@ -117,7 +117,7 @@ int main(){
     float shortsBottom=2,sockTop=0,sockBottom=2;
     for(unsigned i=0;i<shortsLeg.count;++i)shortsBottom=std::min(shortsBottom,shortsLeg.data[i].y);
     for(unsigned i=0;i<sockMesh.count;++i){sockTop=std::max(sockTop,sockMesh.data[i].y);sockBottom=std::min(sockBottom,sockMesh.data[i].y);}
-    check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==672&&sockMesh.count==1152&&waistMesh.count==1152,"retro shorts hems waistband and sock bands");
+    check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==576&&sockMesh.count==1152&&waistMesh.count==384,"retro shorts hems waistband and sock bands");
     check(std::abs(shortsBottom-.682f)<.001f&&std::abs(sockTop-.43f)<.001f&&std::abs(sockBottom-.09f)<.001f,"retro garment lengths preserve exposed thigh and ankle");
     build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"retro garments fit character budget");
     static CharacterMesh bootA,bootB;characters::build_boot(bootA,1,{.16f,.18f,.21f});characters::build_boot(bootB,-1,{.16f,.18f,.21f});
@@ -144,14 +144,12 @@ int main(){
     auto looseHem=characters::shorts_fabric_ring(0),looseShirt=characters::jersey_fabric_ring(3);
     check(looseHem.depth>characters::thigh_shorts_profile[0].depth+.03f&&looseHem.width>characters::thigh_shorts_profile[0].width+.025f&&looseShirt.width>characters::torso_profile[3].width+.020f&&looseShirt.width<characters::torso_profile[3].width+.028f,"relaxed garment ease");
     bool hipInsertion=true;
-    for(unsigned k=3;k<5;++k){
-      auto r=characters::shorts_fabric_ring(k);
-      float hipX=k==3?-.0196667f:-.0186667f,hipDepth=k==3?.1168f:.1353f,hipWidth=k==3?.1692933f:.1906f;
-      for(unsigned j=0;j<16;++j){float a=float(j)*6.2831853f/16.f;float x=(r.x+r.depth*std::cos(a)-hipX)/hipDepth,z=(r.z+r.width*std::sin(a))/hipWidth;
-        // Uppermost ring is fully buried; lower transition only checks lateral excess.
-        if(k==4)hipInsertion=hipInsertion&&x*x+z*z<.94f;else hipInsertion=hipInsertion&&std::abs(z)<1.08f;
-      }
+    for(unsigned j=0;j<=8;++j){float a=float(j)*3.14159265f/8.f;
+      auto p=characters::shorts_root_point(std::cos(a),std::sin(a),1);
+      auto q=characters::shorts_root_point(std::cos(a),std::sin(a),-1);
+      auto w=characters::profile_point(characters::shorts_join,std::cos(a),std::sin(a));
+      hipInsertion=hipInsertion&&std::abs(p.x-w.x)<.0001f&&std::abs(p.z-w.z)<.0001f&&std::abs(p.z+q.z)<.0001f;
     }
-    check(hipInsertion,"shorts upper insertion tapered into pelvis");
+    check(hipInsertion,"continuous shared shorts pelvis boundary");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

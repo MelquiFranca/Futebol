@@ -331,15 +331,24 @@ inline ProfileRing shorts_fabric_ring(unsigned i){
  if(i==4){r.x=-.016f;r.z=.070f;r.width=.080f;r.depth=.085f;}
  return r;
 }
-// Open tube with a folded inner lip rather than a solid disk at the thigh.
+// Shared pelvis/leg boundary: outer half ellipse, inner crotch seam.
+// The two mirrored leg roots meet the same waist perimeter without caps.
+inline constexpr ProfileRing shorts_join{.915f,-.020f,0,.130f,.184f};
+inline V3 shorts_root_point(float x,float z,float side){
+ return {shorts_join.x+x*shorts_join.depth,shorts_join.y,side*(z>0?z*shorts_join.width:0.f)};
+}
 template<unsigned C> void build_shorts_leg(MeshBuffer<C>& m,float side,RGB color){
- ProfileRing fabric[5];for(unsigned i=0;i<5;++i){fabric[i]=shorts_fabric_ring(i);fabric[i].z*=side;}
- auto strip=[&](ProfileRing a,ProfileRing b,RGB tint){
+ ProfileRing fabric[3];for(unsigned i=0;i<3;++i){fabric[i]=shorts_fabric_ring(i);fabric[i].z*=side;}
+ auto strip=[&](ProfileRing a,ProfileRing b,RGB tint,bool root=false){
  float x=1,z=0;for(unsigned i=0;i<16;++i){float nx=x*.923879533f-z*.382683432f,nz=x*.382683432f+z*.923879533f;
  if(i==15){nx=1;nz=0;}
- m.quad(profile_point(a,x,z),profile_point(b,x,z),profile_point(b,nx,nz),profile_point(a,nx,nz),tint);x=nx;z=nz;}
+ auto p=profile_point(a,x,z*side),q=profile_point(a,nx,nz*side);
+ auto u=root?shorts_root_point(x,z,side):profile_point(b,x,z*side);
+ auto v=root?shorts_root_point(nx,nz,side):profile_point(b,nx,nz*side);
+ if(side>0)m.quad(p,u,v,q,tint);else m.quad(q,v,u,p,tint);x=nx;z=nz;}
  };
- for(unsigned i=0;i<4;++i)strip(fabric[i],fabric[i+1],color);
+ for(unsigned i=0;i<2;++i)strip(fabric[i],fabric[i+1],color);
+ strip(fabric[2],fabric[2],color,true);
  ProfileRing lip=fabric[0],inner=lip,inside=lip;lip.y-=.003f;lip.depth+=.002f;lip.width+=.002f;
  inner.y=lip.y;inner.depth-=.006f;inner.width-=.006f;
  inside=inner;inside.y+=.015f;
@@ -347,12 +356,10 @@ template<unsigned C> void build_shorts_leg(MeshBuffer<C>& m,float side,RGB color
  strip(lip,fabric[0],trim);strip(inner,lip,trim);strip(inside,inner,trim);
 }
 template<unsigned C> void build_shorts_waist(MeshBuffer<C>& m,RGB color){
- ProfileRing fabric[6];for(unsigned i=0;i<6;++i){fabric[i]=pelvis_profile[i];float ease=i<4?.012f:.006f;fabric[i].depth+=ease;fabric[i].width+=ease;fabric[i].back=0;}
- loft(m,fabric,color);
- ProfileRing band[]={fabric[3],fabric[4],fabric[4]};
- band[0].y=.968f;band[1].y=.981f;band[2].y=.994f;
- for(auto& r:band){r.depth+=.003f;r.width+=.003f;}
- loft<16>(m,band,{color.r*.76f,color.g*.76f,color.b*.76f});
+ const ProfileRing fabric[]={shorts_join,{.945f,-.018f,0,.132f,.187f},{.975f,-.012f,0,.124f,.180f},{1.000f,-.006f,0,.119f,.173f},{1.025f,.002f,0,.115f,.153f}};
+ // Open lower edge exactly matches the two outer leg arcs.
+ for(unsigned j=0;j<4;++j){float x=1,z=0;for(unsigned i=0;i<16;++i){float nx=x*.923879533f-z*.382683432f,nz=x*.382683432f+z*.923879533f;if(i==15){nx=1;nz=0;}
+ m.quad(profile_point(fabric[j],x,z),profile_point(fabric[j+1],x,z),profile_point(fabric[j+1],nx,nz),profile_point(fabric[j],nx,nz),color);x=nx;z=nz;}}
 }
 template<unsigned C> void build_sock(MeshBuffer<C>& m,float side,RGB color,RGB stripe){
  ProfileRing fabric[7];for(unsigned i=0;i<7;++i){fabric[i]=calf_profile[i];if(i>0&&i<6){fabric[i].depth+=.002f;fabric[i].width+=.002f;}}
