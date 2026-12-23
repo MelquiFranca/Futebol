@@ -433,15 +433,20 @@ int main(){
     characters::AnimationPlayer lodPlayer;lodPlayer.select(characters::walk_clip());lodPlayer.seek(.101f);
     auto fullPose=lodPlayer.pose();unsigned fullCount=lodPlayer.poseEvaluations;
     auto cachedFull=lodPlayer.pose_for_distance(40,true);
-    bool lodValid=lodPlayer.poseEvaluations==fullCount;
-    for(unsigned j=0;j<characters::joint_count;++j){auto delta=fullPose.position(j)-cachedFull.position(j);lodValid=lodValid&&dot(delta,delta)<1e-8f;}
+    bool animationLodValid=lodPlayer.poseEvaluations==fullCount;
+    for(unsigned j=0;j<characters::joint_count;++j){auto delta=fullPose.position(j)-cachedFull.position(j);animationLodValid=animationLodValid&&dot(delta,delta)<1e-8f;}
     lodPlayer.pose_for_distance(30);unsigned reducedCount=lodPlayer.reducedEvaluations;
     lodPlayer.seek(.11f);lodPlayer.pose_for_distance(30);
-    lodValid=lodValid&&lodPlayer.reducedEvaluations==reducedCount;
+    animationLodValid=animationLodValid&&lodPlayer.reducedEvaluations==reducedCount;
     lodPlayer.seek(.21f);lodPlayer.pose_for_distance(30);
-    lodValid=lodValid&&lodPlayer.reducedEvaluations==reducedCount+1;
-    lodPlayer.pose();lodValid=lodValid&&lodPlayer.poseEvaluations==fullCount+1;
-    check(lodValid&&characters::animation_lod(12)==characters::AnimationLOD::Medium&&characters::animation_lod(25)==characters::AnimationLOD::Far,"animation LOD sampling and exact priority pose cache");
+    animationLodValid=animationLodValid&&lodPlayer.reducedEvaluations==reducedCount+1;
+    lodPlayer.pose();animationLodValid=animationLodValid&&lodPlayer.poseEvaluations==fullCount+1;
+    check(animationLodValid&&characters::animation_lod(12)==characters::AnimationLOD::Medium&&characters::animation_lod(25)==characters::AnimationLOD::Far,"animation LOD sampling and exact priority pose cache");
     check(characters::animation_sample_time(1.2f,1.2f,characters::AnimationLOD::Far)==1.2f,"LOD preserves terminal pose");
+    Pose movingPose{};movingPose.speed=3;movingPose.phase=.25f;
+    auto matchIdle=match_pose({},false,5,true),matchRun=match_pose(movingPose,false,5,true);
+    unsigned matchKnee=unsigned(characters::Joint::KneeL);
+    auto matchDelta=matchIdle.position(matchKnee)-matchRun.position(matchKnee);
+    check(dot(matchDelta,matchDelta)>1e-6f&&matchRun.rootOffset.x==0&&matchRun.rootOffset.z==0,"match animation follows simulation stride without horizontal root motion");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

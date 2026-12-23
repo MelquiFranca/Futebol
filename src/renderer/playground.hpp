@@ -36,7 +36,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     return multiply(proj,view);
 }
 // Presentation-only pose derived from fixed-tick travel distance and kick events.
-struct Pose {float swing{},lift{},bob{},kick{};};
+struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};};
 inline float wave(double cycle){
     cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
     // Smooth periodic polynomial, avoiding a platform math dependency.
@@ -48,7 +48,7 @@ inline Pose pose(const State& s,double alpha){
     double distance=s.previous_stride+(s.stride-s.previous_stride)*alpha;
     float swing=wave(distance/1.65)*blend;
     float kick=s.kick_ticks?clamp(float(s.kick_ticks)/24,0,1):0;
-    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick)};
+    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick),speed,float(distance/1.65-static_cast<int>(distance/1.65)),kick>0?1-kick:0};
 }
 struct CameraRig {
     float x=0,z=0;int last=-1;bool initialized=false;

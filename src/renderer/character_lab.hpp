@@ -9,10 +9,24 @@ inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=ch
  for(unsigned i=playerStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.52f-v.y)/.14f,0,1);float width=id.body==1?.92f:id.body==2?1.08f:1.f;float depth=id.body==1?.94f:id.body==2?1.06f:1.f;v.z*=1+(width-1)*weight;v.x*=1+(depth-1)*weight;v.y*=scale;}
 }
 inline void build_character_lab(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={}){m.clear();characters::IndexedMesh<256,768> platform;characters::pedestal(platform);platform.append(m,{.42f,.45f,.49f});for(unsigned i=0;i<m.count;++i)m.data[i].material=20.f;build_character_model(m,hair,id);}
-// Cached static match models; per-frame work is limited to placement and team tint.
+// Match animation is driven by simulation stride and kick clock, not render dt.
+inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority){
+ using namespace characters;
+ const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
+ float phase=motion.phase;
+ if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ float at=clamp(phase,0,1)*clip->duration;
+ if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
+ auto lod=animation_lod(depth,priority);
+ auto pose=sample_clip(*clip,animation_sample_time(at,clip->duration,lod));
+ // Root motion is visual only; horizontal placement belongs to simulation.
+ pose.rootOffset.x=0;pose.rootOffset.z=0;pose.evaluate();
+ return pose;
+}
+// Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<340000>;
 inline Mat4 matchView{};
-inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,Vec2 facing,Pose,bool keeper){
+inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,Vec2 facing,Pose motion,bool keeper){
  m.ring(x,z,.48f,.48f,.025f,{.24f,.18f,.12f});
  if(active)m.ring(x,z,.72f,.085f,.035f,{1,.85f,.24f});
  // Clip W is camera-space depth for the perspective projection.
@@ -20,9 +34,10 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  auto lod=characters::character_lod(depth);
  static CharacterMesh cache[2][3];
  auto& src=cache[keeper?1:0][unsigned(lod)];
- if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;build_character_model(src,characters::HairStyle::Classic,id,lod);}
+ if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
  if(src.overflow||m.count+src.count>m.capacity){m.overflow=true;return;}
- for(unsigned i=0;i<src.count;++i){auto v=src.data[i];float dx=v.x,dz=v.z;
+ auto palette=characters::skin_palette(match_pose(motion,keeper,depth,active));
+ for(unsigned i=0;i<src.count;++i){auto v=src.data[i];unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
  v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);
  if(v.material==16.f||v.material==19.f){
  // Recolor jersey and its matching sock accents, retaining neutral shorts and prints.
