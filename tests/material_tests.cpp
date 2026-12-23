@@ -14,7 +14,7 @@ int main(){
  check(variation,"all non-neutral material maps vary");
  bool periodic=true;for(unsigned i=1;i<material_layers;++i){auto m=static_cast<Material>(i);auto x=texture::texel(m,5,9),y=texture::texel(m,133,137);periodic=periodic&&x.r==y.r&&x.g==y.g&&x.b==y.b;}
  check(periodic,"repeatable tiles");
- static Mesh field,actors;build_field(field);finish_field(field);build_dynamic(actors,0,0);
+ static Mesh field,actors;build_field(field,{},futebol::surface::Kind::Grass);finish_field(field);build_dynamic(actors,0,0);
  bool turf=false,line=false,actorPlain=true;
  for(unsigned i=0;i<field.count;++i){auto v=field.data[i];turf=turf||v.material==float(Material::Turf);line=line||(v.y>.01f&&v.material==float(Material::Plain));}
  for(unsigned i=0;i<actors.count;++i)actorPlain=actorPlain&&actors.data[i].material==float(Material::Plain);

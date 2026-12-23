@@ -1,6 +1,7 @@
 #pragma once
 #include "gameplay/football/team.hpp"
 #include "renderer/materials.hpp"
+#include "physics/surface.hpp"
 // Shared, freestanding scene geometry and camera. Y up, X length, Z width; metres.
 namespace futebol::render {
 struct V3 { float x,y,z; };
@@ -106,9 +107,11 @@ template<unsigned Capacity> struct MeshBuffer {
     }
 };
 using Mesh=MeshBuffer<16000>;
-inline void build_field(Mesh& m,Field f={}){
+inline Material surface_material(surface::Kind k){switch(k){case surface::Kind::Grass:case surface::Kind::Synthetic:return Material::Turf;case surface::Kind::Sand:return Material::Sand;case surface::Kind::Hard:return Material::Hard;default:return Material::Dirt;}}
+inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dirt){
     m.clear();float l=f.half_length,w=f.half_width; RGB line{.91f,.92f,.79f}, grass{.20f,.25f,.13f};
-    m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass,Material::Turf);
+    auto material=surface_material(kind);auto profile=surface::profile(kind);grass={profile.red*.65f,profile.green*.65f,profile.blue*.65f};
+    m.ground(-l-4,-w-4,l+4,w+4,-.03f,grass,material);
     // Broad pools of warm floodlight, worn turf and subtle patchwork, baked once.
     auto turf=[&](int i,int j){float x=-1+2.f*i/40,z=-1+2.f*j/24;
         unsigned k=unsigned(i+1)*73856093u^unsigned(j+1)*19349663u;k^=k>>13;k*=1274126177u;
@@ -116,10 +119,10 @@ inline void build_field(Mesh& m,Field f={}){
         float light=.92f-.13f*(x*x+z*z),wear=.035f*clamp((x*x+z*z)-.7f,0,1);
         float ax=x<0?-x:x;float goalWear=clamp(1-(1-ax)*9-z*z*12,0,1);
         float centerWear=clamp(1-(x*x+z*z)*18,0,1);float dirt=.065f*goalWear+.035f*centerWear;
-        return RGB{.43f*light+variation+wear+dirt,.50f*light+variation-dirt*.35f,.19f*light+variation*.5f+dirt*.45f};
+        return RGB{clamp(profile.red*light+variation+wear+dirt,0,1),clamp(profile.green*light+variation-dirt*.35f,0,1),clamp(profile.blue*light+variation*.5f+dirt*.45f,0,1)};
     };
     for(int i=0;i<40;++i)for(int j=0;j<24;++j){float x=-l+2*l*i/40,z=-w+2*w*j/24,dx=2*l/40,dz=2*w/24;
-        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j),false,Material::Turf);
+        unsigned at=m.count;m.quad({x,0,z},{x,0,z+dz},{x+dx,0,z+dz},{x+dx,0,z},turf(i,j),false,material);
         RGB colors[]={turf(i,j),turf(i,j+1),turf(i+1,j+1),turf(i,j),turf(i+1,j+1),turf(i+1,j)};
         if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}
     }
@@ -146,8 +149,8 @@ inline void finish_field(Mesh& m,Field f={}){
 inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,0},Pose a={},bool keeper=false){
     RGB shirt=keeper?(blue?RGB{.95f,.67f,.15f}:RGB{.65f,.28f,.85f}):blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f};
     RGB dark{.08f,.12f,.18f}, skin{.77f,.55f,.38f}, socks{.88f,.90f,.88f};
-    m.ring(x,z,.48f,.48f,.025f,{.08f,.28f,.16f});
-    m.ring(x+.09f,z+.06f,.32f,.32f,.027f,{.055f,.20f,.12f});
+    m.ring(x,z,.48f,.48f,.025f,{.24f,.18f,.12f});
+    m.ring(x+.09f,z+.06f,.32f,.32f,.027f,{.19f,.14f,.10f});
     if(active)m.ring(x,z,.72f,.085f,.035f,{1,.85f,.24f});
     unsigned start=m.count;
     // Segment endpoints are rotated in the sagittal plane; no change to collision shape.

@@ -139,3 +139,6 @@ Passe e lançamento funcionam por eventos de ponteiro independentes do analógic
 
 ## Campo 01 — materiais e texturas (0.1.4)
 Mapas procedurais de grama, reboco, tijolos, concreto, telhado, asfalto, tinta, rocha, metal e vidro, com camada neutra. UVs métricas, texture array RGBA8, repetição e mipmaps trilineares em OpenGL 3.3 e WebGL 2. Nenhum asset externo. Desgaste na pequena área e no meio-campo; mural com desgaste de pigmento. Botão Texturas ligadas/desligadas (F7 no desktop) para comparar com as cores de vértice. CI gera capturas nas duas condições. Consulte docs/MATERIALS.md.
+
+## Campo 01 — terra batida e partículas (0.1.5)
+Piso padrão de terra batida; perfis de grama natural, sintética, areia e piso rígido. Partículas de contato em C++ a 120 Hz, renderizadas em billboards transparentes; F8 ou seletor Piso alterna superfície. Névoa de distância e tonalidade fria noturna no shader. Veja docs/SURFACES.md.

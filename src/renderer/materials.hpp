@@ -2,12 +2,13 @@
 // Tileable, deterministic color modulation maps. Shared by WebGL 2 and OpenGL 3.3.
 // No external files, standard library, runtime allocation or platform RNG.
 namespace futebol::render {
-enum class Material : unsigned { Plain, Turf, Plaster, Brick, Concrete, Roof, Asphalt, Paint, Rock, Metal, Glass, Count };
+enum class Material : unsigned { Plain, Turf, Plaster, Brick, Concrete, Roof, Asphalt, Paint, Rock, Metal, Glass, Dirt, Sand, Hard, Count };
 inline constexpr unsigned material_size=128, material_layers=static_cast<unsigned>(Material::Count);
 inline constexpr unsigned material_bytes=material_size*material_size*material_layers*4;
 inline float material_repeat(Material m){
     switch(m){
     case Material::Turf:return .48f;
+    case Material::Dirt:return .65f;
     case Material::Brick:return 1.25f; // four courses per tile, about .20 m/course
     case Material::Roof:return .65f;
     case Material::Metal:return .9f;
@@ -50,6 +51,9 @@ inline Pixel texel(Material m,unsigned x,unsigned y){
         red=1;green=1-.26f*dry;blue=.92f+.08f*dry;
         break;
     }
+    case Material::Dirt:{t=.74f+.16f*coarse+.08f*medium+.04f*fine;red=1;green=.92f+.08f*medium;blue=.84f+.10f*medium;break;}
+    case Material::Sand:{t=.80f+.12f*medium+.08f*fine;red=1;green=.96f;blue=.88f;break;}
+    case Material::Hard:{t=.76f+.16f*coarse+.08f*fine;break;}
     case Material::Plaster:{
         float streak=noise(x,(y/4)*4,8,seed+4);
         float worn=bound((coarse-.64f)*3,0,.65f);

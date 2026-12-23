@@ -30,7 +30,8 @@ struct Ball {
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
     bool grounded=true;
     int last_body_hit=-1;
-    unsigned launch_serial=0,impact_serial=0;
+    unsigned launch_serial=0,impact_serial=0,ground_serial=0;
+    V3 ground_point{};double ground_speed=0;
     void configure(BallConfig c){
         config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
     }
@@ -110,6 +111,7 @@ struct Ball {
             if(collider<0)break;
             ++contacts;double vn=dot(velocity,normal);if(vn<-.8)++impact_serial;if(collider>6&&vn<0)last_body_hit=collider-7;
             if(collider==6){
+                if(vn<-.8){++ground_serial;ground_point=position;ground_speed=-vn;}
                 position.y=radius;
                 if(vn<0){velocity.y=-vn*config.restitution;velocity.x*=.90;velocity.z*=.90;}
                 if(velocity.y<.30){velocity.y=0;grounded=true;}else grounded=false;

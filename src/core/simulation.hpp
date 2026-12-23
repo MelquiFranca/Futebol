@@ -1,5 +1,6 @@
 #pragma once
 #include "gameplay/football/match.hpp"
+#include "physics/surface.hpp"
 namespace futebol {
 class Simulation {
 public:
@@ -39,7 +40,13 @@ public:
     void football_action(gameplay::Action action) noexcept { if(accepts_actions()||action==gameplay::Action::Cancel)sandbox_.command(action); }
     physics::Ball& ball() noexcept { return ball_; }
     const physics::Ball& ball() const noexcept { return ball_; }
+    surface::Kind surface_kind()const{return surface_;}
+    const surface::Particles& particles()const{return particles_;}
+    void set_surface(surface::Kind kind) noexcept;
 private:
+    surface::Kind surface_=surface::Kind::Dirt;
+    surface::Particles particles_{};
+    void effects(unsigned ground,bool moving) noexcept;
     physics::Ball ball_{};
     gameplay::Sandbox sandbox_{};
     gameplay::Duel duel_{};
