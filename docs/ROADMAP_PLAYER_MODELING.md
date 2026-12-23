@@ -129,3 +129,6 @@ Escurecimento de bordas por ângulo normal/visão (limiares 0.10–0.23), com in
 
 ### Refinamento de caimento após etapa 21
 Short com folga radial de 18–36 mm, sem modulação muscular, barra aberta com retorno interno e cós ampliado. Camisa com folga variável de até 60 mm lateral, mangas mais soltas e projeção de estampas compartilhando o perfil da camisa. Mantidos comprimento e anatomia. 96 vértices a menos por perna do short. Teste de folga e contagem atualizado; CI e inspeção visual pendentes.
+
+### Iluminação dedicada do Character Lab
+Luz principal superior frontal, preenchimento lateral frio, rebote traseiro quente e recorte suave. Cel shading preservado; pedestal recebe material 20 com iluminação difusa própria, sem contorno. Ramo exclusivo dos materiais de laboratório, sem novos passes ou texturas. Teste de identificação do pedestal; CI e revisão visual pendentes. Sem sombras projetadas adicionais.

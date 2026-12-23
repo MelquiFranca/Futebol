@@ -137,9 +137,10 @@ int main(){
     bool keeperBudget=true;for(unsigned i=0;i<6;++i){identity.beard=2;build_character_lab(lab,static_cast<characters::HairStyle>(i),identity);keeperBudget=keeperBudget&&!lab.overflow&&lab.count>0;}
     check(keeperBudget,"goalkeeper kits fit budget across hairstyles");
     build_character_lab(lab,characters::HairStyle::Classic,{});unsigned materialCounts[6]={};bool validMaterials=true;
-    for(unsigned i=0;i<lab.count;++i){float mat=lab.data[i].material;if(mat==0)continue;int k=int(mat)-14;if(k<0||k>=6||mat!=float(k+14))validMaterials=false;else ++materialCounts[k];}
+    for(unsigned i=0;i<lab.count;++i){float mat=lab.data[i].material;if(mat==20)continue;int k=int(mat)-14;if(k<0||k>=6||mat!=float(k+14))validMaterials=false;else ++materialCounts[k];}
     for(unsigned i=0;i<6;++i)validMaterials=validMaterials&&materialCounts[i]>0;
     check(validMaterials&&!lab.overflow,"six character surface materials and budget");
+    check(lab.count>0&&lab.data[0].material==20.f,"studio pedestal material");
     auto looseHem=characters::shorts_fabric_ring(0),looseShirt=characters::jersey_fabric_ring(3);
     check(looseHem.depth>characters::thigh_shorts_profile[0].depth+.03f&&looseHem.width>characters::thigh_shorts_profile[0].width+.025f&&looseShirt.width>characters::torso_profile[3].width+.05f,"relaxed garment ease");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
