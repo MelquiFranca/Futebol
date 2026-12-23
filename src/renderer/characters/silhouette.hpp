@@ -1,6 +1,8 @@
 #pragma once
 #include "renderer/characters/proportions.hpp"
 namespace futebol::render::characters {
+enum class CharacterMaterial : unsigned { Skin=14,Hair=15,Fabric=16,Leather=17,Rubber=18,Print=19 };
+template<unsigned C> void tag_material(MeshBuffer<C>& m,unsigned start,CharacterMaterial material){for(unsigned i=start;i<m.count;++i)m.data[i].material=float(static_cast<unsigned>(material));}
 struct ProfileRing {float y,x,z,depth,width;float chest=0,back=0,abdomen=0,triceps=0;};
 // Paired pectoral and dorsal volumes, with a shallow central groove.
 // The angular modulation is continuous across the UV seam.
@@ -137,7 +139,7 @@ template<unsigned C> void build_foot(MeshBuffer<C>& m,float side,RGB color){
 // raised slightly so the sole and studs do not penetrate the pitch.
 template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
  ProfileRing upper[6];for(unsigned i=0;i<6;++i){upper[i]=foot_profile[i];if(i<5)upper[i].y=.019f+upper[i].y*(.09f-.019f)/.09f;}
- leg_section(m,upper,side,color);
+ unsigned materialStart=m.count;leg_section(m,upper,side,color);tag_material(m,materialStart,CharacterMaterial::Leather);materialStart=m.count;
  const RGB soleColor{.075f,.078f,.085f},detail{.80f,.81f,.79f};
  const ProfileRing sole[]={{.010f,.065f,.115f,.145f,.074f},{.017f,.065f,.115f,.155f,.080f},{.025f,.065f,.115f,.154f,.079f}};
  leg_section(m,sole,side,soleColor);
@@ -146,6 +148,7 @@ template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
   const ProfileRing stud[]={{0,x,z,.009f,.009f},{.006f,x,z,.013f,.013f},{.014f,x,z,.014f,.014f}};
   ProfileRing rings[3];for(unsigned i=0;i<3;++i){rings[i]=stud[i];rings[i].z*=side;}loft<8>(m,rings,soleColor);
  }
+ tag_material(m,materialStart,CharacterMaterial::Rubber);materialStart=m.count;
  // Tongue and four transverse lace bars on the sloping instep.
  const ProfileRing tongue[]={{.065f,.069f,.115f,.046f,.028f},{.079f,.045f,.115f,.034f,.025f},{.089f,.021f,.115f,.020f,.023f}};
  leg_section(m,tongue,side,{.095f,.105f,.12f});
@@ -153,6 +156,7 @@ template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
   const ProfileRing lace[]={{y-.003f,x,.115f,.005f,.027f},{y+.003f,x,.115f,.005f,.027f}};
   ProfileRing rings[2];for(unsigned j=0;j<2;++j){rings[j]=lace[j];rings[j].z*=side;}loft<8>(m,rings,detail);
  }
+ tag_material(m,materialStart,CharacterMaterial::Leather);materialStart=m.count;
  // Three short contrasting side panels, on both sides of each boot.
  constexpr float edges[]={-1.f,1.f};
  for(unsigned i=0;i<3;++i)for(float edge:edges){
@@ -160,6 +164,7 @@ template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
   const ProfileRing stripe[]={{.033f,x,z,.006f,.004f},{.049f,x-.007f,z-edge*.002f,.006f,.005f},{.061f,x-.014f,z-edge*.009f,.005f,.004f}};
   ProfileRing rings[3];for(unsigned j=0;j<3;++j){rings[j]=stripe[j];rings[j].z*=side;}loft<8>(m,rings,detail);
  }
+ tag_material(m,materialStart,CharacterMaterial::Print);
 }
 // Adult stylized skull: projecting chin, broad mandibular angles,
 // cheekbones, temples and rounded cranial vault. +X is facial front.
@@ -392,22 +397,24 @@ template<unsigned C> void build_keeper_glove(MeshBuffer<C>& m,float side){
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  RGB skin=skin_colors[id.skin<5?id.skin:0],shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  if(id.keeper){shirt={.18f,.48f,.28f};shorts={.13f,.16f,.18f};}
- build_jersey(m,shirt);build_kit_marks(m,id.keeper?1:10);build_shorts_waist(m,shorts);
+ unsigned start=m.count;build_jersey(m,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_kit_marks(m,id.keeper?1:10);tag_material(m,start,CharacterMaterial::Print);start=m.count;build_shorts_waist(m,shorts);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
  unsigned faceStart=m.count;
  build_head(m,skin);build_face(m,skin,eye_colors[id.eyes<4?id.eyes:0],hair_colors[id.hair<5?id.hair:0]);
+ tag_material(m,start,CharacterMaterial::Skin);start=m.count;
  build_beard(m,static_cast<BeardStyle>(id.beard<5?id.beard:0),hair_colors[id.hair<5?id.hair:0]);
+ tag_material(m,start,CharacterMaterial::Hair);
  // Scale lower facial width only; keep cranial vault and hair attachment unchanged.
  float jawScale=id.face==1?1.12f:id.face==2?.87f:1.f;
  for(unsigned i=faceStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.65f-v.y)/.12f,0,1);v.z*=1+(jawScale-1)*weight;}
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
- build_sleeve(m,s,shirt);
- if(id.keeper){build_keeper_arm(m,s,shirt);build_keeper_glove(m,s);}else{mirrored_profile(m,arm_profile,s,skin);build_hand(m,s,skin);}
- build_sock(m,s,sock,shirt);
- leg_section(m,knee_thigh_profile,s,skin);
- build_shorts_leg(m,s,shorts);
+ start=m.count;build_sleeve(m,s,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;
+ if(id.keeper){build_keeper_arm(m,s,shirt);tag_material(m,start,CharacterMaterial::Fabric);start=m.count;build_keeper_glove(m,s);tag_material(m,start,CharacterMaterial::Rubber);}else{mirrored_profile(m,arm_profile,s,skin);build_hand(m,s,skin);tag_material(m,start,CharacterMaterial::Skin);}
+ start=m.count;build_sock(m,s,sock,shirt);tag_material(m,start,CharacterMaterial::Fabric);
+ start=m.count;leg_section(m,knee_thigh_profile,s,skin);tag_material(m,start,CharacterMaterial::Skin);
+ start=m.count;build_shorts_leg(m,s,shorts);tag_material(m,start,CharacterMaterial::Fabric);
  build_boot(m,s,boot);
  }
- if(!id.keeper)build_kit_accessories(m);
+ start=m.count;if(!id.keeper)build_kit_accessories(m);tag_material(m,start,CharacterMaterial::Fabric);
 }
 }

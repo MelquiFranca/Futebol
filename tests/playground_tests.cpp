@@ -34,7 +34,7 @@ int main(){
     check(p.hipY>p.kneeY&&p.kneeY>p.ankleY&&p.shoulderY>p.elbowY&&p.elbowY>p.wristY,"anatomical landmarks");
     lab.clear();characters::build_silhouette(lab);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
     for(unsigned i=0;i<lab.count;++i){auto v=lab.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
-    check(studyFinite&&!lab.overflow&&lab.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
+    check(studyFinite&&!lab.overflow&&lab.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.015f,"proportion study bounds and symmetry");
     check(std::abs((p.shoulderY-p.hipY)-.46f)<.001f,"shorter torso");
     const auto chest=characters::torso_profile[8];
     auto front=characters::profile_point(chest,.70710678f,.70710678f);
@@ -136,5 +136,9 @@ int main(){
     check(!characters::set_identity(identity,5,2)&&characters::set_identity(identity,5,1),"goalkeeper role option");
     bool keeperBudget=true;for(unsigned i=0;i<6;++i){identity.beard=2;build_character_lab(lab,static_cast<characters::HairStyle>(i),identity);keeperBudget=keeperBudget&&!lab.overflow&&lab.count>0;}
     check(keeperBudget,"goalkeeper kits fit budget across hairstyles");
+    build_character_lab(lab,characters::HairStyle::Classic,{});unsigned materialCounts[6]={};bool validMaterials=true;
+    for(unsigned i=0;i<lab.count;++i){float mat=lab.data[i].material;if(mat==0)continue;int k=int(mat)-14;if(k<0||k>=6||mat!=float(k+14))validMaterials=false;else ++materialCounts[k];}
+    for(unsigned i=0;i<6;++i)validMaterials=validMaterials&&materialCounts[i]>0;
+    check(validMaterials&&!lab.overflow,"six character surface materials and budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

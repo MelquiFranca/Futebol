@@ -117,3 +117,6 @@ Numeração geométrica de dois dígitos projetada sobre a camisa (10 padrão), 
 
 ## Etapa 18 — goleiros
 Identidade com posição linha/goleiro, camisa verde de mangas compridas, shorts escuros, número 1, luvas acolchoadas espelhadas com punhos e proteção dorsal. Substitui braços e mãos expostos; sem acessórios de linha. Seletor web Posição e tecla G no desktop, cache atualizado. Testes de simetria, opção e orçamento em seis penteados. Sem mudança de jogabilidade, física ou integração em partida. CI e revisão visual pendentes.
+
+## Etapa 19 — materiais de personagem
+Seis classes (pele, cabelo, tecido, couro, borracha, impressão), identificadas por vértice e tratadas em ramo de shader próprio em OpenGL e WebGL2 antes de acessar texturas do cenário. Luz de estúdio, brilho e tonalidade de sombra por material. Sem novos vértices, texturas ou passes. Corrigida tolerância do envelope global assimétrico (15 mm); testes de simetria de componentes preservados. CI e inspeção visual pendentes.
