@@ -311,5 +311,40 @@ inline const AnimationClip& power_shot_clip(bool left){
  static const AnimationKey r[]={power_shot_key(0,false),power_shot_key(1,false),power_shot_key(2,false),power_shot_key(3,false),power_shot_key(4,false),power_shot_key(5,false),power_shot_key(6,false)};
  static const AnimationClip a{"Power shot left",1.4f,l,7,false},b{"Power shot right",1.4f,r,7,false};return left?a:b;
 }
+inline constexpr float standing_tackle_contact_time=.30f, sliding_tackle_contact_time=.55f;
+inline AnimationKey tackle_key(unsigned frame,bool left,bool slide){
+ constexpr float standTimes[]={0,.12f,.22f,.30f,.43f,.65f,.9f};
+ constexpr float slideTimes[]={0,.18f,.36f,.55f,.78f,1.15f,1.6f};
+ constexpr float standHip[]={0,.10f,.24f,.46f,.30f,.12f,0};
+ constexpr float slideHip[]={0,.18f,.60f,1.25f,1.10f,.45f,0};
+ constexpr float standKnee[]={0,-.22f,-.30f,-.04f,-.16f,-.20f,0};
+ constexpr float slideKnee[]={0,-.40f,-.60f,-.06f,-.10f,-.65f,0};
+ constexpr float drop[]={0,.10f,.36f,.67f,.64f,.29f,0};
+ constexpr float shift[]={0,.03f,.07f,.10f,.08f,.04f,0};
+ AnimationKey k=idle_key(slide?slideTimes[frame]:standTimes[frame],0,0);
+ if(frame==0||frame==6)return k;
+ float sign=left?1.f:-1.f,hip=slide?slideHip[frame]:standHip[frame],knee=slide?slideKnee[frame]:standKnee[frame],s=shift[frame];
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(left?Joint::HipL:Joint::HipR,-sign*.045f,0,hip);
+ set(left?Joint::KneeL:Joint::KneeR,0,0,knee);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,0,slide?-.27f:-.16f);
+ set(left?Joint::HipR:Joint::HipL,sign*.12f,0,slide?.65f:.12f);
+ set(left?Joint::KneeR:Joint::KneeL,0,0,slide?-1.25f:-.24f);
+ set(left?Joint::AnkleR:Joint::AnkleL,0,0,slide?.18f:.12f);
+ set(Joint::Pelvis,slide?sign*.12f:0,0,slide?.12f:0);
+ set(Joint::Spine,sign*.08f,0,slide?.20f:-.09f);
+ set(Joint::Chest,0,-sign*.10f,slide?.12f:-.04f);
+ set(Joint::ShoulderL,-.28f,0,-sign*.25f);set(Joint::ShoulderR,.28f,0,sign*.25f);
+ set(Joint::ElbowL,0,0,.38f);set(Joint::ElbowR,0,0,.38f);
+ k.rootOffset={slide?s*2.5f:s*.5f,slide?-drop[frame]:-s*.45f,-sign*s};return k;
+}
+inline const AnimationClip& tackle_clip(bool left,bool slide){
+ static const AnimationKey l[]={tackle_key(0,true,false),tackle_key(1,true,false),tackle_key(2,true,false),tackle_key(3,true,false),tackle_key(4,true,false),tackle_key(5,true,false),tackle_key(6,true,false)};
+ static const AnimationKey r[]={tackle_key(0,false,false),tackle_key(1,false,false),tackle_key(2,false,false),tackle_key(3,false,false),tackle_key(4,false,false),tackle_key(5,false,false),tackle_key(6,false,false)};
+ static const AnimationKey sl[]={tackle_key(0,true,true),tackle_key(1,true,true),tackle_key(2,true,true),tackle_key(3,true,true),tackle_key(4,true,true),tackle_key(5,true,true),tackle_key(6,true,true)};
+ static const AnimationKey sr[]={tackle_key(0,false,true),tackle_key(1,false,true),tackle_key(2,false,true),tackle_key(3,false,true),tackle_key(4,false,true),tackle_key(5,false,true),tackle_key(6,false,true)};
+ static const AnimationClip a{"Standing tackle left",.9f,l,7,false},b{"Standing tackle right",.9f,r,7,false},c{"Sliding tackle left",1.6f,sl,7,false},d{"Sliding tackle right",1.6f,sr,7,false};
+ return slide?(left?c:d):(left?a:b);
+}
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
