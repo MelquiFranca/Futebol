@@ -3,3 +3,5 @@
 01 Animation Lab (implementado); 02 expansão do rig (25 articulações, implementado); 03 transformações hierárquicas; 04 quaternions; 05 limites; 06 associação vértices; 07 pesos; 08 GPU skinning; 09 deformação; 10 clipes; 11 keyframes; 12 reprodução; 13 estados; 14 blending; 15 idle; 16 caminhada; 17 corrida; 18 sprint; 19 frenagem; 20 lateral e ré; 21 IK dois ossos; 22 foot IK; 23 foot locking; 24 pelve; 25 drible; 26 domínio; 27 passes; 28 chutes; 29 desarmes; 30 goleiro; 31 disputas; 32 orientação; 33 reações; 34 animation LOD; 35 otimização; 36 integração.
 
 F10 desktop, S alterna esqueleto/modelo; menu web Animation Lab. Esqueleto em repouso, mãos e pés expandidos; sem skinning, sem overlay através da malha. CI pendente.
+
+03 e 04 implementadas: matrizes locais/globais, FK, quaternions normalizados, composição e NLERP pelo arco curto. Pose diagnóstica interpolável no esqueleto (setas desktop, slider web). Modelo continua em repouso até skinning. CI pendente.

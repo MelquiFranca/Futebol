@@ -174,5 +174,11 @@ int main(){
     check(!matchActors.overflow&&matchMaterial&&matchActors.count>16000,"static match character integration and budget");
     build_animation_lab(lab,true);check(unsigned(characters::Joint::Count)==25&&!lab.overflow&&lab.count==25*36+24*12,"animation lab skeleton geometry");
     build_animation_lab(lab,false);check(!lab.overflow&&lab.count>25*36+24*12,"animation lab model geometry");
+    characters::RigPose rest;rest.evaluate();bool restOk=true,bonesOk=true;auto posed=characters::diagnostic_pose(1);
+    for(unsigned i=0;i<characters::joint_count;++i){auto a=characters::rest_rig[i];auto delta=rest.position(i)-a.position;restOk=restOk&&dot(delta,delta)<1e-8f;if(a.parent>=0){auto v=posed.position(i)-posed.position(unsigned(a.parent));auto r=a.position-characters::rest_rig[a.parent].position;bonesOk=bonesOk&&std::abs(dot(v,v)-dot(r,r))<1e-5f;}}
+    check(restOk&&bonesOk,"hierarchical transforms preserve rest pose and bone lengths");
+    auto q=characters::nlerp({}, {0,0,0,-1},.5f);check(std::abs(q.w-1)<1e-5f,"quaternion shortest arc");
+    auto rot=characters::joint_matrix({}, {0,0,.70710678f,.70710678f});auto v=characters::transform_point(rot,{1,0,0});check(std::abs(v.x)<1e-5f&&std::abs(v.y-1)<1e-5f,"quaternion rotation matrix");
+    auto wrist=unsigned(characters::Joint::WristL);auto shift=posed.position(wrist)-rest.position(wrist);check(dot(shift,shift)>.01f,"parent rotation propagates to wrist");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
