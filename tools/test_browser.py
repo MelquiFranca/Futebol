@@ -8,6 +8,26 @@ parser.add_argument('--full-mobile', action='store_true', help='Run the original
 args=parser.parse_args()
 devices={'desktop':(False,), 'mobile':(True,), 'all':(False,True)}[args.device]
 html=(Path(__file__).resolve().parents[1]/'dist/index.html').read_text(encoding='utf-8')
+def limit_rendering(page):
+    # CI-only wrapper: keep simulation and telemetry on every animation
+    # frame, but limit software rasterization during functional checks.
+    page.evaluate("""() => {
+        const original=renderer.draw.bind(renderer);
+        let last=-Infinity, previous='', elapsed=0;
+        window.ciRenderErrors=[];
+        renderer.draw=(...args)=>{
+            const now=performance.now();
+            elapsed+=args[6]||0;
+            const signature=JSON.stringify([args[2],args[3],args[4],args[5],args[7],args[8]]);
+            if(now-last<100 && signature===previous)return;
+            args[6]=elapsed;elapsed=0;last=now;previous=signature;
+            original(...args);
+            const field=document.querySelector('#field');
+            field.dataset.ciFrames=String(+(field.dataset.ciFrames||0)+1);
+            if(field.dataset.glError!=='0')window.ciRenderErrors.push(field.dataset.glError);
+        };
+    }""")
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for mobile in devices:
@@ -29,6 +49,10 @@ with sync_playwright() as p:
             page.locator('#menuLab').click()
             page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && +document.querySelector('#field').dataset.vertices > 1000")
             assert page.locator('#field').get_attribute('data-gl-error')=='0'
+            page.locator('#quality').select_option('low')
+            page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
+            limit_rendering(page)
+            functional_started=time.monotonic()
             page.locator('#practiceMode').click()
             page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
             page.locator('#focusToggle').click()
@@ -50,7 +74,11 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert page.locator('#field').get_attribute('data-gl-error')=='0'
             screenshots=Path('artifacts/varzea');screenshots.mkdir(parents=True,exist_ok=True)
+            before=page.locator('#field').get_attribute('data-ci-frames') or '0'
+            page.wait_for_function("previous => +document.querySelector('#field').dataset.ciFrames > +previous",arg=before)
             page.locator('#field').screenshot(path=str(screenshots/'mobile.png'))
+            assert not page.evaluate('window.ciRenderErrors'), 'WebGL errors during mobile functional checks'
+            print(f"Mobile functional checks elapsed: {time.monotonic()-functional_started:.1f}s",flush=True)
             assert not errors,errors
             print(f"Mobile smoke PASS: WASM, WebGL2, Character Lab, touch movement and simultaneous pass; elapsed {time.monotonic()-started:.1f}s",flush=True)
             context.close()
@@ -126,24 +154,7 @@ with sync_playwright() as p:
         if not mobile:
             page.locator('#quality').select_option('low')
             page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
-            # CI-only wrapper: keep simulation and telemetry on every animation
-            # frame, but limit software rasterization during functional checks.
-            page.evaluate("""() => {
-                const original=renderer.draw.bind(renderer);
-                let last=-Infinity, previous='', elapsed=0;
-                window.ciRenderErrors=[];
-                renderer.draw=(...args)=>{
-                    const now=performance.now();
-                    elapsed+=args[6]||0;
-                    const signature=JSON.stringify([args[2],args[3],args[4],args[5],args[7],args[8]]);
-                    if(now-last<100 && signature===previous)return;
-                    args[6]=elapsed;elapsed=0;last=now;previous=signature;
-                    original(...args);
-                    const field=document.querySelector('#field');
-                    field.dataset.ciFrames=String(+(field.dataset.ciFrames||0)+1);
-                    if(field.dataset.glError!=='0')window.ciRenderErrors.push(field.dataset.glError);
-                };
-            }""")
+            limit_rendering(page)
         functional_started=time.monotonic()
         page.locator('#camera').select_option('0');page.locator('#tests').click();page.wait_for_function("document.querySelector('#results').dataset.passed !== undefined")
         assert page.locator('#results').get_attribute('data-passed')=='true', page.locator('#results').inner_text()
