@@ -17,3 +17,5 @@ Correção 09: pesos por região de origem da geometria, lado explícito dos mem
 12–13: AnimationPlayer compartilhado desktop/WASM, play/pause/stop, seek, passo 1/60 s, velocidade .25–2, loop, estados de reprodução. AnimationStateMachine inicial Idle/Walk/Run/Sprint/Action por velocidade e intenção, testada por unidade, ainda sem clipes de locomoção nem integração com partida. Blending etapa 14. CI pendente.
 
 14: blending local NLERP e raiz linear, crossfade de 0,3 s a partir da pose exibida, inclusive interrupções. Animation Lab alterna diagnóstico/repouso estático (X desktop, seletor web). Sem integração com locomoção. CI anterior falhou por timeout de inicialização WebGL desktop; causa não confirmada. Novo CI pendente.
+
+15: Idle de 4 segundos, 9 keyframes, respiração simulada por coluna/tórax, oscilação lateral superior, cabeça e braços discretos. Raiz e cadeia inferior fixas para preservar contato dos pés; transferência real de apoio e IK ficam para etapas posteriores. Clipe selecionável no Animation Lab (X desktop, seletor web com duração de 4 s), crossfade existente. CI da correção 9aa2da5 aprovado; novo CI pendente.

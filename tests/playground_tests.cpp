@@ -218,5 +218,10 @@ int main(){
     check(dot(diffFade,diffFade)<1e-8f,"crossfade starts at displayed pose");
     fading.advance(.15f);auto midFade=fading.pose();fading.transition(characters::diagnostic_clip(),.3f);auto interruptDiff=midFade.position(wrist)-fading.pose().position(wrist);check(dot(interruptDiff,interruptDiff)<1e-8f,"interrupted crossfade continuity");
     fading.transition(characters::rest_clip(),.3f);fading.advance(.2f);fading.advance(.2f);auto endDiff=fading.pose().position(wrist)-rest.position(wrist);check(dot(endDiff,endDiff)<1e-8f,"crossfade completes at target");
+    const auto& idle=characters::idle_clip();auto idleStart=characters::sample_clip(idle,0),idleEnd=characters::sample_clip(idle,4);
+    bool idleLoop=true,feetPlanted=true;for(unsigned i=0;i<characters::joint_count;++i){auto delta=idleStart.position(i)-idleEnd.position(i);idleLoop=idleLoop&&dot(delta,delta)<1e-8f;}
+    for(unsigned frame=0;frame<=80;++frame){auto pose=characters::sample_clip(idle,float(frame)/20);for(auto joint:{characters::Joint::AnkleL,characters::Joint::AnkleR,characters::Joint::ToeL,characters::Joint::ToeR}){auto delta=pose.position(unsigned(joint))-rest.position(unsigned(joint));feetPlanted=feetPlanted&&dot(delta,delta)<1e-8f;}}
+    auto idlePeak=characters::sample_clip(idle,2);auto idleMotion=idlePeak.position(wrist)-idleStart.position(wrist);
+    check(characters::valid_clip(idle)&&idleLoop&&feetPlanted&&dot(idleMotion,idleMotion)>1e-6f,"idle cycle continuity planted feet and upper body motion");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
