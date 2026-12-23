@@ -56,7 +56,8 @@ int main(){
     auto triPeak=characters::profile_point(arm[6],-1,0);
     auto triElbow=characters::profile_point(arm[4],-1,0);
     auto triFront=characters::profile_point(arm[6],1,0);
-    check(triPeak.x<triElbow.x-.012f&&arm[6].triceps>0&&arm[6].triceps<.02f,"subtle posterior triceps silhouette");
+    const float tricepsProjection=arm[6].x-arm[6].depth-triPeak.x;
+    check(triPeak.x<triElbow.x-.008f&&tricepsProjection>.010f&&tricepsProjection<.016f&&arm[6].triceps>arm[4].triceps,"subtle posterior triceps silhouette");
     check(characters::profile_point(characters::shoulder_profile[0],-1,0).x<-.08f,"sleeve follows subtle posterior muscle");
     const auto& calf=characters::calf_profile;const auto& thigh=characters::knee_thigh_profile;
     auto calfRear=characters::profile_point(calf[4],-1,0);

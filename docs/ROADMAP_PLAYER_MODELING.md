@@ -103,3 +103,5 @@ Casca da camisa com folga de 8–9 mm, dobras rasas na cintura, gola redonda abe
 
 ### Revisão anatômica antes da etapa 15
 Referências Golazo fornecidas pelo usuário: atleta esguio, ombros moderados e definição muscular discreta. Redução das profundidades do torso em 14%, largura superior em 12%, raios dos braços em 21% (punhos preservados), ombros em 17%, panturrilhas e coxas expostas em 14% (tornozelos preservados). Modulações musculares reduzidas em 55–62%. Eixos dos braços aproximados do torso, mantendo mãos, altura, cabeça e junções das pernas. Testes ajustados para definição discreta e novos limites. CI e revisão visual pendentes.
+
+Correção CI da revisão anatômica: o teste do tríceps passa a verificar a projeção muscular local de 10–16 mm, além da diferença posterior mínima de 8 mm em relação ao cotovelo. Geometria preservada; execução 51362351023 falhou exclusivamente no limite anterior.
