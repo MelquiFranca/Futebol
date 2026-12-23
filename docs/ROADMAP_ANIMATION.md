@@ -5,3 +5,5 @@
 F10 desktop, S alterna esqueleto/modelo; menu web Animation Lab. Esqueleto em repouso, mãos e pés expandidos; sem skinning, sem overlay através da malha. CI pendente.
 
 03 e 04 implementadas: matrizes locais/globais, FK, quaternions normalizados, composição e NLERP pelo arco curto. Pose diagnóstica interpolável no esqueleto (setas desktop, slider web). Modelo continua em repouso até skinning. CI pendente.
+
+05 implementada: limites locais por componente do quaternion (tangente do semiângulo), flexão sagital de joelhos/cotovelos, restrições aproximadas para demais articulações, raiz livre. Aplicados antes da FK; testes de hiperextensão, normalização e equivalência de sinais. Não são limites clínicos nem solver swing-twist; calibração visual futura. CI pendente.

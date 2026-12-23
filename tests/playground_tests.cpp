@@ -180,5 +180,13 @@ int main(){
     auto q=characters::nlerp({}, {0,0,0,-1},.5f);check(std::abs(q.w-1)<1e-5f,"quaternion shortest arc");
     auto rot=characters::joint_matrix({}, {0,0,.70710678f,.70710678f});auto v=characters::transform_point(rot,{1,0,0});check(std::abs(v.x)<1e-5f&&std::abs(v.y-1)<1e-5f,"quaternion rotation matrix");
     auto wrist=unsigned(characters::Joint::WristL);auto shift=posed.position(wrist)-rest.position(wrist);check(dot(shift,shift)>.01f,"parent rotation propagates to wrist");
+    auto knee=unsigned(characters::Joint::KneeL),elbow=unsigned(characters::Joint::ElbowL);
+    auto k=characters::constrain_rotation(knee,{0,0,.70710678f,.70710678f});
+    auto e=characters::constrain_rotation(elbow,{0,0,-.70710678f,.70710678f});
+    check(k.z/k.w<=.03501f&&e.z/e.w>=-.03501f,"joint hyperextension limits");
+    bool limitsOk=true;for(unsigned i=1;i<characters::joint_count;++i){auto a=characters::constrain_rotation(i,{.5f,.5f,.5f,.5f});auto b=characters::constrain_rotation(i,{-.5f,-.5f,-.5f,-.5f});auto l=characters::joint_limits[i];limitsOk=limitsOk&&std::abs(characters::quat_dot(a,a)-1)<1e-5f&&characters::quat_dot(a,b)>.99999f&&a.x/a.w<=l.high.x+1e-5f&&a.y/a.w<=l.high.y+1e-5f&&a.z/a.w<=l.high.z+1e-5f;}
+    check(limitsOk,"normalized and sign invariant joint constraints");
+    characters::RigPose constrained;constrained.rotations[knee]={0,0,.70710678f,.70710678f};constrained.evaluate();auto expectedKnee=characters::joint_matrix(characters::rest_rig[knee].position-characters::rest_rig[characters::rest_rig[knee].parent].position,k);
+    check(std::abs(constrained.local[knee].m[1]-expectedKnee.m[1])<1e-5f,"FK applies joint limits");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
