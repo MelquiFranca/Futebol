@@ -70,3 +70,6 @@ Tronco ombro-quadril reduzido de 0,52 para 0,46 m; quadril elevado 6 cm, joelhos
 
 ## Etapa 06 — ombros e braços
 Perfis espelhados de ombros (6 anéis) e braços (9 anéis), deltoides arredondados, bíceps e tríceps com modulação frontal/posterior, cotovelos e antebraços afunilados até os pulsos. Mantidos marcos e pose A. Mãos provisórias, mangas ainda sobrepostas, sem rigging. Testes de perfil, simetria e capacidade. CI e revisão visual pendentes.
+
+## Etapa 07 — mãos e dedos
+Palmas com quatro perfis, cinco dedos com três perfis cada, polegares laterais, comprimentos distintos e curvatura para dentro. Espelhamento bilateral, comprimento aproximado de 16,8 cm. Dedos e palma ainda sobrepostos, sem rigging, unhas ou topologia unificada. Reduzidos segmentos de meias e shorts provisórios de 24 para 16 para manter orçamento de vértices. CI e revisão visual pendentes.

@@ -34,9 +34,12 @@ inline constexpr ProfileRing pelvis_profile[]={
  {1.025f,.002f,0,.121f,.156f}
 };
 // Ascending horizontal rings; closed ends, shared interior vertices, UV seam.
-template<unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color){
- constexpr unsigned S=24;IndexedMesh<N*(S+1)+2,N*S*6> mesh;
- for(unsigned j=0;j<N;++j){auto r=rings[j];float x=1,z=0;for(unsigned i=0;i<=S;++i){if(i==S){x=1;z=0;}mesh.add(profile_point(r,x,z),float(i)/S,float(j)/(N-1));float nx=x*.965925826f-z*.258819045f;z=x*.258819045f+z*.965925826f;x=nx;}}
+template<unsigned S=24,unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color){
+ static_assert(S==24||S==16||S==8);
+ constexpr float co=S==24?.965925826f:S==16?.923879533f:.707106781f;
+ constexpr float si=S==24?.258819045f:S==16?.382683432f:.707106781f;
+ IndexedMesh<N*(S+1)+2,N*S*6> mesh;
+ for(unsigned j=0;j<N;++j){auto r=rings[j];float x=1,z=0;for(unsigned i=0;i<=S;++i){if(i==S){x=1;z=0;}mesh.add(profile_point(r,x,z),float(i)/S,float(j)/(N-1));float nx=x*co-z*si;z=x*si+z*co;x=nx;}}
  for(unsigned j=0;j+1<N;++j)for(unsigned i=0;i<S;++i){unsigned a=j*(S+1)+i,b=a+1,c=b+S+1,e=a+S+1;mesh.triangle(a,e,c);mesh.triangle(a,c,b);}
  unsigned bottom=mesh.add({rings[0].x,rings[0].y,rings[0].z},.5f,0),top=mesh.add({rings[N-1].x,rings[N-1].y,rings[N-1].z},.5f,1);
  for(unsigned i=0;i<S;++i){mesh.triangle(bottom,i,i+1);unsigned a=(N-1)*(S+1)+i;mesh.triangle(top,a+1,a);}
@@ -66,6 +69,26 @@ inline constexpr ProfileRing shoulder_profile[]={
 template<unsigned N> void mirrored_profile(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
  ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft(m,rings,color);
 }
+// Relaxed hand: palm plane spans X/Y, fingers curl toward the body.
+struct Digit {float x,y,z,length,radius,curl;};
+inline constexpr Digit digits[]={
+ {.044f,.848f,.463f,.061f,.014f,.020f}, // thumb
+ {.030f,.808f,.474f,.074f,.012f,.019f},
+ {.005f,.805f,.477f,.083f,.012f,.022f},
+ {-.020f,.807f,.477f,.077f,.011f,.024f},
+ {-.042f,.814f,.474f,.061f,.010f,.025f}
+};
+inline void build_hand(Mesh& m,float side,RGB skin){
+ const ProfileRing palm[]={{.801f,.001f,side*.474f,.046f,.018f},{.823f,.002f,side*.472f,.055f,.025f},{.853f,.005f,side*.466f,.048f,.030f},{.89f,.008f,side*.46f,.037f,.039f}};
+ loft<8>(m,palm,skin);
+ for(unsigned i=0;i<5;++i){const auto f=digits[i];float spread=i==0?.026f:i==4?-.007f:0;
+  const ProfileRing finger[]={
+   {f.y-f.length,f.x+spread,side*(f.z-f.curl),f.radius*.48f,f.radius*.48f},
+   {f.y-f.length*.48f,f.x+spread*.65f,side*(f.z-f.curl*.45f),f.radius*.84f,f.radius*.84f},
+   {f.y,f.x,side*f.z,f.radius,f.radius}
+  };loft<8>(m,finger,skin);
+ }
+}
 inline void build_silhouette(Mesh& m){
  const auto p=adult;RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
@@ -74,10 +97,10 @@ inline void build_silhouette(Mesh& m){
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
  mirrored_profile(m,shoulder_profile,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);
- proportion_volume(m,{0,.83f,s*.46f},{.045f,.085f,.055f},skin);
+ build_hand(m,s,skin);
  const ProfileRing leg[]={{.09f,0,s*p.legSide,.048f,.05f},{.18f,-.012f,s*p.legSide,.06f,.06f},{.31f,-.025f,s*p.legSide,.087f,.077f},{.43f,0,s*p.legSide,.07f,.07f},{p.kneeY,.012f,s*p.legSide,.075f,.075f},{.62f,0,s*p.legSide,.09f,.09f},{.76f,0,s*p.legSide,.112f,.105f},{.94f,0,s*p.legSide,.105f,.10f}};loft(m,leg,skin);
- const ProfileRing socks[]={{.09f,0,s*p.legSide,.05f,.052f},{.18f,-.012f,s*p.legSide,.062f,.062f},{.31f,-.025f,s*p.legSide,.089f,.079f},{.43f,0,s*p.legSide,.072f,.072f}};loft(m,socks,sock);
- const ProfileRing pants[]={{.73f,0,s*p.legSide,.116f,.11f},{.82f,0,s*p.legSide,.12f,.115f},{.96f,0,s*p.legSide,.11f,.105f}};loft(m,pants,shorts);
+ const ProfileRing socks[]={{.09f,0,s*p.legSide,.05f,.052f},{.18f,-.012f,s*p.legSide,.062f,.062f},{.31f,-.025f,s*p.legSide,.089f,.079f},{.43f,0,s*p.legSide,.072f,.072f}};loft<16>(m,socks,sock);
+ const ProfileRing pants[]={{.73f,0,s*p.legSide,.116f,.11f},{.82f,0,s*p.legSide,.12f,.115f},{.96f,0,s*p.legSide,.11f,.105f}};loft<16>(m,pants,shorts);
  proportion_volume(m,{.065f,.065f,s*p.legSide},{.155f,.065f,.085f},boot);
  }
 }

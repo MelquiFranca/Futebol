@@ -48,5 +48,10 @@ int main(){
     check(arm[0].width<arm[3].width&&arm[4].width<arm[6].width,"wrist forearm elbow and biceps shaping");
     bool armOrdered=true;for(unsigned i=1;i<sizeof(arm)/sizeof(arm[0]);++i)armOrdered=armOrdered&&arm[i].y>arm[i-1].y&&arm[i].z<arm[i-1].z;
     check(armOrdered&&characters::shoulder_profile[2].width>characters::shoulder_profile[5].width,"arm axis and rounded deltoid");
+    static Mesh handA,handB;characters::build_hand(handA,1,{1,1,1});characters::build_hand(handB,-1,{1,1,1});
+    check(handA.count==912&&handB.count==handA.count&&!handA.overflow&&!handB.overflow,"palm and five articulated digit profiles");
+    bool handMirror=true;float handMin=1,handMax=0;
+    for(unsigned i=0;i<handA.count;++i){auto v=handA.data[i];handMin=std::min(handMin,v.y);handMax=std::max(handMax,v.y);bool found=false;for(unsigned j=0;j<handB.count&&!found;++j){auto w=handB.data[j];found=std::abs(v.x-w.x)<.0001f&&std::abs(v.y-w.y)<.0001f&&std::abs(v.z+w.z)<.0001f;}handMirror=handMirror&&found;}
+    check(handMirror&&handMax-handMin>.16f&&handMax-handMin<.19f,"mirrored relaxed hands and anatomical length");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
