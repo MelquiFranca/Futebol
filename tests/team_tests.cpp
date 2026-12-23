@@ -1,0 +1,28 @@
+#include "core/simulation.hpp"
+#include <iostream>
+#include <cmath>
+using namespace futebol;
+using namespace futebol::gameplay;
+int main(){
+ int n=0,f=0;auto check=[&](bool ok,const char* name){++n;if(!ok)++f;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};
+ Simulation s;auto fresh=[&](){s.set_team(true);s.reset();};auto tick=[&](int n,Input in=Input{}){for(int i=0;i<n;++i)s.advance(Simulation::step,in);};
+ fresh();check(s.team().active==4&&s.team().players[0].position.x< -15&&s.team().players[5].position.x>15,"roster and keepers");
+ tick(1);check(s.team().owner==4&&s.sandbox().controlled(),"initial possession");
+ auto p=s.team().players[2].position;tick(120);check(magnitude(s.team().players[2].position-p)>.1,"off-ball movement");
+ fresh();s.team_switch();check(s.team().active!=4&&s.team().switches==1,"manual switching");
+ fresh();s.team().formation=Formation::Attacking;auto a=s.team().home(2,s.config());s.team().formation=Formation::Defensive;auto d=s.team().home(2,s.config());check(a.x>d.x,"formation shifts");s.team().formation=Formation::Balanced;
+ fresh();tick(1);s.team().players[4].facing={-1,0};s.football_action(Action::Pass);tick(1);check(s.team().owner==-1&&s.team().receiver>=0&&s.team().receiver<5,"pass chooses teammate");
+ fresh();s.team().owner=-1;s.team().receiver=2;s.team().last_passer=4;auto q=s.team().players[2].position;s.ball().reset({q.x+.3,.11,q.z});tick(1);check(s.team().owner==2&&s.team().active==2&&s.team().completed==1,"reception and auto selection");
+ fresh();s.team().auto_select=false;s.team().receiver=2;s.team().last_passer=4;q=s.team().players[2].position;s.ball().reset({q.x+.3,.11,q.z});tick(1);check(s.team().owner==2&&s.team().active==4,"manual selection option");s.team().auto_select=true;
+ fresh();s.team().last_passer=4;q=s.team().players[7].position;s.ball().reset({q.x-.25,.11,q.z});tick(1);check(s.team().owner==7&&s.team().interceptions==1,"opponent interception");
+ fresh();q=s.team().players[0].position;s.ball().reset({q.x+.4,.8,q.z});s.ball().velocity={-9,0,0};tick(1);check(s.team().owner==0&&s.team().saves==1,"keeper low save");
+ fresh();s.team().owner=9;s.team().players[9].position={0,0};s.team().players[4].position={-.9,0};s.team().players[4].facing={1,0};s.ball().reset({-.25,.11,0});s.duel_tackle();tick(1);check(s.team().owner==4&&s.team().tackles==1,"human tackle");
+ fresh();s.ball().reset({19.9,.11,1});s.ball().launch({20,0,0},{});tick(6);check(s.team().blue_goals==1&&s.team().red_goals==0,"goal direction");
+ tick(30);check(s.team().blue_goals==1,"goal once");s.restart_drill();check(s.team().blue_goals==1&&s.team().active==4,"restart score");
+ fresh();s.ball().reset({-19.9,.11,1});s.ball().launch({-20,0,0},{});tick(6);check(s.team().red_goals==1,"red goal");
+ fresh();tick(30);auto old=s.team().players[7].position;s.pause(true);tick(120);check(magnitude(s.team().players[7].position-old)<1e-9,"pause freezes team");
+ fresh();s.set_duel(true);check(!s.team().enabled&&s.duel().enabled,"duel isolated");
+ fresh();s.set_sandbox(false);check(!s.team().enabled&&!s.sandbox().enabled,"lab isolated");
+ double ref=0;bool same=true;for(int fps:{30,60,120,144}){Simulation t;t.set_team(true);for(int i=0;i<fps;++i)t.advance(1./fps,{});if(fps==30)ref=t.team().players[7].position.x;else same=same&&std::abs(ref-t.team().players[7].position.x)<1e-8;}check(same,"fixed step collective AI");
+ std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
+}

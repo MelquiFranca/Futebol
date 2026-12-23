@@ -1,16 +1,18 @@
 #include "core/simulation.hpp"
 namespace futebol {
-void Simulation::reset() noexcept { state_ = {}; ball_.reset(); sandbox_.reset(ball_); duel_.reset(); accumulator_=0; discarded_=0; dropped_=0; paused_=false; }
-void Simulation::set_sandbox(bool enabled) noexcept { if(sandbox_.enabled!=enabled||duel_.enabled){duel_.enabled=false;sandbox_.enabled=enabled;reset();} }
-void Simulation::set_duel(bool enabled) noexcept {if(duel_.enabled!=enabled){duel_.enabled=enabled;sandbox_.enabled=true;reset();}}
-void Simulation::restart_drill() noexcept { if(!sandbox_.enabled)return;unsigned ticks=state_.ticks;state_={};state_.ticks=ticks;sandbox_.reset(ball_,true);duel_.reset(true); }
+void Simulation::reset() noexcept { state_ = {}; ball_.reset(); sandbox_.reset(ball_); duel_.reset(); team_.reset(config_,ball_);if(team_.enabled)sync_team_state(); accumulator_=0; discarded_=0; dropped_=0; paused_=false; }
+void Simulation::set_sandbox(bool enabled) noexcept { if(sandbox_.enabled!=enabled||duel_.enabled||team_.enabled){team_.enabled=false;duel_.enabled=false;sandbox_.enabled=enabled;reset();} }
+void Simulation::set_duel(bool enabled) noexcept {if(duel_.enabled!=enabled||team_.enabled){team_.enabled=false;duel_.enabled=enabled;sandbox_.enabled=true;reset();}}
+void Simulation::set_team(bool enabled) noexcept {if(team_.enabled!=enabled){team_.enabled=enabled;duel_.enabled=false;sandbox_.enabled=true;reset();}}
+void Simulation::restart_drill() noexcept { if(!sandbox_.enabled)return;unsigned ticks=state_.ticks;state_={};state_.ticks=ticks;sandbox_.reset(ball_,true);duel_.reset(true);team_.reset(config_,ball_,true);if(team_.enabled)sync_team_state(); }
 void Simulation::configure(Config v) noexcept {
     PlayerController::configure(v);config_=v;
     PlayerController::bounds(state_,config_);
     state_.previous=state_.position;
 }
-void Simulation::pause(bool value) noexcept { if(paused_!=value){paused_=value;if(value){sandbox_.cancel();duel_.cancel();} accumulator_=0; state_.previous=state_.position; state_.previous_facing=state_.facing; ball_.previous=ball_.position;duel_.rival.previous=duel_.rival.position;duel_.rival.previous_facing=duel_.rival.facing;} }
+void Simulation::pause(bool value) noexcept { if(paused_!=value){paused_=value;if(value){sandbox_.cancel();duel_.cancel();team_.cancel();} accumulator_=0; state_.previous=state_.position; state_.previous_facing=state_.facing; ball_.previous=ball_.position;duel_.rival.previous=duel_.rival.position;duel_.rival.previous_facing=duel_.rival.facing;for(auto& p:team_.players){p.previous=p.position;p.previous_facing=p.facing;}} }
 void Simulation::tick(Input in) noexcept {
+    if(team_.enabled){team_.tick(sandbox_,ball_,config_,in,step);sync_team_state();++state_.ticks;return;}
     auto movement=config_;if(sandbox_.enabled&&sandbox_.controlled())movement.speed*=sandbox_.config.possession_speed;
     if(duel_.enabled){movement.static_roster=false;if(duel_.shield&&sandbox_.controlled()){movement.speed*=.65;in.sprint=false;}}
     PlayerController::step(state_,in,movement,step);

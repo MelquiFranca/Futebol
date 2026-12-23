@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.0.6 Duel
+# Futebol 2.0 — 0.0.7 Team Play
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Um jogador controlável com domínio, condução, passe e chute contextual; a bola tem física independente, os demais jogadores permanecem estáticos.
 
@@ -81,6 +81,12 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 - Q/LT protege a bola; E/Y desarma. Desarme tem alcance, janela e recuperação; proteção depende de manter o corpo entre rival e bola. A IA usa a mesma movimentação cinemática e prevê posição da bola. Dificuldade ajusta frequência de decisão e alcance, não velocidade máxima.
 - Placar separado no navegador; reinício de lance preserva estatísticas. Não há goleiros, companheiros ou recepção de passe no duelo.
 - Testes nativos e WASM para perseguição, proteção, desarmes, interceptação, pausa, gols e compatibilidade com treino anterior. Consulte docs/DUEL.md.
+
+## Team Play — equipes 5 × 5
+- Modo padrão: goleiro, defensor, dois alas e atacante por lado. IA posicional, perseguição do jogador mais próximo, apoio, cobertura, passe e chute contextual.
+- Tab/LB: troca de jogador. Recepção azul seleciona automaticamente o recebedor por padrão (opção web). Q/LT protege, E/Y desarma. F3 alterna tática no desktop; seletor no web. F2 alterna equipe, duelo, treino e laboratório.
+- Passe assistido considera direção, distância e espaço; companheiro tenta receber a bola em movimento. Goleiro acompanha lateralmente e pode dominar bolas baixas. Placar por equipe e estatísticas.
+- Ainda é treino por lances: B reinicia mantendo placar. Não há relógio, faltas, impedimento, laterais/córner ou reinício automático. Consulte docs/TEAM_PLAY.md.
 
 ## Organização
 - `src/core/`: simulação independente de plataforma e configurações.

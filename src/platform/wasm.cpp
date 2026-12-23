@@ -68,4 +68,21 @@ unsigned game_duel_blue_goals(){return sim.duel().blue_goals;}
 unsigned game_duel_red_goals(){return sim.duel().red_goals;}
 unsigned game_duel_cooldown(){return sim.duel().player_cooldown;}
 int game_duel_shielding(){return sim.duel().shield?1:0;}
+void game_team_mode(int enabled){sim.set_team(enabled!=0);}
+int game_team_enabled(){return sim.team().enabled?1:0;}
+void game_team_switch(){sim.team_switch();}
+void game_team_config(int formation,int automatic){if(formation>=0&&formation<=2)sim.team().formation=static_cast<futebol::gameplay::Formation>(formation);sim.team().auto_select=automatic!=0;}
+int game_team_active(){return sim.team().active;}
+int game_team_owner(){return sim.team().owner;}
+int game_team_receiver(){return sim.team().receiver;}
+unsigned game_team_blue_goals(){return sim.team().blue_goals;}
+unsigned game_team_red_goals(){return sim.team().red_goals;}
+unsigned game_team_completed(){return sim.team().completed;}
+unsigned game_team_interceptions(){return sim.team().interceptions;}
+unsigned game_team_saves(){return sim.team().saves;}
+unsigned game_team_switches(){return sim.team().switches;}
+unsigned game_team_tackles(){return sim.team().tackles;}
+unsigned game_team_cooldown(){return sim.team().tackle_cooldown;}
+double game_team_x(int i){return i>=0&&i<10?sim.team().players[i].position.x:0;}
+double game_team_z(int i){return i>=0&&i<10?sim.team().players[i].position.z:0;}
 }
