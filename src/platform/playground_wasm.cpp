@@ -7,8 +7,10 @@ futebol::Simulation& game_simulation();
 namespace {futebol::render::Mesh field, actors; futebol::render::Mat4 view; futebol::render::CameraRig rig; bool ready=false; futebol::surface::Kind fieldKind=futebol::surface::Kind::Dirt; futebol::render::ParticleMesh particles; futebol::render::varzea::EnvironmentMesh environment; bool environment_ready=false;futebol::render::texture::Library materialLibrary;}
 extern "C" {
 static futebol::render::CharacterMesh characterMesh;
-const float* game_character_lab(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh);return &characterMesh.data[0].x;}
-unsigned game_character_lab_count(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh);return characterMesh.count;}
+static auto hairStyle=futebol::render::characters::HairStyle::Classic;
+void game_character_hair(unsigned style){if(style>=6)return;auto next=static_cast<futebol::render::characters::HairStyle>(style);if(next!=hairStyle){hairStyle=next;characterMesh.clear();}}
+const float* game_character_lab(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle);return &characterMesh.data[0].x;}
+unsigned game_character_lab_count(){if(!characterMesh.count)futebol::render::build_character_lab(characterMesh,hairStyle);return characterMesh.count;}
 const float* game_character_camera(float aspect,float orbit,float elevation,float zoom){static futebol::render::Mat4 m;m=futebol::render::character_camera(aspect,orbit,elevation,zoom);return m.m;}
 const float* game_light_matrices(){static futebol::render::Mat4 m[4];for(int i=0;i<4;++i)m[i]=futebol::render::light_matrix(i);return m[0].m;}
 const float* game_shadow_casters(float x,float z){static futebol::render::ShadowCasters c;auto& s=game_simulation();c.build(x,z,s.ball(),s.alpha(),&s.duel(),&s.team());return c.data;}

@@ -85,5 +85,9 @@ int main(){
     float noseMax=0;bool faceFinite=true;
     for(unsigned i=0;i<face.count;++i){auto v=face.data[i];noseMax=std::max(noseMax,v.x);faceFinite=faceFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
     check(faceFinite&&!face.overflow&&face.count==1536&&noseMax>.17f,"facial geometry and projecting nose");
+    static CharacterMesh hairMesh;unsigned hairCounts[6]{};
+    bool hairValid=true;
+    for(unsigned i=0;i<6;++i){hairMesh.clear();characters::build_hair(hairMesh,static_cast<characters::HairStyle>(i),{.1f,.08f,.05f});hairCounts[i]=hairMesh.count;hairValid=hairValid&&!hairMesh.overflow&&hairMesh.count>0;build_character_lab(lab,static_cast<characters::HairStyle>(i));hairValid=hairValid&&!lab.overflow;}
+    check(hairValid&&hairCounts[1]>hairCounts[3]&&hairCounts[4]>hairCounts[0]&&hairCounts[5]>hairCounts[3],"six modular hairstyles within character budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

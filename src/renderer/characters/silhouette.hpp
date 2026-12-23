@@ -184,6 +184,33 @@ template<unsigned C> void build_face(MeshBuffer<C>& m,RGB skin){
  const ProfileRing line[]={{1.561f,.130f,0,.002f,.030f},{1.563f,.130f,0,.002f,.030f}};
  loft<8>(m,line,dark);
 }
+enum class HairStyle:unsigned {Classic,Curly,Swept,Buzz,Ponytail,Mohawk,Count};
+// Hair masses use closed profiles and overlap the cranial vault.
+template<unsigned C> void build_hair(MeshBuffer<C>& m,HairStyle style,RGB color){
+ const ProfileRing cap[]={{1.695f,-.018f,0,.119f,.111f},{1.735f,-.014f,0,.124f,.116f},{1.775f,-.014f,0,.094f,.091f},{1.804f,-.014f,0,.031f,.033f}};
+ loft<16>(m,cap,color);
+ if(style==HairStyle::Buzz)return;
+ if(style==HairStyle::Classic||style==HairStyle::Swept||style==HairStyle::Ponytail){
+  const float rise=style==HairStyle::Swept?.035f:.015f;
+  const ProfileRing crown[]={{1.735f,-.022f,0,.117f,.103f},{1.778f,-.026f,0,.109f,.099f},{1.80f+rise,-.042f,0,.064f,.063f},{1.81f+rise,-.057f,0,.022f,.025f}};
+  loft<16>(m,crown,color);
+ }
+ if(style==HairStyle::Curly){
+  for(int row=0;row<2;++row)for(int col=-2;col<=2;++col){
+   float z=col*.041f,x=row?-.064f:.035f,y=1.785f-.005f*(col<0?-col:col);
+   const ProfileRing curl[]={{y-.027f,x,z,.024f,.024f},{y,x,z,.043f,.039f},{y+.035f,x-.008f,z,.032f,.030f},{y+.049f,x-.012f,z,.012f,.013f}};
+   loft<8>(m,curl,color);
+  }
+ }
+ if(style==HairStyle::Ponytail){
+  const ProfileRing tail[]={{1.455f,-.178f,0,.017f,.019f},{1.52f,-.188f,0,.030f,.032f},{1.60f,-.175f,0,.039f,.038f},{1.675f,-.135f,0,.041f,.037f},{1.72f,-.107f,0,.028f,.028f}};
+  loft<16>(m,tail,color);
+ }
+ if(style==HairStyle::Mohawk){
+  const ProfileRing crest[]={{1.75f,-.018f,0,.107f,.034f},{1.80f,-.018f,0,.106f,.030f},{1.85f,-.033f,0,.077f,.019f},{1.875f,-.045f,0,.037f,.010f}};
+  loft<16>(m,crest,color);
+ }
+}
 template<unsigned C> void build_silhouette(MeshBuffer<C>& m){
  RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);

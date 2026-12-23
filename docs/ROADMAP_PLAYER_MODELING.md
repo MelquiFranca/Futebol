@@ -88,3 +88,6 @@ Crânio de oito anéis com 16 segmentos, queixo projetado, mandíbula larga, ma�
 
 ## Etapa 11 — feições faciais
 Nariz de cinco anéis, olhos claros com íris, pálpebras superiores, sobrancelhas e boca fechada. Volumes independentes de oito segmentos, 1536 vértices adicionais. CharacterMesh dedicado de 32768 vértices, sem aumentar Mesh de partida; cache WASM compartilhado para ponteiro e contagem. Sem animação facial, cavidades ou texturas. CI e revisão visual pendentes.
+
+## Etapa 12 — cabelos modulares
+Seis estilos (curto clássico, cacheado, médio penteado, raspado, rabo de cavalo, moicano), volumes fechados sobre o crânio. Seletor no Character Lab web e tecla H no desktop. Cache invalidado ao trocar estilo; testes de orçamento para todos os estilos. Cor castanha fixa provisória, sem fios, física ou rigging. CI e revisão visual pendentes.
