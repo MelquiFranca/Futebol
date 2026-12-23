@@ -256,15 +256,16 @@ inline AnimationKey strike_key(unsigned frame,bool left,bool shot){
  AnimationKey k=idle_key(time,0,0);
  if(frame==0||frame==6)return k;
  float sign=left?1.f:-1.f,hip=shot?shotHip[frame]:passHip[frame],knee=shot?shotKnee[frame]:passKnee[frame];
- float turn=shot?.035f:.22f,amount=transfer[frame];
+ constexpr float passTurn[]={0,.25f,.42f,.47f,.42f,.18f,0};
+ float turn=shot?.035f:-passTurn[frame],amount=transfer[frame];
  auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
  set(left?Joint::HipL:Joint::HipR,-sign*.035f,sign*turn,hip);
  set(left?Joint::KneeL:Joint::KneeR,0,0,knee);
- set(left?Joint::AnkleL:Joint::AnkleR,0,sign*turn*.3f,shot?-.16f:-hip-knee);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,sign*(shot?turn*.3f:-.18f*passTurn[frame]/.47f),shot?-.16f:-hip-knee);
  set(left?Joint::HipR:Joint::HipL,sign*.025f,0,.07f);
  set(left?Joint::KneeR:Joint::KneeL,0,0,-.14f);
  set(left?Joint::AnkleR:Joint::AnkleL,0,0,.07f);
- set(Joint::Pelvis,0,sign*hip*.20f,0);
+ set(Joint::Pelvis,0,shot?sign*hip*.20f:-sign*passTurn[frame]*.38f,0);
  set(Joint::Spine,sign*amount*.4f,0,-(shot?.10f:.045f));
  set(Joint::Chest,0,-sign*hip*.28f,-.025f);
  set(Joint::ShoulderL,-.12f,0,-sign*hip*.55f);
@@ -279,6 +280,36 @@ inline const AnimationClip& strike_clip(bool left,bool shot){
  static const AnimationKey sr[]={strike_key(0,false,true),strike_key(1,false,true),strike_key(2,false,true),strike_key(3,false,true),strike_key(4,false,true),strike_key(5,false,true),strike_key(6,false,true)};
  static const AnimationClip a{"Pass left",1,pl,7,false},b{"Pass right",1,pr,7,false},c{"Shot left",1.2f,sl,7,false},d{"Shot right",1.2f,sr,7,false};
  return shot?(left?c:d):(left?a:b);
+}
+// Exaggerated power shot, separate from the ordinary shot.
+inline constexpr float power_shot_contact_time=.54f;
+inline AnimationKey power_shot_key(unsigned frame,bool left){
+ constexpr float times[]={0,.20f,.38f,power_shot_contact_time,.70f,1.02f,1.4f};
+ constexpr float hip[]={0,-.30f,-.36f,.36f,.85f,.24f,0};
+ constexpr float knee[]={0,-.55f,-1.35f,-.045f,-.30f,-.48f,0};
+ constexpr float shift[]={0,.05f,.10f,.12f,.09f,.035f,0};
+ AnimationKey k=idle_key(times[frame],0,0);
+ if(frame==0||frame==6)return k;
+ float sign=left?1.f:-1.f,v=hip[frame],s=shift[frame];
+ auto set=[&](Joint j,float x,float y,float z){k.rotations[unsigned(j)]=normalized({x,y,z,1});};
+ set(left?Joint::HipL:Joint::HipR,-sign*.055f,sign*.045f,v);
+ set(left?Joint::KneeL:Joint::KneeR,0,0,knee[frame]);
+ set(left?Joint::AnkleL:Joint::AnkleR,0,0,-.28f);
+ set(left?Joint::HipR:Joint::HipL,sign*.04f,0,.10f);
+ set(left?Joint::KneeR:Joint::KneeL,0,0,-.20f);
+ set(left?Joint::AnkleR:Joint::AnkleL,0,0,.10f);
+ set(Joint::Pelvis,0,sign*v*.48f,frame==2?.10f:-.04f);
+ set(Joint::Spine,sign*s*.5f,0,frame==2?.08f:-.18f);
+ set(Joint::Chest,0,-sign*v*.38f,-.045f);
+ set(Joint::ShoulderL,-.24f,0,-sign*v*.80f);
+ set(Joint::ShoulderR,.24f,0,sign*v*.80f);
+ set(Joint::ElbowL,0,0,.42f);set(Joint::ElbowR,0,0,.42f);
+ k.rootOffset={s*.85f,-s*.40f,-sign*s};return k;
+}
+inline const AnimationClip& power_shot_clip(bool left){
+ static const AnimationKey l[]={power_shot_key(0,true),power_shot_key(1,true),power_shot_key(2,true),power_shot_key(3,true),power_shot_key(4,true),power_shot_key(5,true),power_shot_key(6,true)};
+ static const AnimationKey r[]={power_shot_key(0,false),power_shot_key(1,false),power_shot_key(2,false),power_shot_key(3,false),power_shot_key(4,false),power_shot_key(5,false),power_shot_key(6,false)};
+ static const AnimationClip a{"Power shot left",1.4f,l,7,false},b{"Power shot right",1.4f,r,7,false};return left?a:b;
 }
 inline RigPose animation_lab_pose(float seconds){return sample_clip(diagnostic_clip(),seconds);}
 }
