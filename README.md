@@ -112,3 +112,6 @@ No navegador, selecione câmera panorâmica, de acompanhamento ou superior, e aj
 
 ## Limites
 Sem contato jogador-bola, colisão com rede ou outros jogadores, regras, IA, animações, carregador de assets ou áudio de jogo. O núcleo usa atualização a 120 Hz, interpolação, pausa, limite de 8 passos por frame, máximo de 250 ms por frame e descarte explícito de atraso. O input contínuo é amostrado por frame; ações discretas com buffering serão introduzidas junto ao gameplay. A simulação não promete determinismo bit a bit entre arquiteturas. O laboratório web testa a lógica e não o desempenho do renderer desktop.
+
+### Correção de comandos simultâneos
+Passe e lançamento funcionam por eventos de ponteiro independentes do analógico, com botões agrupados na área de controle. Novos testes de regressão exercitam movimento + passe/lançamento, inclusive com dois toques simultâneos no Chromium emulado.

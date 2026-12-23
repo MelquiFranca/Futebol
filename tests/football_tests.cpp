@@ -30,5 +30,12 @@ int main(){
  fresh();s.ball().reset({19.8,2.5,1});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().goals==0,"over crossbar not goal");
  fresh();s.ball().reset({17,.11,0});s.ball().launch({18,0,0},{});tick(12);check(s.ball().contacts>0&&s.ball().velocity.x<0,"static keeper blocks shot");
  fresh();s.set_sandbox(false);tick(120,{1,0,false});check(!s.sandbox().enabled&&s.sandbox().controls==0&&s.state().position.x>4.3,"diagnostics isolated");
+ // Moving actions: keep input asserted on the same tick as the command.
+ for(auto action:{Action::Pass,Action::Lob}){
+     fresh();tick(1);tick(36,{1,0,true});auto before=s.state().position;
+     check(s.sandbox().controlled()&&magnitude(s.state().velocity)>2,"moving action precondition");
+     s.football_action(action);tick(1,{1,0,true});
+     check(s.sandbox().passes==1&&!s.sandbox().controlled()&&s.state().position.x>before.x&&s.ball().velocity.x>8&&(action==Action::Pass||s.ball().velocity.y>8),action==Action::Pass?"sprint and pass":"sprint and lob");
+ }
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
 }

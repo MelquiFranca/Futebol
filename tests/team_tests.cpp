@@ -24,5 +24,16 @@ int main(){
  fresh();s.set_duel(true);check(!s.team().enabled&&s.duel().enabled,"duel isolated");
  fresh();s.set_sandbox(false);check(!s.team().enabled&&!s.sandbox().enabled,"lab isolated");
  double ref=0;bool same=true;for(int fps:{30,60,120,144}){Simulation t;t.set_team(true);for(int i=0;i<fps;++i)t.advance(1./fps,{});if(fps==30)ref=t.team().players[7].position.x;else same=same&&std::abs(ref-t.team().players[7].position.x)<1e-8;}check(same,"fixed step collective AI");
+ for(auto action:{Action::Pass,Action::Lob}){
+     fresh();tick(1);tick(20,{1,0,true});int active=s.team().active;auto before=s.team().players[active].position;
+     check(s.team().owner==active&&magnitude(s.team().players[active].velocity)>2,"team moving action precondition");
+     s.football_action(action);tick(1,{1,0,true});
+     check(s.team().passes_by_side[0]==1&&s.team().owner==-1&&s.team().players[active].position.x>before.x&&physics::length(s.ball().velocity)>5&&(action==Action::Pass||s.ball().velocity.y>5),action==Action::Pass?"team moving pass":"team moving lob");
+ }
+ // The passer may be between the ball and a backwards pass target.
+ fresh();auto& t=s.team();t.owner=t.active=4;t.players[4].position={0,0};t.players[4].facing={-1,0};s.ball().reset({.2,.11,0});
+ auto cfg=s.sandbox().config;cfg.pass_assist=0;s.sandbox().configure(cfg);
+ t.kick(4,Action::Pass,s.sandbox(),s.ball(),s.config());tick(3);
+ check(t.release_player==4&&t.release_ticks>0&&s.ball().velocity.x< -5,"pass clears own collision capsule");
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
 }

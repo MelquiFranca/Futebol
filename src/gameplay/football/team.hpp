@@ -104,7 +104,7 @@ public:
         double strength=10+(s.config.shot_max-10)*s.last_power;speed=strength*.94;vertical=strength*.342;
         ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
-    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;players[from].kick_ticks=24;owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
+    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;players[from].kick_ticks=24;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;s.pending=Action::None;s.buffer=0;
     (void)c;
  }
  bool can_receive(int i,const physics::Ball& b,const Sandbox& s)const{

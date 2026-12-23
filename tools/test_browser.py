@@ -76,6 +76,36 @@ with sync_playwright() as p:
         page.wait_for_function("+document.querySelector('#chargeMeter').value > .1")
         page.keyboard.up('KeyK')
         page.wait_for_function("document.querySelector('#practiceStats').dataset.shots === '1'")
+        # Regression: one finger keeps the analog engaged while a second finger
+        # presses a pass/lob. Test pointerdown before lifting either finger.
+        for action_id in ('practicePass','practiceLob'):
+            page.locator('#reset').click()
+            page.wait_for_function("document.querySelector('#practiceState').dataset.state === '1'")
+            if mobile:
+                page.locator('#focusToggle').click()
+                page.locator('#joystick').scroll_into_view_if_needed()
+                stick=page.locator('#joystick').bounding_box()
+                action=page.locator('#'+action_id).bounding_box()
+                points=[{'x':stick['x']+stick['width']*.85,'y':stick['y']+stick['height']*.5,'id':1}]
+                second={'x':action['x']+action['width']*.5,'y':action['y']+action['height']*.5,'id':2}
+                assert 0 <= second['y'] < page.evaluate('innerHeight'), 'action must be visible with joystick'
+                multi=context.new_cdp_session(page)
+                multi.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points})
+                page.wait_for_function("+document.querySelector('#playerDetail').dataset.speed > 1")
+                multi.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points+[second]})
+                page.wait_for_function("document.querySelector('#practiceStats').dataset.passes === '1'")
+                assert page.evaluate('joy.id !== null'), 'joystick released by second finger'
+                assert float(page.locator('#playerDetail').get_attribute('data-speed'))>1
+                multi.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+                page.wait_for_function("joy.id === null")
+                page.locator('#focusToggle').click()
+            else:
+                page.keyboard.down('KeyD')
+                page.wait_for_function("+document.querySelector('#playerDetail').dataset.speed > 1")
+                page.keyboard.press('KeyJ' if action_id=='practicePass' else 'KeyL')
+                page.wait_for_function("document.querySelector('#practiceStats').dataset.passes === '1'")
+                assert page.evaluate("keys.has('KeyD')")
+                page.keyboard.up('KeyD')
         page.locator('#lob').click()
         assert page.locator('#labMode').get_attribute('aria-pressed')=='true'
         page.wait_for_function("+document.querySelector('#ballDetail').dataset.height > 0.15")
