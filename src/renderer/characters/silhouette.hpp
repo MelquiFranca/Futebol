@@ -133,6 +133,32 @@ inline constexpr ProfileRing foot_profile[]={
 template<unsigned C> void build_foot(MeshBuffer<C>& m,float side,RGB color){
  leg_section(m,foot_profile,side,color);
 }
+// Classic leather boot. Stud tips stay at ground level; the upper is
+// raised slightly so the sole and studs do not penetrate the pitch.
+template<unsigned C> void build_boot(MeshBuffer<C>& m,float side,RGB color){
+ ProfileRing upper[6];for(unsigned i=0;i<6;++i){upper[i]=foot_profile[i];if(i<5)upper[i].y=.019f+upper[i].y*(.09f-.019f)/.09f;}
+ leg_section(m,upper,side,color);
+ const RGB soleColor{.075f,.078f,.085f},detail{.80f,.81f,.79f};
+ const ProfileRing sole[]={{.010f,.065f,.115f,.145f,.074f},{.017f,.065f,.115f,.155f,.080f},{.025f,.065f,.115f,.154f,.079f}};
+ leg_section(m,sole,side,soleColor);
+ for(float x:{-.036f,.105f,.172f})for(float z:{.078f,.152f}){
+  const ProfileRing stud[]={{0,x,z,.009f,.009f},{.006f,x,z,.013f,.013f},{.014f,x,z,.014f,.014f}};
+  ProfileRing rings[3];for(unsigned i=0;i<3;++i){rings[i]=stud[i];rings[i].z*=side;}loft<8>(m,rings,soleColor);
+ }
+ // Tongue and four transverse lace bars on the sloping instep.
+ const ProfileRing tongue[]={{.065f,.069f,.115f,.046f,.028f},{.079f,.045f,.115f,.034f,.025f},{.089f,.021f,.115f,.020f,.023f}};
+ leg_section(m,tongue,side,{.095f,.105f,.12f});
+ for(unsigned i=0;i<4;++i){float x=.045f+i*.017f,y=.087f-i*.007f;
+  const ProfileRing lace[]={{y-.003f,x,.115f,.005f,.027f},{y+.003f,x,.115f,.005f,.027f}};
+  ProfileRing rings[2];for(unsigned j=0;j<2;++j){rings[j]=lace[j];rings[j].z*=side;}loft<8>(m,rings,detail);
+ }
+ // Three short contrasting side panels, on both sides of each boot.
+ for(unsigned i=0;i<3;++i)for(float edge:{-1.f,1.f}){
+  float x=.045f+i*.021f,z=.115f+edge*.071f;
+  const ProfileRing stripe[]={{.033f,x,z,.006f,.004f},{.049f,x-.007f,z-edge*.002f,.006f,.005f},{.061f,x-.014f,z-edge*.009f,.005f,.004f}};
+  ProfileRing rings[3];for(unsigned j=0;j<3;++j){rings[j]=stripe[j];rings[j].z*=side;}loft<8>(m,rings,detail);
+ }
+}
 // Adult stylized skull: projecting chin, broad mandibular angles,
 // cheekbones, temples and rounded cranial vault. +X is facial front.
 inline constexpr ProfileRing skull_profile[]={
@@ -324,7 +350,7 @@ template<unsigned C> void build_silhouette(MeshBuffer<C>& m,Identity id={}){
  build_sock(m,s,sock,shirt);
  leg_section(m,knee_thigh_profile,s,skin);
  build_shorts_leg(m,s,shorts);
- build_foot(m,s,boot);
+ build_boot(m,s,boot);
  }
 }
 }

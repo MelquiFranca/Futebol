@@ -120,5 +120,11 @@ int main(){
     check(!shortsLeg.overflow&&!sockMesh.overflow&&!waistMesh.overflow&&shortsLeg.count==768&&sockMesh.count==1152&&waistMesh.count==1152,"retro shorts hems waistband and sock bands");
     check(std::abs(shortsBottom-.727f)<.001f&&std::abs(sockTop-.43f)<.001f&&std::abs(sockBottom-.09f)<.001f,"retro garment lengths preserve exposed thigh and ankle");
     build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"retro garments fit character budget");
+    static CharacterMesh bootA,bootB;characters::build_boot(bootA,1,{.16f,.18f,.21f});characters::build_boot(bootB,-1,{.16f,.18f,.21f});
+    float bootMin=2,bootMax=0;bool bootMirror=true;unsigned groundVertices=0;
+    for(unsigned i=0;i<bootA.count;++i){auto v=bootA.data[i];bootMin=std::min(bootMin,v.y);bootMax=std::max(bootMax,v.y);if(std::abs(v.y)<.0001f)++groundVertices;bool found=false;for(unsigned j=0;j<bootB.count&&!found;++j){auto w=bootB.data[j];found=std::abs(v.x-w.x)<.0001f&&std::abs(v.y-w.y)<.0001f&&std::abs(v.z+w.z)<.0001f;}bootMirror=bootMirror&&found;}
+    check(!bootA.overflow&&!bootB.overflow&&bootA.count==3264&&bootB.count==bootA.count&&bootMirror,"mirrored detailed classic boots");
+    check(std::abs(bootMin)<.0001f&&std::abs(bootMax-.09f)<.001f&&groundVertices>=144,"studs contact ground and ankle height preserved");
+    build_character_lab(lab,characters::HairStyle::Curly,identity);check(!lab.overflow,"detailed boots fit character budget");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

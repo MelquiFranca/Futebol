@@ -108,3 +108,6 @@ Correção CI da revisão anatômica: o teste do tríceps passa a verificar a pr
 
 ## Etapa 15 — shorts e meiões
 Shorts retrô com folga de 6 mm, dobras discretas, bainhas contrastantes e cós. Meiões de 34 cm com punho e faixa na cor da camisa; junção do tornozelo preservada. 1824 vértices adicionais (288 cós, 288 por bainha, 480 por meião). Testes de contagem, comprimento e orçamento. Sem simulação de tecido; CI e inspeção visual pendentes.
+
+## Etapa 16 — chuteiras clássicas
+Cabedal preto elevado, solado independente, seis travas arredondadas por pé, lingueta, quatro cadarços transversais e três detalhes contrastantes em cada lateral. 3264 vértices por chuteira, 5376 adicionais no personagem. Travas no plano do chão e tornozelo a 9 cm preservados. Testes de simetria, contagem, contato e orçamento. Sem alteração de colisão ou tração; CI e revisão visual pendentes.
