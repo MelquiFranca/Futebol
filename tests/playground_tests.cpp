@@ -28,13 +28,13 @@ int main(){
     check(dot(model.vertices[0].normal,model.vertices[64].normal)>.999f&&model.vertices[0].u==0&&model.vertices[64].u==1,"smooth UV seam");
     check(model.vertices[0].normal.x>.9f&&model.vertices[66].normal.y<-.99f&&model.vertices[99].normal.y>.99f,"outward normals and hard cap edges");
     MeshBuffer<3> small;check(!model.append(small,{1,1,1})&&small.count==0&&small.overflow,"atomic capacity guard");
-    build_character_lab(actors);check(!actors.overflow&&actors.count>model.indexCount,"indexed platform in character lab");
+    static CharacterMesh lab;build_character_lab(lab);check(!lab.overflow&&lab.count>model.indexCount,"indexed platform in character lab");
     const auto p=characters::adult;
     check(p.height/p.head>6&&p.height/p.head<6.5f&&p.shoulderHalf>p.hipHalf&&p.hipHalf>p.waistHalf,"adult stylized proportions");
     check(p.hipY>p.kneeY&&p.kneeY>p.ankleY&&p.shoulderY>p.elbowY&&p.elbowY>p.wristY,"anatomical landmarks");
-    actors.clear();characters::build_silhouette(actors);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
-    for(unsigned i=0;i<actors.count;++i){auto v=actors.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
-    check(studyFinite&&!actors.overflow&&actors.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
+    lab.clear();characters::build_silhouette(lab);float minY=10,maxY=-10,minZ=10,maxZ=-10;bool studyFinite=true;
+    for(unsigned i=0;i<lab.count;++i){auto v=lab.data[i];minY=std::min(minY,v.y);maxY=std::max(maxY,v.y);minZ=std::min(minZ,v.z);maxZ=std::max(maxZ,v.z);studyFinite=studyFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
+    check(studyFinite&&!lab.overflow&&lab.count>0&&std::abs(minY)<.001f&&std::abs(maxY-p.height)<.001f&&std::abs(minZ+maxZ)<.001f,"proportion study bounds and symmetry");
     check(std::abs((p.shoulderY-p.hipY)-.46f)<.001f,"shorter torso");
     const auto chest=characters::torso_profile[8];
     auto front=characters::profile_point(chest,.70710678f,.70710678f);
@@ -43,7 +43,7 @@ int main(){
     check(front.x>chest.x+.70710678f*chest.depth&&back.x<chest.x-.70710678f*chest.depth&&std::abs(front.x-mirror.x)<.0001f&&std::abs(front.z+mirror.z)<.0001f,"paired chest and back anatomical shaping");
     bool ordered=true;for(unsigned i=1;i<sizeof(characters::torso_profile)/sizeof(characters::ProfileRing);++i)ordered=ordered&&characters::torso_profile[i].y>characters::torso_profile[i-1].y;
     check(ordered&&characters::torso_profile[3].width<characters::torso_profile[10].width,"ordered torso rings and V silhouette");
-    build_character_lab(actors);check(!actors.overflow&&actors.count<actors.capacity,"refined anatomy fits lab buffer");
+    build_character_lab(lab);check(!lab.overflow&&lab.count<lab.capacity,"refined anatomy fits lab buffer");
     const auto& arm=characters::arm_profile;
     check(arm[0].width<arm[3].width&&arm[4].width<arm[6].width,"wrist forearm elbow and biceps shaping");
     bool armOrdered=true;for(unsigned i=1;i<sizeof(arm)/sizeof(arm[0]);++i)armOrdered=armOrdered&&arm[i].y>arm[i-1].y&&arm[i].z<arm[i-1].z;
@@ -81,5 +81,9 @@ int main(){
     const auto& skull=characters::skull_profile;
     check(skull[1].width>skull[0].width&&skull[3].width>skull[4].width&&skull[6].width<skull[5].width,"jaw cheekbone temple and cranial vault");
     check(earMax>.135f&&std::abs(earMin+earMax)<.0001f,"bilateral ear projection");
+    static Mesh face;characters::build_face(face,{.76f,.68f,.56f});
+    float noseMax=0;bool faceFinite=true;
+    for(unsigned i=0;i<face.count;++i){auto v=face.data[i];noseMax=std::max(noseMax,v.x);faceFinite=faceFinite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);}
+    check(faceFinite&&!face.overflow&&face.count==1536&&noseMax>.17f,"facial geometry and projecting nose");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

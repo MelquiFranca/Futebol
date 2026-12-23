@@ -34,7 +34,7 @@ inline constexpr ProfileRing pelvis_profile[]={
  {1.025f,.002f,0,.121f,.156f}
 };
 // Ascending horizontal rings; closed ends, shared interior vertices, UV seam.
-template<unsigned S=24,unsigned N> void loft(Mesh& out,const ProfileRing (&rings)[N],RGB color){
+template<unsigned S=24,unsigned N,unsigned C> void loft(MeshBuffer<C>& out,const ProfileRing (&rings)[N],RGB color){
  static_assert(S==24||S==16||S==8);
  constexpr float co=S==24?.965925826f:S==16?.923879533f:.707106781f;
  constexpr float si=S==24?.258819045f:S==16?.382683432f:.707106781f;
@@ -66,7 +66,7 @@ inline constexpr ProfileRing shoulder_profile[]={
  {1.425f,-.004f,.235f,.091f,.084f},
  {1.45f,0,.21f,.065f,.059f}
 };
-template<unsigned N> void mirrored_profile(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
+template<unsigned N,unsigned C> void mirrored_profile(MeshBuffer<C>& m,const ProfileRing (&source)[N],float side,RGB color){
  ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft(m,rings,color);
 }
 // Relaxed hand: palm plane spans X/Y, fingers curl toward the body.
@@ -78,7 +78,7 @@ inline constexpr Digit digits[]={
  {-.020f,.807f,.477f,.077f,.011f,.024f},
  {-.042f,.814f,.474f,.061f,.010f,.025f}
 };
-inline void build_hand(Mesh& m,float side,RGB skin){
+template<unsigned C> void build_hand(MeshBuffer<C>& m,float side,RGB skin){
  const ProfileRing palm[]={{.801f,.001f,side*.474f,.046f,.018f},{.823f,.002f,side*.472f,.055f,.025f},{.853f,.005f,side*.466f,.048f,.030f},{.89f,.008f,side*.46f,.037f,.039f}};
  loft<8>(m,palm,skin);
  for(unsigned i=0;i<5;++i){const auto f=digits[i];float spread=i==0?.026f:i==4?-.007f:0;
@@ -116,7 +116,7 @@ inline constexpr ProfileRing thigh_shorts_profile[]={
  {.90f,-.012f,.115f,.118f,.111f,0,.008f,.009f,.017f},
  {.96f,-.008f,.115f,.109f,.104f}
 };
-template<unsigned N> void leg_section(Mesh& m,const ProfileRing (&source)[N],float side,RGB color){
+template<unsigned N,unsigned C> void leg_section(MeshBuffer<C>& m,const ProfileRing (&source)[N],float side,RGB color){
  ProfileRing rings[N];for(unsigned i=0;i<N;++i){rings[i]=source[i];rings[i].z*=side;}loft<16>(m,rings,color);
 }
 // Foot envelope in standing pose: flat plantar surface, rounded heel,
@@ -130,7 +130,7 @@ inline constexpr ProfileRing foot_profile[]={
  {.078f,.018f,.115f,.085f,.058f},
  calf_profile[0]
 };
-inline void build_foot(Mesh& m,float side,RGB color){
+template<unsigned C> void build_foot(MeshBuffer<C>& m,float side,RGB color){
  leg_section(m,foot_profile,side,color);
 }
 // Adult stylized skull: projecting chin, broad mandibular angles,
@@ -151,18 +151,44 @@ inline constexpr ProfileRing ear_profile[]={
  {1.646f,-.028f,.119f,.027f,.021f},
  {1.670f,-.034f,.103f,.014f,.012f}
 };
-inline void build_head(Mesh& m,RGB skin){
+template<unsigned C> void build_head(MeshBuffer<C>& m,RGB skin){
  loft<16>(m,skull_profile,skin);
  for(int i=0;i<2;++i){float side=i?1.f:-1.f;ProfileRing ear[4];
   for(unsigned j=0;j<4;++j){ear[j]=ear_profile[j];ear[j].z*=side;}
   loft<8>(m,ear,skin);
  }
 }
-inline void build_silhouette(Mesh& m){
+// Small closed volumes for facial features, embedded in the skull.
+inline constexpr ProfileRing nose_profile[]={
+ {1.592f,.119f,0,.019f,.020f},
+ {1.608f,.139f,0,.035f,.027f},
+ {1.625f,.140f,0,.032f,.022f},
+ {1.650f,.121f,0,.020f,.015f},
+ {1.674f,.108f,0,.012f,.011f}
+};
+template<unsigned C> void build_face(MeshBuffer<C>& m,RGB skin){
+ const RGB white{.90f,.88f,.82f},iris{.16f,.105f,.065f},dark{.055f,.038f,.03f},lip{.48f,.29f,.23f};
+ loft<8>(m,nose_profile,skin);
+ for(int i=0;i<2;++i){float side=i?1.f:-1.f;
+  const ProfileRing eye[]={{1.641f,.094f,side*.048f,.012f,.025f},{1.651f,.101f,side*.048f,.016f,.032f},{1.662f,.097f,side*.048f,.012f,.025f}};
+  loft<8>(m,eye,white);
+  const ProfileRing pupil[]={{1.642f,.114f,side*.044f,.004f,.008f},{1.651f,.117f,side*.044f,.005f,.010f},{1.660f,.113f,side*.044f,.004f,.008f}};
+  loft<8>(m,pupil,iris);
+  const ProfileRing brow[]={{1.674f,.097f,side*.047f,.010f,.032f},{1.681f,.101f,side*.047f,.012f,.034f},{1.687f,.096f,side*.049f,.008f,.028f}};
+  loft<8>(m,brow,dark);
+  const ProfileRing lid[]={{1.661f,.100f,side*.048f,.011f,.029f},{1.665f,.100f,side*.048f,.012f,.030f}};
+  loft<8>(m,lid,skin);
+ }
+ const ProfileRing mouth[]={{1.556f,.117f,0,.007f,.027f},{1.561f,.121f,0,.010f,.035f},{1.565f,.119f,0,.008f,.031f}};
+ loft<8>(m,mouth,lip);
+ const ProfileRing line[]={{1.561f,.130f,0,.002f,.030f},{1.563f,.130f,0,.002f,.030f}};
+ loft<8>(m,line,dark);
+}
+template<unsigned C> void build_silhouette(MeshBuffer<C>& m){
  RGB skin{.76f,.68f,.56f},shirt{.22f,.48f,.72f},shorts{.24f,.29f,.36f},sock{.78f,.81f,.83f},boot{.16f,.18f,.21f};
  loft(m,torso_profile,shirt);loft(m,pelvis_profile,shorts);
  const ProfileRing neck[]={{1.44f,0,0,.08f,.08f},{1.53f,0,0,.075f,.075f},{1.57f,0,0,.08f,.08f}};loft(m,neck,skin);
- build_head(m,skin);
+ build_head(m,skin);build_face(m,skin);
  for(int side=0;side<2;++side){float s=side?1.f:-1.f;
  mirrored_profile(m,shoulder_profile,s,shirt);
  mirrored_profile(m,arm_profile,s,skin);

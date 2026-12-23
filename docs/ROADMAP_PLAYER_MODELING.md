@@ -85,3 +85,6 @@ Substituídos elipsoides por seis anéis de 16 segmentos, sola plana, calcanhar 
 
 ## Etapa 10 — crânio, mandíbula e orelhas
 Crânio de oito anéis com 16 segmentos, queixo projetado, mandíbula larga, maçãs do rosto, têmporas e abóbada craniana. Orelhas bilaterais de quatro anéis e oito segmentos. Altura craniana 29 cm e altura total 1,80 m preservadas. 1152 vértices de renderização no conjunto; testes de proporções, orçamento e projeção das orelhas. Orelhas ainda sem cavidade interna; rosto sem feições, malhas independentes. CI e revisão visual pendentes.
+
+## Etapa 11 — feições faciais
+Nariz de cinco anéis, olhos claros com íris, pálpebras superiores, sobrancelhas e boca fechada. Volumes independentes de oito segmentos, 1536 vértices adicionais. CharacterMesh dedicado de 32768 vértices, sem aumentar Mesh de partida; cache WASM compartilhado para ponteiro e contagem. Sem animação facial, cavidades ou texturas. CI e revisão visual pendentes.
