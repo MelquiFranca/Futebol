@@ -22,13 +22,14 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     if(mode==1){target={x*.65f,0,z*.65f};offset={-9,19,23};}
     if(mode==2)offset={0,51,.01f};
     if(mode==3){target={x,0,z};offset={0,25,30};}
-    if(mode==4){target={0,3,-7};offset={43,24,44};}
+    if(mode==4){target={0,7,-12};offset={37,31,63};}
     // Keep the whole field framed even in a tall viewport.
     float fit=aspect<1.6f?1.6f/aspect:1.f;
     V3 eye=target+offset*(fit/zoom), f=unit(target-eye), r=unit(cross(f,{0,1,0})), u=cross(r,f);
     Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};
     // Avoid legacy near/far macros from Windows SDK / OpenGL headers.
-    constexpr float nearClip=.1f, farClip=350.f, focalScale=2.41421356f;
+    constexpr float nearClip=.1f, farClip=350.f;
+    const float focalScale=mode==4?2.1f:2.41421356f;
     Mat4 proj{{focalScale/aspect,0,0,0,0,focalScale,0,0,0,0,-(farClip+nearClip)/(farClip-nearClip),-1,0,0,-2*farClip*nearClip/(farClip-nearClip),0}};
     return multiply(proj,view);
 }

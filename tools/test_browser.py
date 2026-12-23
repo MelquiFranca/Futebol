@@ -36,7 +36,7 @@ with sync_playwright() as p:
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#camera').select_option('4')
         page.locator('#zoom').fill('1')
-        page.wait_for_function("+document.querySelector('#field').dataset.environmentVertices > 30000")
+        page.wait_for_function("+document.querySelector('#field').dataset.environmentVertices > 30000 && document.querySelector('#field').dataset.camera === '4'")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         vertices=page.locator('#field').get_attribute('data-environment-vertices')
         page.wait_for_timeout(150)
@@ -44,6 +44,8 @@ with sync_playwright() as p:
         screenshots=Path('artifacts/varzea');screenshots.mkdir(parents=True,exist_ok=True)
         page.locator('#field').screenshot(path=str(screenshots/('mobile.png' if mobile else 'desktop.png')))
         page.locator('#camera').select_option('3')
+        page.wait_for_function("document.querySelector('#field').dataset.camera === '3'")
+        page.locator('#field').screenshot(path=str(screenshots/('mobile-gameplay.png' if mobile else 'desktop-gameplay.png')))
         page.locator('#quality').select_option('low')
         page.wait_for_function("document.querySelector('#field').dataset.quality === 'low'")
         assert float(page.locator('#field').get_attribute('data-pixel-ratio')) <= .81

@@ -1,4 +1,4 @@
-# Futebol 2.0 — 0.1.2 Campo de Várzea
+# Futebol 2.0 — 0.1.3 Campo de Várzea
 
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 5 × 5 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
 
@@ -127,9 +127,12 @@ Passe e lançamento funcionam por eventos de ponteiro independentes do analógic
 - Primeiro toque amortece velocidade relativa; condução limita aceleração horizontal e mantém alvo dentro do campo. Não teleporta a bola. Comandos já enfileirados têm prioridade sobre desarme da IA no mesmo tick quando o jogador ainda é dono da bola.
 - Veja `docs/GAMEPLAY_EVOLUTION.md`. Valores iniciais, precisam de playtest humano.
 
-## Campo 01 — Várzea noturna (0.1.2)
-- Ambiente 3D procedural: comunidade fictícia de inspiração brasileira, encosta em cinco níveis, 75 casas, torcida estática, muros, grades, postes, fiação, bandeira e quatro torres de refletores.
+## Campo 01 — Várzea noturna (0.1.3)
+- Ambiente 3D procedural: comunidade fictícia de inspiração brasileira, encosta em cinco níveis, construções nos quatro lados, 105 construções, torcida estática, muros, grades, postes, fiação, bandeira e quatro torres de refletores.
 - Gramado com variação de cor contínua por vértice e iluminação noturna aproximada; dimensões e colisões do campo preservadas.
 - Câmera panorâmica do cenário (botão Ver cenário no navegador ou F6 no desktop). Câmera de jogo original preservada.
 - Uma malha ambiental estática, enviada à GPU uma vez, separada da malha dinâmica. Não há engine nem dependência de assets externos.
 - CI gera capturas desktop/mobile no artefato campo-01-visual. Consulte docs/FAVELA_PITCH.md.
+
+### Campo 01 — detalhamento 0.1.3
+105 construções (65 ao fundo, 20 no lado da câmera, 12 atrás do gol oeste e 8 no lado leste), fachadas orientadas para o campo, estacionamento leste com seis vagas e quatro carros, morro inspirado no Corcovado com Cristo Redentor e prédio turquesa com mural geométrico de um jogador brasileiro. Cenário fictício, sem reconstrução geográfica. A câmera panorâmica foi reenquadrada para incluir os marcos; o CI registra a visão panorâmica e a de jogo. A malha ambiental continua estática, agora com teto de 240.000 vértices. Física e controles preservados.

@@ -23,6 +23,6 @@ function createPlayground(canvas,api){
    const matrix=api.game_camera(w/h,mode,x,z,zoom,Math.min(Math.max(dt,0),.1));
    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.uniformMatrix4fv(matrixLoc,false,new Float32Array(api.memory.buffer,matrix,16));
    for(const m of [environmentMesh,staticMesh,dynamicMesh]){gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count)}
-   gl.bindVertexArray(null);canvas.dataset.vertices=String(environmentMesh.count+staticMesh.count+dynamicMesh.count);canvas.dataset.environmentVertices=String(environmentMesh.count);canvas.dataset.quality=quality;canvas.dataset.pixelRatio=String(dpr);canvas.dataset.glError=String(gl.getError());
+   gl.bindVertexArray(null);canvas.dataset.vertices=String(environmentMesh.count+staticMesh.count+dynamicMesh.count);canvas.dataset.environmentVertices=String(environmentMesh.count);canvas.dataset.camera=String(mode);canvas.dataset.quality=quality;canvas.dataset.pixelRatio=String(dpr);canvas.dataset.glError=String(gl.getError());
  }};
 }
