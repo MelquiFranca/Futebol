@@ -99,6 +99,13 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<340000>;
 inline Mat4 matchView{};
+struct MatchSkinBatch {unsigned first,count;characters::SkinPalette palette;};
+inline MatchSkinBatch matchSkinBatches[12]{};
+inline unsigned matchSkinCount=0;
+inline bool matchGpuSkin=false;
+inline void begin_match_skin(){matchSkinCount=0;matchGpuSkin=true;}
+inline void end_match_skin(){matchGpuSkin=false;}
+
 inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,Vec2 facing,Pose motion,bool keeper){
  m.ring(x,z,.48f,.48f,.025f,{.24f,.18f,.12f});
  if(active)m.ring(x,z,.72f,.085f,.035f,{1,.85f,.24f});
@@ -110,8 +117,10 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
  if(src.overflow||m.count+src.count>m.capacity){m.overflow=true;return;}
  static MatchMotionState states[12];auto animated=motion.actorId<12?match_motion(states[motion.actorId],motion,keeper,depth,active,x,z,facing):match_pose(motion,keeper,depth,active);auto palette=characters::skin_palette(animated);
- for(unsigned i=0;i<src.count;++i){auto v=src.data[i];unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
- v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);
+ bool gpu=matchGpuSkin&&matchSkinCount<12;
+ if(gpu){Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,0,z,1}};auto& batch=matchSkinBatches[matchSkinCount++];batch.first=m.count;batch.count=src.count;for(unsigned k=0;k<characters::joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);}
+ for(unsigned i=0;i<src.count;++i){auto v=src.data[i];if(!gpu){unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
+ v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
  if(v.material==16.f||v.material==19.f){
  // Recolor jersey and its matching sock accents, retaining neutral shorts and prints.
  bool jersey=keeper?(v.g>v.r*1.5f&&v.g>v.b*1.3f):(v.b>v.r*2.f&&v.g>v.r*1.5f);
