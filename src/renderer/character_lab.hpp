@@ -57,7 +57,7 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
  if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
  auto pose=sample_clip(*clip,animation_sample_time(at,clip->duration,lod));
- if(keeper&&keeper_catch(*clip)&&motion.hasBallTarget&&lod==AnimationLOD::Full){auto b=motion.ballTarget;auto chest=pose.position(unsigned(Joint::Chest));auto delta=b-chest;if(dot(delta,delta)<1.44f){float weight=1-clamp((motion.ballElapsed-.18f)/.42f,0,1);reach_keeper_hand(pose,true,b+V3{-.035f,0,.095f},weight);reach_keeper_hand(pose,false,b+V3{-.035f,0,-.095f},weight);}}
+ if(keeper&&keeper_catch(*clip)&&lod==AnimationLOD::Full){auto b=keeper_ball_target(*clip,at);float weight=0;if(motion.hasBallTarget){auto delta=motion.ballTarget-pose.position(unsigned(Joint::Chest));float reach=1-clamp((dot(delta,delta)-.64f)/.80f,0,1);weight=reach*(1-clamp((motion.ballElapsed-.18f)/.42f,0,1));}b=b*(1-weight)+motion.ballTarget*weight;for(unsigned side=0;side<2;++side){bool left=side==0;reach_keeper_hand(pose,left,b+V3{-.035f,0,left?.095f:-.095f},1);}}
  if(motion.hasBallTarget&&lod==AnimationLOD::Full&&motion.ballElapsed<.12f&&(motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Shot||motion.ballMotion==BallMotion::PowerShot||motion.ballMotion==BallMotion::Receive||motion.ballMotion==BallMotion::Lob||motion.ballMotion==BallMotion::StandingTackle||motion.ballMotion==BallMotion::SlidingTackle)){
   bool left=motion.ballLeft;auto leg=leg_chain(left);bool medial=motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Receive;V3 offset=medial?V3{.07f,-.035f,left?-.15f:.15f}:V3{.23f,-.035f,0};auto ankle=pose.position(leg.ankle);auto point=transform_point(pose.global[leg.ankle],offset);auto delta=motion.ballTarget-point;float error=dot(delta,delta);if(error<.16f){auto candidate=pose;float weight=1-clamp(motion.ballElapsed/.12f,0,1);if(solve_foot(candidate,left,ankle+delta,weight,false)&&leg_error(transform_point(candidate.global[leg.ankle],offset),motion.ballTarget)<error&&foot_clearance(candidate,left)>=-.025f)pose=candidate;}
  }
@@ -70,7 +70,8 @@ struct MatchMotionState {
  const characters::AnimationClip* clip=nullptr;
  characters::RigPose previous{},source{};
  characters::FootLock feet[2]{};
- float clock=-1,fade=0,x=0,z=0;
+ float clock=-1,fade=0,x=0,z=0,speed=0,brake=-1,actionStart=0;
+ Pose action{};
 };
 inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing){
  using namespace characters;
@@ -80,9 +81,13 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
+ if(!reset&&dt>0){if(!keeper&&motion.ballMotion==BallMotion::None&&motion.strike<=0&&state.speed>2.5f&&motion.speed<state.speed-.12f&&state.brake<0)state.brake=0;else if(state.brake>=0)state.brake+=dt;if(state.brake>=brake_clip().duration||motion.speed>state.speed+.12f||motion.ballMotion!=BallMotion::None||motion.strike>0)state.brake=-1;}
+ if(auto action=match_ball_clip(motion)){if(motion.ballMotion!=BallMotion::Shield){state.action=motion;state.actionStart=motion.clock-motion.ballElapsed;}}else if(state.action.ballMotion!=BallMotion::None){auto saved=match_ball_clip(state.action);float elapsed=motion.clock-state.actionStart;state.action.ballElapsed=elapsed;if(saved&&match_ball_time(state.action,*saved)<saved->duration&&motion.strike<=0){motion.ballMotion=state.action.ballMotion;motion.ballLeft=state.action.ballLeft;motion.ballElapsed=elapsed;clip=saved;}else state.action=Pose{};}
+ if(state.brake>=0&&motion.ballMotion==BallMotion::None)clip=&brake_clip();
  if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)&&motion.ballMotion!=BallMotion::Shield&&motion.ballMotion!=BallMotion::Shoulder&&motion.ballMotion!=BallMotion::Absorb&&motion.ballMotion!=BallMotion::Stagger&&motion.ballMotion!=BallMotion::Stumble&&motion.ballMotion!=BallMotion::Fall?0:.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
  auto target=match_pose(motion,keeper,depth,priority);
- if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
+ if(clip==&brake_clip()){target=sample_clip(*clip,state.brake);target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();}
+ else if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float phase=motion.clock/clip->duration;phase-=float(int(phase));
   target=sample_clip(*clip,animation_sample_time(phase*clip->duration,clip->duration,animation_lod(depth,priority)));
   target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();
@@ -92,7 +97,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   float fx=float(facing.x),fz=float(facing.z);
   bool stationary=motion.speed<=.15f;
   float support[2]{};
-  for(unsigned i=0;i<2;++i){float phase=motion.phase+(i?.5f:0);if(phase>=1)phase-=1;float stance=motion.speed>=2.5f?.25f:.42f;support[i]=stationary?1:clamp(phase/.08f,0,1)*clamp((stance-phase)/.12f,0,1);}
+  for(unsigned i=0;i<2;++i){float phase=motion.phase+(i?.5f:0);if(phase>=1)phase-=1;bool strafe=clip==&strafe_clip(true)||clip==&strafe_clip(false);if(strafe){phase=motion.phase+(((i==0)==(clip==&strafe_clip(true)))?.5f:0);if(phase>=1)phase-=1;}float stance=strafe?.50f:motion.speed>=2.5f?.25f:.42f;support[i]=clip==&brake_clip()?0:stationary?1:clamp(phase/.08f,0,1)*clamp((stance-phase)/.12f,0,1);}
   adjust_pelvis(target,0,support[0],support[1]);
   for(unsigned i=0;i<2;++i){
    bool left=i==0;auto ankle=target.position(leg_chain(left).ankle);
@@ -108,7 +113,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   if(low<0){target.rootOffset.y+=-low;target.evaluate();}
  }else for(auto& f:state.feet)f.reset();
  if(motion.ballMotion==BallMotion::None&&motion.strike<=0){float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;if(low<0){target.rootOffset.y-=low;target.evaluate();}}
- state.previous=target;state.clock=motion.clock;state.x=x;state.z=z;return target;
+ state.previous=target;state.speed=motion.speed;state.clock=motion.clock;state.x=x;state.z=z;return target;
 }
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<340000>;
