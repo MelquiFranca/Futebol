@@ -38,7 +38,7 @@ unsigned game_field_count(){game_field();return field.count;}
 const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor);futebol::render::end_match_skin();return &actors.data[0].x;}
 unsigned game_actors_count(){return actors.count;}
 unsigned game_match_skin_count(){return futebol::render::matchSkinCount;}
-const unsigned* game_match_skin_batch(unsigned i){static unsigned range[2];if(i>=futebol::render::matchSkinCount)return range;auto& b=futebol::render::matchSkinBatches[i];range[0]=b.first;range[1]=b.count;return range;}
+const unsigned* game_match_skin_batch(unsigned i){static unsigned range[3];if(i>=futebol::render::matchSkinCount)return range;auto& b=futebol::render::matchSkinBatches[i];range[0]=b.first;range[1]=b.count;range[2]=b.key;return range;}
 const float* game_match_skin_palette(unsigned i){return futebol::render::matchSkinBatches[i<12?i:0].palette.bones[0].m;}
 const float* game_camera(float aspect,int mode,float x,float z,float zoom,float dt){auto p=game_simulation().ball().interpolated(game_simulation().alpha());view=rig.update(aspect,mode,x,z,float(p.x),float(p.z),zoom,dt);futebol::render::matchView=view;return view.m;}
 }
