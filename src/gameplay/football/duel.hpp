@@ -41,7 +41,7 @@ public:
     double correction=(r-m+.00001)*.5;
     a.position=a.position-n*correction;b.position=b.position+n*correction;
     double va=dot(a.velocity,n),vb=dot(b.velocity,n);
-    if(va>vb){double mean=(va+vb)*.5;a.velocity=a.velocity+n*(mean-va);b.velocity=b.velocity+n*(mean-vb);}
+    if(va>vb){double closing=va-vb;mark_body_contact(a,b.position,closing,va<-vb);mark_body_contact(b,a.position,closing,va>=-vb);double mean=(va+vb)*.5;a.velocity=a.velocity+n*(mean-va);b.velocity=b.velocity+n*(mean-vb);}
     PlayerController::bounds(a,c);PlayerController::bounds(b,c);
     // Handle one player pinned against a touchline by moving the other one away.
     if(magnitude(b.position-a.position)<r-1e-6){b.position=a.position+n*r;PlayerController::bounds(b,c);if(magnitude(b.position-a.position)<r-1e-6){a.position=b.position-n*r;PlayerController::bounds(a,c);}}

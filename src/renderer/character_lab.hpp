@@ -22,11 +22,19 @@ inline const characters::AnimationClip* match_ball_clip(Pose m){
  case BallMotion::KeeperLow:return &lab_clip(26);
  case BallMotion::KeeperHigh:return &lab_clip(27);
  case BallMotion::KeeperDive:return &lab_clip(m.ballLeft?28:29);
+ case BallMotion::Shield:return &lab_clip(m.ballLeft?30:31);
+ case BallMotion::Shoulder:return &lab_clip(m.ballLeft?32:33);
+ case BallMotion::Absorb:return &lab_clip(m.ballLeft?34:35);
+ case BallMotion::Stagger:return &lab_clip(m.ballLeft?38:39);
+ case BallMotion::Stumble:return &lab_clip(m.ballLeft?40:41);
+ case BallMotion::Fall:return &lab_clip(m.ballLeft?42:43);
  default:return nullptr;
  }
 }
 inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  using namespace characters;
+ if(m.ballMotion==BallMotion::Shield){float phase=m.ballElapsed/c.duration;return (phase-float(int(phase)))*c.duration;}
+ if(m.ballMotion==BallMotion::Shoulder||m.ballMotion==BallMotion::Absorb||m.ballMotion==BallMotion::Stagger||m.ballMotion==BallMotion::Stumble||m.ballMotion==BallMotion::Fall)return clamp(m.ballElapsed/.6f,0,1)*c.duration;
  float contact=keeper_catch(c)?c.duration*.5f:m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
  return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
 }

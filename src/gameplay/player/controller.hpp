@@ -10,7 +10,7 @@ inline double magnitude(Vec2 a){return physics::length({a.x,0,a.z});}
 inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
 inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
 struct Input { double x{},z{}; bool sprint{}; };
-enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive };
+enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive, Shield, Shoulder, Absorb, Stagger, Stumble, Fall };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
     unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;
@@ -21,6 +21,12 @@ inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion
 inline void mark_keeper_save(State& s,Vec2 ball,double height){
  auto d=ball-s.position;double lateral=-s.facing.z*d.x+s.facing.x*d.z;
  mark_ball_motion(s,(lateral>.48||lateral<-.48)?BallMotion::KeeperDive:height>.75?BallMotion::KeeperHigh:BallMotion::KeeperLow,ball);
+}
+// Visual-only contact classification. Never interrupt an existing ball action.
+inline void mark_body_contact(State& s,Vec2 other,double closing,bool losing){
+ if(s.ball_motion_ticks||closing<.6)return;
+ auto motion=closing>=6?BallMotion::Fall:closing>=4?BallMotion::Stumble:closing>=2.5?BallMotion::Stagger:losing?BallMotion::Absorb:BallMotion::Shoulder;
+ mark_ball_motion(s,motion,other);
 }
 inline void mark_tackle(State& s,Vec2 ball){mark_ball_motion(s,magnitude(s.velocity)>=4.5?BallMotion::SlidingTackle:BallMotion::StandingTackle,ball);}
 

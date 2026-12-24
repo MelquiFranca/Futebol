@@ -477,5 +477,14 @@ int main(){
     check(match_ball_clip(savePose)==&characters::lab_clip(27),"keeper high save event");
     futebol::mark_keeper_save(keeperState,{.4,-.6},.5);savePose=pose(keeperState,0);
     check(match_ball_clip(savePose)==&characters::lab_clip(29),"keeper right dive event");
+    futebol::State bodyState{};bodyState.facing={1,0};
+    futebol::mark_body_contact(bodyState,{0,.5},1,true);
+    check(match_ball_clip(pose(bodyState,0))==&characters::lab_clip(34),"body contact selects absorption");
+    futebol::mark_body_contact(bodyState,{0,-.5},7,true);
+    check(bodyState.ball_motion==futebol::BallMotion::Absorb,"body contact preserves active action");
+    bodyState.ball_motion_ticks=0;futebol::mark_body_contact(bodyState,{0,-.5},7,true);
+    check(match_ball_clip(pose(bodyState,0))==&characters::lab_clip(43),"strong contact selects right fall");
+    bodyState.ball_motion_ticks=0;futebol::mark_body_contact(bodyState,{0,.5},.2,true);
+    check(bodyState.ball_motion_ticks==0,"minor contact does not trigger reaction");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
