@@ -89,11 +89,11 @@ public:
     if(rival_has_ball){
         if(magnitude(flat(b.position)-rival.position)>1.65||b.position.y>.45){rival_has_ball=false;free_lock=12;}
         else if(tackle_buffer&&reach(p,b,1.10)&&magnitude(p.position-rival.position)<1.60){
-            rival_has_ball=false;s.possession=Possession::Controlled;s.event=Event::Control;++s.controls;
+            mark_tackle(p,flat(b.position));rival_has_ball=false;s.possession=Possession::Controlled;s.event=Event::Control;++s.controls;
             ++won;event=DuelEvent::PlayerTackle;tackle_buffer=0;player_cooldown=42;rival_cooldown=72;s.lock=0;
         }
     }
-    if(tackle_buffer&&!--tackle_buffer){player_cooldown=42;event=DuelEvent::Miss;}
+    if(tackle_buffer&&!--tackle_buffer){mark_tackle(p,flat(b.position));player_cooldown=42;event=DuelEvent::Miss;}
     if(!rival_has_ball){
         // The original controller handles the human's first touch, kicks and dribbling.
         auto local=field;local.static_roster=false;
@@ -103,7 +103,7 @@ public:
         if(s.controlled()&&!rival_cooldown&&reach(rival,b,.92+.10*config.difficulty)&&magnitude(rival.position-p.position)<1.6){
             if(protected_ball(p,rival,b,shield)){event=DuelEvent::Shield;rival_cooldown=18;}
             else{
-                s.lose(b,{});s.cancel();rival_has_ball=true;event=DuelEvent::RivalTackle;++lost;
+                mark_tackle(rival,flat(b.position));s.lose(b,{});s.cancel();rival_has_ball=true;event=DuelEvent::RivalTackle;++lost;
                 rival_cooldown=42;player_cooldown=12;
             }
         }else if(!s.controlled()&&!free_lock&&!rival_cooldown&&reach(rival,b,.90)&&magnitude(flat(b.velocity)-rival.velocity)<5.5){

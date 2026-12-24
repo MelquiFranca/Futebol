@@ -146,15 +146,15 @@ public:
     if(owner>=0&&(magnitude(flat(b.position)-players[owner].position)>1.8||b.position.y>1.5)){owner=-1;lock=8;}
     if(tackle_buffer){
         if(owner>=5&&Duel::reach(players[active],b,1.10)&&magnitude(players[active].position-players[owner].position)<1.6){
-            acquire(active,s,b);++tackles;tackle_buffer=0;tackle_cooldown=42;ai_cooldown=60;
-        }else if(!--tackle_buffer)tackle_cooldown=42;
+            auto contact=flat(b.position);acquire(active,s,b);mark_tackle(players[active],contact);++tackles;tackle_buffer=0;tackle_cooldown=42;ai_cooldown=60;
+        }else if(!--tackle_buffer){mark_tackle(players[active],flat(b.position));tackle_cooldown=42;}
     }
     // Give an already queued action by the current carrier priority over an AI tackle on the same tick.
     if(owner==active&&s.pending!=Action::None)kick(active,s.pending,s,b,c);
     if(owner>=0&&owner<5&&!ai_cooldown){
         int rival=nearest(1,flat(b.position),true);
         if(Duel::reach(players[rival],b,.93)&&magnitude(players[rival].position-players[owner].position)<1.6&&!Duel::protected_ball(players[owner],players[rival],b,shield&&owner==active)){
-            acquire(rival,s,b);++s.losses;s.cancel();ai_cooldown=60;
+            auto contact=flat(b.position);acquire(rival,s,b);mark_tackle(players[rival],contact);++s.losses;s.cancel();ai_cooldown=60;
         }
     }
     if(owner<0&&!lock){

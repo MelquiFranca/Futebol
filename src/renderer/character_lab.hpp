@@ -17,12 +17,14 @@ inline const characters::AnimationClip* match_ball_clip(Pose m){
  case BallMotion::Shot:return &strike_clip(m.ballLeft,true);
  case BallMotion::PowerShot:case BallMotion::Lob:return &power_shot_clip(m.ballLeft);
  case BallMotion::Receive:return &reception_clip(m.ballLeft);
+ case BallMotion::StandingTackle:return &tackle_clip(m.ballLeft,false);
+ case BallMotion::SlidingTackle:return &tackle_clip(m.ballLeft,true);
  default:return nullptr;
  }
 }
 inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  using namespace characters;
- float contact=m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
+ float contact=m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
  return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
 }
 inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority){
