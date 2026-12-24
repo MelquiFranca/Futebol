@@ -494,5 +494,13 @@ int main(){
     check(&match_locomotion(directional,false)==&characters::backward_clip(),"match backward locomotion");
     MatchMotionState distantMotion;auto distant=match_motion(distantMotion,directional,false,30,false,0,0,{1,0});
     check(characters::foot_clearance(distant,true)>=-.001f&&characters::foot_clearance(distant,false)>=-.001f,"distant locomotion preserves sole clearance");
+    Pose impact{};impact.ballMotion=futebol::BallMotion::Fall;impact.ballElapsed=.3f;
+    check(match_ball_time(impact,*match_ball_clip(impact))==.3f,"body reactions preserve authored elapsed seconds");
+    MatchPoseCache matchCache;
+    match_sample(characters::walk_clip(),.101f,characters::AnimationLOD::Far,&matchCache);
+    match_sample(characters::walk_clip(),.11f,characters::AnimationLOD::Far,&matchCache);
+    check(matchCache.evaluations==1,"match distant pose cache reuses quantized sample");
+    match_sample(characters::walk_clip(),.21f,characters::AnimationLOD::Far,&matchCache);
+    check(matchCache.evaluations==2,"match distant pose cache refreshes next interval");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
