@@ -38,11 +38,21 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  float contact=keeper_catch(c)?c.duration*.5f:m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
  return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
 }
+inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
+ using namespace characters;
+ if(motion.speed<=.15f)return keeper?lab_clip(23):idle_clip();
+ if(motion.carrying&&!keeper)return dribble_clip();
+ float lateral=motion.lateralSpeed<0?-motion.lateralSpeed:motion.lateralSpeed;
+ float forward=motion.forwardSpeed<0?-motion.forwardSpeed:motion.forwardSpeed;
+ if(lateral>.2f&&lateral>forward)return keeper?lab_clip(motion.lateralSpeed>0?24:25):strafe_clip(motion.lateralSpeed>0);
+ if(motion.forwardSpeed<-.2f)return backward_clip();
+ return motion.speed<2.5f?walk_clip():motion.speed<5.f?run_clip():sprint_clip();
+}
 inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority){
  using namespace characters;
- const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
+ const AnimationClip* clip=&match_locomotion(motion,keeper);
  float phase=motion.phase;
- if(motion.speed>.15f)clip=keeper&&(motion.lateralSpeed>.2f||motion.lateralSpeed<-.2f)?&lab_clip(motion.lateralSpeed>0?24:25):motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ 
  float at=clamp(phase,0,1)*clip->duration;
  if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
@@ -61,13 +71,13 @@ struct MatchMotionState {
 };
 inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing){
  using namespace characters;
- const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
- if(motion.speed>.15f)clip=keeper&&(motion.lateralSpeed>.2f||motion.lateralSpeed<-.2f)?&lab_clip(motion.lateralSpeed>0?24:25):motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ const AnimationClip* clip=&match_locomotion(motion,keeper);
+ 
  if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
- if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)?0:.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
+ if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)&&motion.ballMotion!=BallMotion::Shield&&motion.ballMotion!=BallMotion::Shoulder&&motion.ballMotion!=BallMotion::Absorb&&motion.ballMotion!=BallMotion::Stagger&&motion.ballMotion!=BallMotion::Stumble&&motion.ballMotion!=BallMotion::Fall?0:.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
  auto target=match_pose(motion,keeper,depth,priority);
  if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float phase=motion.clock/clip->duration;phase-=float(int(phase));
@@ -94,6 +104,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;
   if(low<0){target.rootOffset.y+=-low;target.evaluate();}
  }else for(auto& f:state.feet)f.reset();
+ if(motion.ballMotion==BallMotion::None&&motion.strike<=0){float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;if(low<0){target.rootOffset.y-=low;target.evaluate();}}
  state.previous=target;state.clock=motion.clock;state.x=x;state.z=z;return target;
 }
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.

@@ -30,7 +30,7 @@ def limit_rendering(page):
 
 def wait_for_pitch(page, errors):
     try:
-        page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && document.querySelector('#field').dataset.characterLab === 'false' && +document.querySelector('#field').dataset.vertices > 1000")
+        page.wait_for_function("document.querySelector('#field').dataset.renderer === 'WebGL2' && document.querySelector('#field').dataset.characterLab === 'false' && +document.querySelector('#field').dataset.vertices > 1000 && +document.querySelector('#field').dataset.matchSkinBatches > 0 && +document.querySelector('#field').dataset.matchResidentMeshes > 0")
     except Exception:
         print("Pitch initialization diagnostics:", page.evaluate("""() => ({field: {...document.querySelector('#field').dataset}, status: document.querySelector('#status').textContent, menu: document.querySelector('#mainMenu').hidden, characterLab, animationLab, menuOpen})"""), "page errors:", errors, flush=True)
         raise

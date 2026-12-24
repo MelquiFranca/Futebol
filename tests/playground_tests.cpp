@@ -486,5 +486,13 @@ int main(){
     check(match_ball_clip(pose(bodyState,0))==&characters::lab_clip(43),"strong contact selects right fall");
     bodyState.ball_motion_ticks=0;futebol::mark_body_contact(bodyState,{0,.5},.2,true);
     check(bodyState.ball_motion_ticks==0,"minor contact does not trigger reaction");
+    Pose directional{};directional.speed=2;directional.lateralSpeed=2;
+    check(&match_locomotion(directional,false)==&characters::strafe_clip(true),"match left strafe");
+    directional.lateralSpeed=-2;
+    check(&match_locomotion(directional,false)==&characters::strafe_clip(false),"match right strafe");
+    directional.lateralSpeed=0;directional.forwardSpeed=-2;
+    check(&match_locomotion(directional,false)==&characters::backward_clip(),"match backward locomotion");
+    MatchMotionState distantMotion;auto distant=match_motion(distantMotion,directional,false,30,false,0,0,{1,0});
+    check(characters::foot_clearance(distant,true)>=-.001f&&characters::foot_clearance(distant,false)>=-.001f,"distant locomotion preserves sole clearance");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

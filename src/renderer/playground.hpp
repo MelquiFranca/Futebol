@@ -36,7 +36,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     return multiply(proj,view);
 }
 // Presentation-only pose derived from fixed-tick travel distance and kick events.
-struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0;};
+struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0,forwardSpeed=0;};
 inline float wave(double cycle){
     cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
     // Smooth periodic polynomial, avoiding a platform math dependency.
@@ -48,7 +48,7 @@ inline Pose pose(const State& s,double alpha){
     double distance=s.previous_stride+(s.stride-s.previous_stride)*alpha;
     float swing=wave(distance/1.65)*blend;
     float kick=s.kick_ticks?clamp(float(s.kick_ticks)/24,0,1):0;
-    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick),speed,float(distance/1.65-static_cast<int>(distance/1.65)),kick>0?1-kick:0,20,float(s.ticks+alpha)/120,s.ball_motion_ticks?s.ball_motion:BallMotion::None,s.ball_left,(72.f-float(s.ball_motion_ticks))/120};
+    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick),speed,float(distance/1.65-static_cast<int>(distance/1.65)),kick>0?1-kick:0,20,float(s.ticks+alpha)/120,s.ball_motion_ticks?s.ball_motion:BallMotion::None,s.ball_left,(72.f-float(s.ball_motion_ticks))/120,false,{},false,float(-s.facing.z*s.velocity.x+s.facing.x*s.velocity.z),float(s.facing.x*s.velocity.x+s.facing.z*s.velocity.z)};
 }
 struct CameraRig {
     float x=0,z=0;int last=-1;bool initialized=false;
