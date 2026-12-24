@@ -10,11 +10,14 @@ inline double magnitude(Vec2 a){return physics::length({a.x,0,a.z});}
 inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
 inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
 struct Input { double x{},z{}; bool sprint{}; };
+enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
-    unsigned ticks{},contacts{},kick_ticks{};
+    unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;
     double stride{},previous_stride{};
 };
+inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion=motion;s.ball_motion_ticks=72;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
+
 struct Config {
     double speed{5},sprint_multiplier{1.6},half_length{20},half_width{12};
     double acceleration{20},braking{26},agility{32},turn_rate{720},sprint_turn_factor{.65},response_curve{1};
@@ -95,7 +98,7 @@ public:
         bounds(s,c);
     }
     static void step(State& s,Input in,const Config& c,double dt){
-        s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;
+        s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;if(s.ball_motion_ticks)--s.ball_motion_ticks;
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
         Vec2 target=wish*limit;

@@ -111,7 +111,7 @@ public:
         double strength=10+(s.config.shot_max-10)*s.last_power;speed=strength*.94;vertical=strength*.342;
         ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
-    b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;players[from].kick_ticks=24;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;if(from==active)s.finish_action();
+    mark_ball_motion(players[from],action==Action::Pass?BallMotion::Pass:action==Action::Lob?BallMotion::Lob:s.last_power>=.75?BallMotion::PowerShot:BallMotion::Shot,flat(b.position));b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;players[from].kick_ticks=24;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;if(from==active)s.finish_action();
  }
  bool can_receive(int i,const physics::Ball& b,const Sandbox& s)const{
     auto& p=players[i];Vec2 d=flat(b.position)-p.position;double dist=magnitude(d);
@@ -125,7 +125,7 @@ public:
  void acquire(int i,Sandbox& s,physics::Ball& b){
     if(last_passer>=0&&i!=last_passer){if(side(i)==side(last_passer)){++completed;++completed_by_side[side(i)];}else ++interceptions;}
     if(i%5==0&&magnitude(flat(b.velocity))>4){++saves;++saves_by_side[side(i)];}
-    owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
+    mark_ball_motion(players[i],BallMotion::Receive,flat(b.position));owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
     if(i<5){++s.controls;s.event=Event::Control;if(auto_select)select(i);}
  }
  void tick(Sandbox& s,physics::Ball& b,const Config& c,Input input,double dt){

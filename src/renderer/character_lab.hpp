@@ -10,13 +10,28 @@ inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=ch
 }
 inline void build_character_lab(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={}){m.clear();characters::IndexedMesh<256,768> platform;characters::pedestal(platform);platform.append(m,{.42f,.45f,.49f});for(unsigned i=0;i<m.count;++i)m.data[i].material=20.f;build_character_model(m,hair,id);}
 // Match animation is driven by simulation stride and kick clock, not render dt.
+inline const characters::AnimationClip* match_ball_clip(Pose m){
+ using namespace characters;
+ switch(m.ballMotion){
+ case BallMotion::Pass:return &strike_clip(m.ballLeft,false);
+ case BallMotion::Shot:return &strike_clip(m.ballLeft,true);
+ case BallMotion::PowerShot:case BallMotion::Lob:return &power_shot_clip(m.ballLeft);
+ case BallMotion::Receive:return &reception_clip(m.ballLeft);
+ default:return nullptr;
+ }
+}
+inline float match_ball_time(Pose m,const characters::AnimationClip& c){
+ using namespace characters;
+ float contact=m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
+ return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
+}
 inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority){
  using namespace characters;
  const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
  float phase=motion.phase;
  if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
  float at=clamp(phase,0,1)*clip->duration;
- if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
+ if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
  auto pose=sample_clip(*clip,animation_sample_time(at,clip->duration,lod));
  // Root motion is visual only; horizontal placement belongs to simulation.
@@ -34,19 +49,19 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  using namespace characters;
  const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
  if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
- if(motion.strike>0)clip=&strike_clip(false,true);
+ if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
- if(state.clip!=clip){state.source=state.previous;state.fade=.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
+ if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)?0:.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
  auto target=match_pose(motion,keeper,depth,priority);
- if(motion.speed<=.15f&&motion.strike<=0){
+ if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float phase=motion.clock/clip->duration;phase-=float(int(phase));
   target=sample_clip(*clip,animation_sample_time(phase*clip->duration,clip->duration,animation_lod(depth,priority)));
   target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();
  }
  if(state.fade>0){state.fade=clamp(state.fade-dt,0,.18f);float w=1-state.fade/.18f;target=blend_poses(state.source,target,w*w*(3-2*w));}
- if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0){
+ if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float fx=float(facing.x),fz=float(facing.z);
   bool stationary=motion.speed<=.15f;
   float support[2]{};

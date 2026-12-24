@@ -36,7 +36,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     return multiply(proj,view);
 }
 // Presentation-only pose derived from fixed-tick travel distance and kick events.
-struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};};
+struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;};
 inline float wave(double cycle){
     cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
     // Smooth periodic polynomial, avoiding a platform math dependency.
@@ -48,7 +48,7 @@ inline Pose pose(const State& s,double alpha){
     double distance=s.previous_stride+(s.stride-s.previous_stride)*alpha;
     float swing=wave(distance/1.65)*blend;
     float kick=s.kick_ticks?clamp(float(s.kick_ticks)/24,0,1):0;
-    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick),speed,float(distance/1.65-static_cast<int>(distance/1.65)),kick>0?1-kick:0,20,float(s.ticks+alpha)/120};
+    return {swing,.12f*clamp(swing,0,1),.045f*blend*(1-wave(distance/1.65+.25)*wave(distance/1.65+.25)),4*kick*(1-kick),speed,float(distance/1.65-static_cast<int>(distance/1.65)),kick>0?1-kick:0,20,float(s.ticks+alpha)/120,s.ball_motion_ticks?s.ball_motion:BallMotion::None,s.ball_left,(72.f-float(s.ball_motion_ticks))/120};
 }
 struct CameraRig {
     float x=0,z=0;int last=-1;bool initialized=false;
@@ -196,18 +196,18 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
 }
 template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr,void (*model)(MeshBuffer<N>&,float,float,bool,bool,Vec2,Pose,bool)=nullptr){
     auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
-    m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.actorId=team&&team->enabled?unsigned(team->active):10;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
+    m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.carrying=controlled;activeMotion.actorId=team&&team->enabled?unsigned(team->active):10;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){
         for(int i=0;i<gameplay::Team::count;++i)if(i!=team->active){
-            auto p=team->position(i,alpha);auto motion=pose(team->players[i],alpha);motion.actorId=unsigned(i);if(active_state)motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),motion,i%5==0);
+            auto p=team->position(i,alpha);auto motion=pose(team->players[i],alpha);motion.actorId=unsigned(i);motion.carrying=team->owner==i;if(active_state)motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),motion,i%5==0);
             if(i==team->owner)m.ring(float(p.x),float(p.z),.62f,.055f,.043f,i<5?RGB{.25f,1,.45f}:RGB{1,.42f,.24f});
             if(i==team->receiver)m.ring(float(p.x),float(p.z),.65f,.035f,.04f,{.75f,.85f,1});
             if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
         }
         if(team->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
     }else if(duel&&duel->enabled){
-        auto p=duel->position(alpha);auto motion=pose(duel->rival,alpha);motion.actorId=11;motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),false,false,duel->facing(alpha),motion);
+        auto p=duel->position(alpha);auto motion=pose(duel->rival,alpha);motion.actorId=11;motion.carrying=duel->rival_has_ball;motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),false,false,duel->facing(alpha),motion);
         m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
         if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
         if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});

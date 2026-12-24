@@ -458,5 +458,12 @@ int main(){
     check(matchBlendState.fade==0&&characters::foot_clearance(plantedMatch,true)>=-.001f&&characters::foot_clearance(plantedMatch,false)>=-.001f,"match blend completes and sole clearance");
     blendMotion.clock=0;match_motion(matchBlendState,blendMotion,false,5,true,10,0,{1,0});
     check(matchBlendState.fade==0,"match animation resets on teleport or clock rewind");
+    State actionState{};actionState.facing={1,0};mark_ball_motion(actionState,BallMotion::Pass,{.5,.2});
+    auto actionPose=pose(actionState,0);
+    check(actionPose.ballLeft&&match_ball_clip(actionPose)==&characters::strike_clip(true,false)&&match_ball_time(actionPose,*match_ball_clip(actionPose))==characters::pass_contact_time,"pass event selects left foot at contact");
+    mark_ball_motion(actionState,BallMotion::PowerShot,{.5,-.2});actionPose=pose(actionState,0);
+    check(!actionPose.ballLeft&&match_ball_clip(actionPose)==&characters::power_shot_clip(false),"power shot selects right foot");
+    mark_ball_motion(actionState,BallMotion::Receive,{.5,.2});actionPose=pose(actionState,0);
+    check(match_ball_clip(actionPose)==&characters::reception_clip(true),"receive event selects reception clip");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }
