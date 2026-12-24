@@ -36,7 +36,7 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  if(m.ballMotion==BallMotion::Shield){float phase=m.ballElapsed/c.duration;return (phase-float(int(phase)))*c.duration;}
  if(m.ballMotion==BallMotion::Shoulder||m.ballMotion==BallMotion::Absorb||m.ballMotion==BallMotion::Stagger||m.ballMotion==BallMotion::Stumble||m.ballMotion==BallMotion::Fall)return clamp(m.ballElapsed/.6f,0,1)*c.duration;
  float contact=keeper_catch(c)?c.duration*.5f:m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
- return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
+ return clamp(contact+m.ballElapsed,contact,c.duration);
 }
 inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
  using namespace characters;
@@ -58,6 +58,9 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
  auto lod=animation_lod(depth,priority);
  auto pose=sample_clip(*clip,animation_sample_time(at,clip->duration,lod));
  if(keeper&&keeper_catch(*clip)&&motion.hasBallTarget&&lod==AnimationLOD::Full){auto b=motion.ballTarget;auto chest=pose.position(unsigned(Joint::Chest));auto delta=b-chest;if(dot(delta,delta)<1.44f){float weight=1-clamp((motion.ballElapsed-.18f)/.42f,0,1);reach_keeper_hand(pose,true,b+V3{-.035f,0,.095f},weight);reach_keeper_hand(pose,false,b+V3{-.035f,0,-.095f},weight);}}
+ if(motion.hasBallTarget&&lod==AnimationLOD::Full&&motion.ballElapsed<.12f&&(motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Shot||motion.ballMotion==BallMotion::PowerShot||motion.ballMotion==BallMotion::Receive||motion.ballMotion==BallMotion::Lob||motion.ballMotion==BallMotion::StandingTackle||motion.ballMotion==BallMotion::SlidingTackle)){
+  bool left=motion.ballLeft;auto leg=leg_chain(left);bool medial=motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Receive;V3 offset=medial?V3{.07f,-.035f,left?-.15f:.15f}:V3{.23f,-.035f,0};auto ankle=pose.position(leg.ankle);auto point=transform_point(pose.global[leg.ankle],offset);auto delta=motion.ballTarget-point;float error=dot(delta,delta);if(error<.16f){auto candidate=pose;float weight=1-clamp(motion.ballElapsed/.12f,0,1);if(solve_foot(candidate,left,ankle+delta,weight,false)&&leg_error(transform_point(candidate.global[leg.ankle],offset),motion.ballTarget)<error&&foot_clearance(candidate,left)>=-.025f)pose=candidate;}
+ }
  // Root motion is visual only; horizontal placement belongs to simulation.
  pose.rootOffset.x=0;pose.rootOffset.z=0;pose.evaluate();
  return pose;
@@ -110,7 +113,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<340000>;
 inline Mat4 matchView{};
-struct MatchSkinBatch {unsigned first,count,key;characters::SkinPalette palette;};
+struct MatchSkinBatch {unsigned first,count,key;const Vertex* vertices;characters::SkinPalette palette;};
 inline MatchSkinBatch matchSkinBatches[12]{};
 inline unsigned matchSkinCount=0;
 inline bool matchGpuSkin=false;
@@ -123,13 +126,14 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  // Clip W is camera-space depth for the perspective projection.
  float depth=matchView.m[3]*x+matchView.m[7]*.9f+matchView.m[11]*z+matchView.m[15];
  auto lod=characters::character_lod(depth);
- static CharacterMesh cache[2][3];
+ static CharacterMesh cache[2][3];static CharacterMesh resident[12];
  auto& src=cache[keeper?1:0][unsigned(lod)];
  if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
- if(src.overflow||m.count+src.count>m.capacity){m.overflow=true;return;}
+ if(src.overflow||(!matchGpuSkin&&m.count+src.count>m.capacity)){m.overflow=true;return;}
  static MatchMotionState states[12];auto animated=motion.actorId<12?match_motion(states[motion.actorId],motion,keeper,depth,active,x,z,facing):match_pose(motion,keeper,depth,active);auto palette=characters::skin_palette(animated);
  bool gpu=matchGpuSkin&&matchSkinCount<12;
  if(gpu){Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,0,z,1}};auto& batch=matchSkinBatches[matchSkinCount++];batch.first=m.count;batch.count=src.count;batch.key=(keeper?6:0)+(blue?0:3)+unsigned(lod);for(unsigned k=0;k<characters::joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);}
+ auto key=(keeper?6:0)+(blue?0:3)+unsigned(lod);auto& cached=resident[key];if(gpu){matchSkinBatches[matchSkinCount-1].vertices=cached.data;if(cached.count)return;}else if(m.count+src.count>m.capacity){m.overflow=true;return;}
  for(unsigned i=0;i<src.count;++i){auto v=src.data[i];if(!gpu){unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
  v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
  if(v.material==16.f||v.material==19.f){
@@ -137,7 +141,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  bool jersey=keeper?(v.g>v.r*1.5f&&v.g>v.b*1.3f):(v.b>v.r*2.f&&v.g>v.r*1.5f);
  if(jersey){float shade=keeper?v.g/.48f:v.b/.72f;RGB c=keeper?(blue?RGB{.95f,.67f,.15f}:RGB{.65f,.28f,.85f}):(blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f});v.r=clamp(c.r*shade,0,1);v.g=clamp(c.g*shade,0,1);v.b=clamp(c.b*shade,0,1);}
  }
- m.data[m.count++]=v;
+ if(gpu)cached.data[cached.count++]=v;else m.data[m.count++]=v;
  }
 }
 // UV is unused by the cartoon material branch; pack two joint indices and blend
