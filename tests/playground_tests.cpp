@@ -448,5 +448,15 @@ int main(){
     unsigned matchKnee=unsigned(characters::Joint::KneeL);
     auto matchDelta=matchIdle.position(matchKnee)-matchRun.position(matchKnee);
     check(dot(matchDelta,matchDelta)>1e-6f&&matchRun.rootOffset.x==0&&matchRun.rootOffset.z==0,"match animation follows simulation stride without horizontal root motion");
+    MatchMotionState matchBlendState;Pose blendMotion{};
+    auto initialMatch=match_motion(matchBlendState,blendMotion,false,5,true,0,0,{1,0});
+    blendMotion.speed=3;blendMotion.phase=.2f;
+    auto transitionMatch=match_motion(matchBlendState,blendMotion,false,5,true,0,0,{1,0});
+    check(matchBlendState.fade>.17f,"match locomotion begins persistent blend");
+    blendMotion.clock=.2f;
+    auto plantedMatch=match_motion(matchBlendState,blendMotion,false,5,true,.1f,0,{1,0});
+    check(matchBlendState.fade==0&&characters::foot_clearance(plantedMatch,true)>=-.001f&&characters::foot_clearance(plantedMatch,false)>=-.001f,"match blend completes and sole clearance");
+    blendMotion.clock=0;match_motion(matchBlendState,blendMotion,false,5,true,10,0,{1,0});
+    check(matchBlendState.fade==0,"match animation resets on teleport or clock rewind");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

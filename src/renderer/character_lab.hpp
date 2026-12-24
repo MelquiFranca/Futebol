@@ -23,6 +23,50 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
  pose.rootOffset.x=0;pose.rootOffset.z=0;pose.evaluate();
  return pose;
 }
+// Persistent per-actor visual state. World anchors never modify simulation.
+struct MatchMotionState {
+ const characters::AnimationClip* clip=nullptr;
+ characters::RigPose previous{},source{};
+ characters::FootLock feet[2]{};
+ float clock=-1,fade=0,x=0,z=0;
+};
+inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing){
+ using namespace characters;
+ const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
+ if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ if(motion.strike>0)clip=&strike_clip(false,true);
+ float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
+ bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
+ if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
+ if(state.clip!=clip){state.source=state.previous;state.fade=.18f;state.clip=clip;for(auto& f:state.feet)f.reset();}
+ auto target=match_pose(motion,keeper,depth,priority);
+ if(motion.speed<=.15f&&motion.strike<=0){
+  float phase=motion.clock/clip->duration;phase-=float(int(phase));
+  target=sample_clip(*clip,animation_sample_time(phase*clip->duration,clip->duration,animation_lod(depth,priority)));
+  target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();
+ }
+ if(state.fade>0){state.fade=clamp(state.fade-dt,0,.18f);float w=1-state.fade/.18f;target=blend_poses(state.source,target,w*w*(3-2*w));}
+ if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0){
+  float fx=float(facing.x),fz=float(facing.z);
+  bool stationary=motion.speed<=.15f;
+  float support[2]{};
+  for(unsigned i=0;i<2;++i){float phase=motion.phase+(i?.5f:0);if(phase>=1)phase-=1;float stance=motion.speed>=2.5f?.25f:.42f;support[i]=stationary?1:clamp(phase/.08f,0,1)*clamp((stance-phase)/.12f,0,1);}
+  adjust_pelvis(target,0,support[0],support[1]);
+  for(unsigned i=0;i<2;++i){
+   bool left=i==0;auto ankle=target.position(leg_chain(left).ankle);
+   V3 world{x+ankle.x*fx-ankle.z*fz,ankle.y,z+ankle.x*fz+ankle.z*fx};
+   auto& lock=state.feet[i];bool contact=support[i]>.05f;
+   if(lock.active&&leg_error(world,lock.anchor)>.16f)lock.reset();
+   V3 anchor=lock.update(world,contact,0);
+   FootLock local;local.active=contact;float ax=anchor.x-x,az=anchor.z-z;
+   local.anchor={ax*fx+az*fz,anchor.y,-ax*fz+az*fx};
+   ground_foot(target,left,0,local,contact,support[i]*.85f);
+  }
+  float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;
+  if(low<0){target.rootOffset.y+=-low;target.evaluate();}
+ }else for(auto& f:state.feet)f.reset();
+ state.previous=target;state.clock=motion.clock;state.x=x;state.z=z;return target;
+}
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<340000>;
 inline Mat4 matchView{};
@@ -36,7 +80,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  auto& src=cache[keeper?1:0][unsigned(lod)];
  if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
  if(src.overflow||m.count+src.count>m.capacity){m.overflow=true;return;}
- auto palette=characters::skin_palette(match_pose(motion,keeper,depth,active));
+ static MatchMotionState states[12];auto animated=motion.actorId<12?match_motion(states[motion.actorId],motion,keeper,depth,active,x,z,facing):match_pose(motion,keeper,depth,active);auto palette=characters::skin_palette(animated);
  for(unsigned i=0;i<src.count;++i){auto v=src.data[i];unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
  v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);
  if(v.material==16.f||v.material==19.f){
