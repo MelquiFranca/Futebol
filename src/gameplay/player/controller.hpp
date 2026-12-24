@@ -10,7 +10,7 @@ inline double magnitude(Vec2 a){return physics::length({a.x,0,a.z});}
 inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
 inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
 struct Input { double x{},z{}; bool sprint{}; };
-enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle };
+enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
     unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;
@@ -18,6 +18,10 @@ struct State {
 };
 inline bool tackling_motion(const State& s){return s.ball_motion_ticks&&(s.ball_motion==BallMotion::StandingTackle||s.ball_motion==BallMotion::SlidingTackle);}
 inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion=motion;s.ball_motion_ticks=72;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
+inline void mark_keeper_save(State& s,Vec2 ball,double height){
+ auto d=ball-s.position;double lateral=-s.facing.z*d.x+s.facing.x*d.z;
+ mark_ball_motion(s,(lateral>.48||lateral<-.48)?BallMotion::KeeperDive:height>.75?BallMotion::KeeperHigh:BallMotion::KeeperLow,ball);
+}
 inline void mark_tackle(State& s,Vec2 ball){mark_ball_motion(s,magnitude(s.velocity)>=4.5?BallMotion::SlidingTackle:BallMotion::StandingTackle,ball);}
 
 

@@ -125,7 +125,7 @@ public:
  void acquire(int i,Sandbox& s,physics::Ball& b){
     if(last_passer>=0&&i!=last_passer){if(side(i)==side(last_passer)){++completed;++completed_by_side[side(i)];}else ++interceptions;}
     if(i%5==0&&magnitude(flat(b.velocity))>4){++saves;++saves_by_side[side(i)];}
-    mark_ball_motion(players[i],BallMotion::Receive,flat(b.position));owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
+    if(i%5==0&&magnitude(flat(b.velocity))>4)mark_keeper_save(players[i],flat(b.position),b.position.y);else mark_ball_motion(players[i],BallMotion::Receive,flat(b.position));owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
     if(i<5){++s.controls;s.event=Event::Control;if(auto_select)select(i);}
  }
  void tick(Sandbox& s,physics::Ball& b,const Config& c,Input input,double dt){

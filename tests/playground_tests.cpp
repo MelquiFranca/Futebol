@@ -470,5 +470,12 @@ int main(){
     check(futebol::tackling_motion(tackler)&&match_ball_clip(tacklePose)==&characters::tackle_clip(true,false)&&match_ball_time(tacklePose,*match_ball_clip(tacklePose))==characters::standing_tackle_contact_time,"standing tackle selects contact clip");
     tackler.velocity={5,0};futebol::mark_tackle(tackler,{.6,-.2});tacklePose=pose(tackler,0);
     check(match_ball_clip(tacklePose)==&characters::tackle_clip(false,true)&&match_ball_time(tacklePose,*match_ball_clip(tacklePose))==characters::sliding_tackle_contact_time,"fast tackle selects sliding contact clip");
+    futebol::State keeperState{};keeperState.facing={1,0};
+    futebol::mark_keeper_save(keeperState,{.4,0},.3);auto savePose=pose(keeperState,0);
+    check(match_ball_clip(savePose)==&characters::lab_clip(26),"keeper low save event");
+    futebol::mark_keeper_save(keeperState,{.4,0},1.1);savePose=pose(keeperState,0);
+    check(match_ball_clip(savePose)==&characters::lab_clip(27),"keeper high save event");
+    futebol::mark_keeper_save(keeperState,{.4,-.6},.5);savePose=pose(keeperState,0);
+    check(match_ball_clip(savePose)==&characters::lab_clip(29),"keeper right dive event");
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

@@ -19,23 +19,27 @@ inline const characters::AnimationClip* match_ball_clip(Pose m){
  case BallMotion::Receive:return &reception_clip(m.ballLeft);
  case BallMotion::StandingTackle:return &tackle_clip(m.ballLeft,false);
  case BallMotion::SlidingTackle:return &tackle_clip(m.ballLeft,true);
+ case BallMotion::KeeperLow:return &lab_clip(26);
+ case BallMotion::KeeperHigh:return &lab_clip(27);
+ case BallMotion::KeeperDive:return &lab_clip(m.ballLeft?28:29);
  default:return nullptr;
  }
 }
 inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  using namespace characters;
- float contact=m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
+ float contact=keeper_catch(c)?c.duration*.5f:m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
  return clamp(contact+(c.duration-contact)*m.ballElapsed/.6f,contact,c.duration);
 }
 inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority){
  using namespace characters;
  const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
  float phase=motion.phase;
- if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ if(motion.speed>.15f)clip=keeper&&(motion.lateralSpeed>.2f||motion.lateralSpeed<-.2f)?&lab_clip(motion.lateralSpeed>0?24:25):motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
  float at=clamp(phase,0,1)*clip->duration;
  if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
  auto pose=sample_clip(*clip,animation_sample_time(at,clip->duration,lod));
+ if(keeper&&keeper_catch(*clip)&&motion.hasBallTarget&&lod==AnimationLOD::Full){auto b=motion.ballTarget;auto chest=pose.position(unsigned(Joint::Chest));auto delta=b-chest;if(dot(delta,delta)<1.44f){float weight=1-clamp((motion.ballElapsed-.18f)/.42f,0,1);reach_keeper_hand(pose,true,b+V3{-.035f,0,.095f},weight);reach_keeper_hand(pose,false,b+V3{-.035f,0,-.095f},weight);}}
  // Root motion is visual only; horizontal placement belongs to simulation.
  pose.rootOffset.x=0;pose.rootOffset.z=0;pose.evaluate();
  return pose;
@@ -50,7 +54,7 @@ struct MatchMotionState {
 inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing){
  using namespace characters;
  const AnimationClip* clip=keeper?&lab_clip(23):&idle_clip();
- if(motion.speed>.15f)clip=motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
+ if(motion.speed>.15f)clip=keeper&&(motion.lateralSpeed>.2f||motion.lateralSpeed<-.2f)?&lab_clip(motion.lateralSpeed>0?24:25):motion.speed<2.5f?&walk_clip():motion.speed<5.f?&run_clip():&sprint_clip();
  if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
