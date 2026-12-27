@@ -44,7 +44,6 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
 inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
  using namespace characters;
  if(motion.speed<=.15f)return keeper?lab_clip(23):idle_clip();
- if(motion.carrying&&!keeper)return dribble_clip();
  float lateral=motion.lateralSpeed<0?-motion.lateralSpeed:motion.lateralSpeed;
  float forward=motion.forwardSpeed<0?-motion.forwardSpeed:motion.forwardSpeed;
  if(lateral>.2f&&lateral>forward)return keeper?lab_clip(motion.lateralSpeed>0?24:25):strafe_clip(motion.lateralSpeed>0);
@@ -81,7 +80,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
  
- if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
+ if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}

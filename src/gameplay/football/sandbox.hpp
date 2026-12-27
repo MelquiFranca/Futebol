@@ -6,7 +6,7 @@ enum class Action : unsigned { None, Pass, ShootBegin, ShootRelease, Lob, Cancel
 enum class Event : unsigned { None, Control, Pass, Shot, Lob, Lost, Goal, Out, Miss };
 struct SandboxConfig {
     double control_radius=.95, control_speed=5.5, dribble_offset=.68, dribble_gain=10, sprint_offset=.28;
-    double possession_speed=.88, pass_assist=.75, shot_max=29, lob_speed=17;
+    double possession_speed=1, pass_assist=.75, shot_max=29, lob_speed=17;
 };
 struct Physique {
  double height=1.8,width=1,legs=1,strength=1,balance=1;
@@ -92,7 +92,7 @@ public:
     void reset(physics::Ball& ball,bool keep_score=false){
         possession=Possession::Free;event=Event::None;lock=0;cancel();last_power=0;last_latency=0;
         if(!keep_score)goals=outs=passes=shots=controls=losses=0;
-        if(enabled)ball.reset({.80,physics::Ball::radius,0});
+        if(enabled)ball.reset({config.dribble_offset,physics::Ball::radius,0});
     }
     void command(Action action){
         if(action==Action::Cancel){cancel();return;}
@@ -173,7 +173,7 @@ public:
         if(controlled()){
             double pace=magnitude(p.velocity);
             double offset=config.dribble_offset+(in.sprint?config.sprint_offset*clamp_value(pace/8,0,1):0);
-            control::dribble(p,b,field,offset,config.dribble_gain,dt);
+            control::dribble(p,b,field,offset,config.dribble_gain,magnitude(PlayerController::input_direction(in,0))<.05);
         }
     }
     void after(physics::Ball& b,const Config& field){

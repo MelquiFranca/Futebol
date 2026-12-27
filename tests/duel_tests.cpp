@@ -11,7 +11,7 @@ int main(){
  tick(90);check(s.duel().rival.position.x<4.0&&magnitude(s.duel().rival.velocity)<=8.00001,"AI pursuit uses bounded controller");
  fresh();tick(1);s.duel().rival.position={1.4,0};s.duel().rival.facing={-1,0};tick(1);check(s.duel().rival_has_ball&&s.duel().lost==1&&!s.sandbox().controlled(),"rival tackle transfers possession");
  fresh();tick(1);s.duel().rival.position={-1.1,0};s.duel().rival.facing={1,0};s.duel_shield(true);tick(1);check(s.sandbox().controlled()&&Duel::protected_ball(s.state(),s.duel().rival,s.ball(),true),"shield geometry");
- tick(60,{1,0,false});check(magnitude(s.state().velocity)<=5*.88*.65+1e-6,"shield speed penalty");
+ tick(60,{1,0,false});check(magnitude(s.state().velocity)<=5*s.sandbox().config.possession_speed*.65+1e-6,"shield speed penalty");
  fresh();s.duel().rival.position={.9,0};s.duel().rival.facing={-1,0};s.duel().rival_has_ball=true;s.ball().reset({.25,.11,0});s.duel_tackle();tick(1);
  check(s.duel().won==1&&!s.duel().rival_has_ball&&s.sandbox().controlled(),"player tackle");
  fresh();s.duel_tackle();tick(12);check(s.duel().attempts==1&&s.duel().event==DuelEvent::Miss&&s.duel().player_cooldown>0,"missed tackle cooldown");

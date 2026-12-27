@@ -24,16 +24,16 @@ static void monitor_actor(MatchActorMesh& out,float x,float z,bool blue,bool act
  liveBootHeight=std::fmax(liveBootHeight,std::fmax(low[0],low[1]));
 }
 int main(){
- for(unsigned h:{155u,180u,210u})for(unsigned a=0;a<=6;a++){
+ for(unsigned h:{155u,180u,210u})for(unsigned a=0;a<=8;a++){
   lab.prepare(a,h);
-  assert((lab.hit!=0)==(a>=5));
+  assert((lab.hit!=0)==(a==5||a==6));
   float peak=0,gap=0,leading[2]{};
   unsigned lifted[2]{},flight=0;
   for(unsigned t=0;t<=240;t+=1){
    lab.draw(mesh,t);
    auto r=lab.report;
    assert(!mesh.overflow && r[20]==52.5f && r[21]==34 && r[22]==7.32f && r[23]==2.44f && r[24]==.11f);
-   for(int i=0;i<28;i++)assert(std::isfinite(r[i]));
+   for(int i=0;i<30;i++)assert(std::isfinite(r[i]));
    for(int i:{0,4})if(r[i+1]<=.02f && r[i+3]>peak)peak=r[i+3];
    if(t==lab.hit)gap=r[9];
    if(a==2&&t>=65&&t<=170){
@@ -48,7 +48,7 @@ int main(){
    assert(leading[0]>.40f&&leading[1]>.40f);
    assert(lifted[0]>10&&lifted[1]>10&&flight>0);
   }
-  if(a>=5){
+  if(a==5||a==6){
    assert(lab.hit==(a==5?115u:111u));
    assert(std::fabs(gap)<.02f);
    // Compare the boot to the ball before integration at the impulse.
@@ -56,6 +56,22 @@ int main(){
    assert(frame.ball.x>frame.measurementBall.x);
   }
   printf("%u %u peak %.1f mm hit %u gap %.1f cm\n",h,a,peak*1000,lab.hit,gap*100);
+ }
+ // The carrying flag cannot change any joint of a locomotion pose.
+ for(float speed:{1.55f,4.f,8.f}){
+  MatchMotionState freeState,carryState;
+  for(int step=0;step<120;++step){
+   Pose motion{};
+   motion.clock=float(step)/120;motion.speed=motion.forwardSpeed=speed;
+   const float x=motion.clock*speed;
+   motion.phase=x/1.65f-int(x/1.65f);
+   auto plain=match_motion(freeState,motion,false,5,true,x,0,{1,0});
+   motion.carrying=true;
+   auto carrying=match_motion(carryState,motion,false,5,true,x,0,{1,0});
+   for(unsigned joint=0;joint<characters::joint_count;++joint)
+    for(unsigned col=0;col<16;++col)
+     assert(plain.global[joint].m[col]==carrying.global[joint].m[col]);
+  }
  }
  // A reversal slows the player down without selecting the old brake clip.
  {

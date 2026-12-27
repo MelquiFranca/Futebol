@@ -31,6 +31,7 @@ struct Ball {
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
     bool grounded=true;
     int last_body_hit=-1;
+    unsigned dribble_serial=0;
     unsigned launch_serial=0,impact_serial=0,ground_serial=0;
     V3 ground_point{};double ground_speed=0;
     void configure(BallConfig c){
@@ -38,7 +39,7 @@ struct Ball {
     }
     void reset(V3 p={2,radius,0}){
         position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};last_body_hit=-1;
-        grounded=position.y<=radius+1e-7;trail_count=trail_head=trail_tick=contacts=0;sample();
+        grounded=position.y<=radius+1e-7;trail_count=trail_head=trail_tick=contacts=dribble_serial=0;sample();
     }
     // Impulse (N s), angular velocity (rad/s). Cap diagnostic launch speeds.
     void impulse(V3 j,V3 omega){

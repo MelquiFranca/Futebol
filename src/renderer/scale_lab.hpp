@@ -11,6 +11,7 @@ struct ScaleLab {
   characters::RigPose rig;
   V3 origin,ball,measurementBall;
   float fx,fz,speed;
+  unsigned taps,lastTap;
  };
  Sample samples[duration+1];
  characters::MatchBuilder builder;
@@ -28,19 +29,24 @@ struct ScaleLab {
   sim.configure(cfg);sim.set_surface(surface::Kind::Grass);sim.reset();
   if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
   MatchMotionState state{};
+  unsigned lastTap=0;
   for(unsigned i=0;i<=duration;i++){
    Input in{};
    if(action==1)in={.31,0,false};
    if(action==2&&i<172)in={1,0,true};
    if(action==3)in={i<107?1.:-1.,0,false};
    if(action==4)in={.72,0,false};
+   if(action==7)in={.31,0,false};
+   if(action==8)in={1,0,true};
    if(action==5){
     if(i==25)sim.football_action(gameplay::Action::ShootBegin);
     if(i==101)sim.football_action(gameplay::Action::ShootRelease);
    }
    if(action==6&&i==101)sim.football_action(gameplay::Action::Pass);
    auto serial=sim.ball().launch_serial;
+   auto taps=sim.ball().dribble_serial;
    if(i)sim.advance(Simulation::step,in);
+   if(sim.ball().dribble_serial!=taps)lastTap=i;
    if(sim.ball().launch_serial!=serial)hit=i;
    auto& s=sim.state();auto p=pose(s,1);
    auto q=sim.ball().position;
@@ -52,7 +58,7 @@ struct ScaleLab {
    const V3 ball{float(q.x),float(q.y),float(q.z)};
    auto measured=ball;
    if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
-   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed};
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -107,6 +113,7 @@ struct ScaleLab {
   report[20]=pitch::halfLength;report[21]=pitch::halfWidth;
   report[22]=pitch::goalWidth;report[23]=pitch::goalHeight;report[24]=pitch::ballRadius;
   report[25]=s.measurementBall.x;report[26]=s.measurementBall.y;report[27]=s.measurementBall.z;
+  report[28]=s.taps;report[29]=s.lastTap;
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
   out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true);

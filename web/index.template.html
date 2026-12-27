@@ -5,7 +5,7 @@ select{display:block;width:100%;padding:8px;background:#293d3e;color:inherit;bor
 <label>Controle da condução <output id="gainout">10</output><input id="gain" type="range" min="3" max="20" step="1" value="10"></label>
 <label>Assistência de passe <output id="assistout">0.75</output><input id="assist" type="range" min="0" max="1" step=".05" value=".75"></label>
 <label>Velocidade máxima do chute <output id="shotmaxout">29</output> m/s<input id="shotmax" type="range" min="15" max="40" step="1" value="29"></label>
-<label>Velocidade com bola <output id="paceout">0.88</output>×<input id="pace" type="range" min=".5" max="1" step=".01" value=".88"></label></div><button id="footballDefaults">Restaurar futebol</button> <button id="footballtests">Testar futebol C++</button><pre id="footballResults" aria-live="polite">Os testes usam uma instância isolada do núcleo C++.</pre></section><section class="panel"><h2>Laboratório de movimentação</h2><p>Ajuste a sensação do controle em tempo real. O anel amarelo indica o jogador ativo e a seta indica sua orientação.</p><div class="settings">
+<label>Velocidade com bola <output id="paceout">1.00</output>×<input id="pace" type="range" min=".5" max="1" step=".01" value="1"></label></div><button id="footballDefaults">Restaurar futebol</button> <button id="footballtests">Testar futebol C++</button><pre id="footballResults" aria-live="polite">Os testes usam uma instância isolada do núcleo C++.</pre></section><section class="panel"><h2>Laboratório de movimentação</h2><p>Ajuste a sensação do controle em tempo real. O anel amarelo indica o jogador ativo e a seta indica sua orientação.</p><div class="settings">
 <label>Aceleração <output id="accelout">20</output> m/s²<input type="range" id="accel" min="4" max="50" value="20" step="1"></label>
 <label>Frenagem <output id="brakeout">26</output> m/s²<input type="range" id="brake" min="4" max="60" value="26" step="1"></label>
 <label>Agilidade <output id="agilityout">32</output> m/s²<input type="range" id="agility" min="4" max="70" value="32" step="1"></label>
@@ -58,7 +58,7 @@ async function duelTests(){
  test('Início do duelo',()=>{tick(1);return a.game_duel_owner()===1&&a.game_duel_rival_x()===4.2});
  test('Tempo de reação',()=>{tick(15);return a.game_duel_rival_x()===4.2});
  test('Perseguição',()=>{tick(90);return a.game_duel_rival_x()<4});
- test('Proteção reduz velocidade',()=>{a.game_duel_shield(1);tick(24,1);return a.game_duel_shielding()===1&&a.game_player_speed()<=5*.88*.65+1e-6});
+ test('Proteção reduz velocidade',()=>{a.game_duel_shield(1);tick(24,1);return a.game_duel_shielding()===1&&a.game_player_speed()<=5*.65+1e-6});
  test('Desarme sem alcance',()=>{a.game_duel_tackle();tick(12);return a.game_duel_attempts()===1&&a.game_duel_event()===5&&a.game_duel_cooldown()>0});
  test('Cooldown',()=>{a.game_duel_tackle();tick(12);a.game_duel_tackle();return a.game_duel_attempts()===1});
  test('Pausa',()=>{tick(40);const x=a.game_duel_rival_x();a.game_duel_shield(1);a.game_pause(1);tick(120);return a.game_duel_rival_x()===x&&a.game_duel_shielding()===0});
@@ -98,7 +98,7 @@ async function teamTests(){
  test('Troca manual',()=>{a.game_team_switch();return a.game_team_active()!==4&&a.game_team_switches()===1});
  test('Formação ofensiva',()=>{a.game_team_config(1,1);a.game_reset();return a.game_team_x(2)>0});
  test('Formação defensiva',()=>{a.game_team_config(2,1);a.game_reset();return a.game_team_x(2)<-4});
- test('Passe contextual',()=>{tick(24,-1);a.game_football_action(1);tick(11);return a.game_team_owner()===-1&&a.game_team_receiver()>=0&&a.game_team_receiver()<5});
+ test('Passe contextual',()=>{tick(1);a.game_football_action(1);tick(1,-1);tick(10);return a.game_team_owner()===-1&&a.game_team_receiver()>=0&&a.game_team_receiver()<5});
  test('Pausa',()=>{tick(40);const x=a.game_team_x(7);a.game_pause(1);tick(120);return a.game_team_x(7)===x});
  test('Reinício',()=>{tick(90);a.game_football_restart();return a.game_team_active()===4&&a.game_team_owner()===-1});
  test('Duelo isolado',()=>{a.game_duel_mode(1);return a.game_team_enabled()===0&&a.game_duel_enabled()===1});
@@ -197,7 +197,7 @@ async function gameplayTests(){
 }
 $('gameplaytests').onclick=()=>gameplayTests().catch(e=>{$('gameplayResults').textContent=String(e);$('gameplayResults').dataset.passed='false'});
 
-const footballDefaults={reach:.95,gain:10,assist:.75,shotmax:29,pace:.88};
+const footballDefaults={reach:.95,gain:10,assist:.75,shotmax:29,pace:1};
 function footballConfig(){for(const k in footballDefaults)$(k+'out').value=$(k).value;api?.game_football_config(+$('reach').value,+$('gain').value,+$('assist').value,+$('shotmax').value,+$('pace').value)}
 for(const k in footballDefaults)$(k).oninput=footballConfig;
 $('footballDefaults').onclick=()=>{for(const k in footballDefaults)$(k).value=footballDefaults[k];footballConfig()};

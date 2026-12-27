@@ -17,6 +17,7 @@ struct State {
     double stride{},previous_stride{};
     double contact_x{},contact_y{},contact_z{};
     bool kick_contact=false;
+    unsigned dribble_cooldown=0;
 };
 inline bool tackling_motion(const State& s){return s.ball_motion_ticks&&(s.ball_motion==BallMotion::StandingTackle||s.ball_motion==BallMotion::SlidingTackle);}
 inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion=motion;s.ball_motion_ticks=72;s.kick_contact=false;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
@@ -117,7 +118,7 @@ public:
         bounds(s,c);
     }
     static void step(State& s,Input in,const Config& c,double dt){
-        s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;if(s.ball_motion_ticks)--s.ball_motion_ticks;
+        s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;if(s.ball_motion_ticks)--s.ball_motion_ticks;if(s.dribble_cooldown)--s.dribble_cooldown;
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
         Vec2 target=wish*limit;

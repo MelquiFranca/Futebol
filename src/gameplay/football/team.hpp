@@ -215,7 +215,7 @@ public:
     if(owner>=0){
         auto& p=players[owner];double offset=s.config.dribble_offset;
         if(owner==active&&input.sprint&&!shield)offset+=s.config.sprint_offset*clamp_value(magnitude(p.velocity)/8,0,1);
-        control::dribble(p,b,c,offset,s.config.dribble_gain,dt);
+        control::dribble(p,b,c,offset,s.config.dribble_gain,owner==active&&magnitude(PlayerController::input_direction(input,0))<.05);
         // Keeper catches are simplified: settle vertically under gravity, no attachment.
         if(b.position.y>.20)b.velocity.y=clamp_value(b.velocity.y,-3,0);
     }

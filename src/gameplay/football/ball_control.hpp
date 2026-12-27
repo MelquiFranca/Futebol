@@ -17,13 +17,40 @@ inline Vec2 inside(Vec2 p,const Config& c,double margin){
     return {clamp_value(p.x,-c.half_length+margin,c.half_length-margin),
             clamp_value(p.z,-c.half_width+margin,c.half_width-margin)};
 }
-// Steering changes velocity, never the position of the ball.
-inline void dribble(const State& p,physics::Ball& b,const Config& field,double offset,double gain,double dt){
-    Vec2 target=inside(p.position+p.facing*offset,field,physics::Ball::radius+.04);
-    Vec2 old{b.velocity.x,b.velocity.z};
-    Vec2 wanted=limited(p.velocity+(target-Vec2{b.position.x,b.position.z})*gain,magnitude(p.velocity)+4);
-    Vec2 v=old+limited(wanted-old,120*dt);
-    b.velocity.x=v.x;b.velocity.z=v.z;b.spin.y*=.9;
+// One velocity change per touch. The normal ball integrator handles the
+// intervening roll, including friction, collisions and changes of surface.
+inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,double gain,bool stopping=false){
+    const Vec2 ball{b.position.x,b.position.z},delta=ball-p.position;
+    const double pace=magnitude(p.velocity);
+    const double reach=clamp_value(offset+.24,.84,1.16);
+    if((p.dribble_cooldown&&!stopping)||b.position.y>.22||magnitude(delta)>reach)return false;
+    const Vec2 old{b.velocity.x,b.velocity.z};
+    Vec2 velocity{};
+    if(stopping||pace<.18){
+        // A reachable rolling ball can be stopped with a single trap.
+        if(magnitude(old)<.05)return false;
+    }else{
+        const Vec2 direction=unit(p.velocity+p.facing*(pace*.36));
+        const double ahead=dot(delta,direction);
+        if(ahead<-.30)return false;
+        const double along=dot(old,direction);
+        const bool stillRolling=along>pace+.06&&magnitude(old-direction*along)<.30;
+        if(ahead>offset+.03&&stillRolling)return false;
+        const double rollTime=.25-.075*clamp_value(pace/8,0,1);
+        const double touchAdvance=(.30+.024*pace)*rollTime;
+        const double lead=clamp_value((offset+.025-ahead)*.70+touchAdvance,-.32,.30);
+        const Vec2 target=inside(ball+direction*(pace*rollTime+lead),field,physics::Ball::radius+.04);
+        const double friction=b.config.rolling+b.config.drag*pace*pace;
+        velocity=limited((target-ball)*(1/rollTime)+direction*(friction*rollTime*.5),
+                         pace+clamp_value(gain*.30,1.6,3.8));
+    }
+    const Vec2 change=velocity-old;
+    if(magnitude(change)<.12)return false;
+    b.velocity.x=velocity.x;b.velocity.z=velocity.z;
+    b.spin={velocity.z/physics::Ball::radius,0,-velocity.x/physics::Ball::radius};
+    p.dribble_cooldown=unsigned(27-8*clamp_value(pace/8,0,1));
+    ++b.dribble_serial;
+    return true;
 }
 inline void cushion(const State& p,physics::Ball& b){
     Vec2 old{b.velocity.x,b.velocity.z},v=p.velocity+(old-p.velocity)*.2;

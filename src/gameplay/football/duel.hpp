@@ -118,7 +118,7 @@ public:
             b.launch(Sandbox::xyz(dir*20,1.6),{});rival_has_ball=false;free_lock=36;rival_cooldown=72;
             ++rival_shots;event=DuelEvent::RivalShot;
         }else{
-            control::dribble(rival,b,field,.68,10,dt);
+            control::dribble(rival,b,field,.68,10);
         }
     }
  }
