@@ -32,6 +32,6 @@ inline SkinWeight region_weight(V3 p,SkinRegion region,float side=0){
 inline SkinWeight skin_weight(V3 p){return region_weight(p,SkinRegion::Leg);}
 template<unsigned C> void bind_region(MeshBuffer<C>& m,unsigned start,SkinRegion region,float side){for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];auto w=region_weight({v.x,v.y,v.z},region,side);v.u=float(w.a*32+w.b);v.v=w.blend;}}
 struct SkinPalette {Mat4 bones[joint_count];};
-inline SkinPalette skin_palette(const RigPose& pose){SkinPalette p{};for(unsigned i=0;i<joint_count;++i){auto inv=joint_matrix(rest_rig[i].position*(-1.f),{});p.bones[i]=multiply(pose.global[i],inv);}return p;}
+inline SkinPalette skin_palette(const RigPose& pose){SkinPalette p{};for(unsigned i=0;i<joint_count;++i){auto inv=joint_matrix(pose.bind.joint(i)*(-1.f),{});p.bones[i]=multiply(pose.global[i],inv);}return p;}
 inline V3 skin_point(V3 p,SkinWeight w,const SkinPalette& s){return transform_point(s.bones[w.a],p)*(1-w.blend)+transform_point(s.bones[w.b],p)*w.blend;}
 }

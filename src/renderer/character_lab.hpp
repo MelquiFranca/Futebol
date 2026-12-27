@@ -2,12 +2,9 @@
 #include "renderer/characters/silhouette.hpp"
 #include "renderer/characters/skinning.hpp"
 #include "renderer/characters/animation_player.hpp"
-#include "renderer/characters/cartoon_model.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
-// Shared selection in lab and match. The original remains the default.
-inline bool cartoonModel=false;
-inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){if(cartoonModel){unsigned first=m.count;characters::build_cartoon(m,lod,id.keeper!=0);for(unsigned i=first;i<m.count;++i){m.data[i].u=0;m.data[i].v=0;}return;}unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
+inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
  constexpr float heights[]={1.f,1.70f/1.80f,1.90f/1.80f};float scale=heights[id.height<3?id.height:0];
  for(unsigned i=playerStart;i<m.count;++i){auto& v=m.data[i];float weight=clamp((1.52f-v.y)/.14f,0,1);float width=id.body==1?.92f:id.body==2?1.08f:1.f;float depth=id.body==1?.94f:id.body==2?1.06f:1.f;v.z*=1+(width-1)*weight;v.x*=1+(depth-1)*weight;v.y*=scale;}
 }
@@ -141,15 +138,14 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  // Clip W is camera-space depth for the perspective projection.
  float depth=matchView.m[3]*x+matchView.m[7]*.9f+matchView.m[11]*z+matchView.m[15];
  auto lod=characters::character_lod(depth);
- static CharacterMesh cache[2][2][3];static CharacterMesh resident[24];
- auto& src=cache[cartoonModel?1:0][keeper?1:0][unsigned(lod)];
- if(!src.count&&cartoonModel)characters::build_cartoon(src,lod,keeper);
+ static CharacterMesh cache[2][3];static CharacterMesh resident[12];
+ auto& src=cache[keeper?1:0][unsigned(lod)];
  if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
  if(src.overflow||(!matchGpuSkin&&m.count+src.count>m.capacity)){m.overflow=true;return;}
  static MatchMotionState states[12];auto animated=motion.actorId<12?match_motion(states[motion.actorId],motion,keeper,depth,active,x,z,facing):match_pose(motion,keeper,depth,active);auto palette=characters::skin_palette(animated);
  bool gpu=matchGpuSkin&&matchSkinCount<12;
- if(gpu){Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,0,z,1}};auto& batch=matchSkinBatches[matchSkinCount++];batch.first=m.count;batch.count=src.count;batch.key=(cartoonModel?12:0)+(keeper?6:0)+(blue?0:3)+unsigned(lod);for(unsigned k=0;k<characters::joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);}
- auto key=(cartoonModel?12:0)+(keeper?6:0)+(blue?0:3)+unsigned(lod);auto& cached=resident[key];if(gpu){matchSkinBatches[matchSkinCount-1].vertices=cached.data;if(cached.count)return;}else if(m.count+src.count>m.capacity){m.overflow=true;return;}
+ if(gpu){Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,0,z,1}};auto& batch=matchSkinBatches[matchSkinCount++];batch.first=m.count;batch.count=src.count;batch.key=(keeper?6:0)+(blue?0:3)+unsigned(lod);for(unsigned k=0;k<characters::joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);}
+ auto key=(keeper?6:0)+(blue?0:3)+unsigned(lod);auto& cached=resident[key];if(gpu){matchSkinBatches[matchSkinCount-1].vertices=cached.data;if(cached.count)return;}else if(m.count+src.count>m.capacity){m.overflow=true;return;}
  for(unsigned i=0;i<src.count;++i){auto v=src.data[i];if(!gpu){unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
  v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
  if(v.material==16.f||v.material==19.f){
@@ -162,7 +158,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
 }
 // UV is unused by the cartoon material branch; pack two joint indices and blend
 // only in the dedicated animation model, leaving ordinary meshes unchanged.
-inline void build_skinned_model(CharacterMesh& m){m.clear();if(cartoonModel){characters::build_cartoon(m);return;}characters::build_silhouette(m,{},characters::CharacterLOD::Full,characters::bind_region<32768>);unsigned start=m.count;characters::build_hair(m,characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);characters::bind_region(m,start,characters::SkinRegion::Head,0);}
+inline void build_skinned_model(CharacterMesh& m){m.clear();characters::build_silhouette(m,{},characters::CharacterLOD::Full,characters::bind_region<32768>);unsigned start=m.count;characters::build_hair(m,characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);characters::bind_region(m,start,characters::SkinRegion::Head,0);}
 // Timeline-only ball preview, separate from the skinned character mesh.
 struct LabBall {bool visible=false;V3 center{};};
 inline LabBall lab_ball(const characters::AnimationClip& clip,float time){

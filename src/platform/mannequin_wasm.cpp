@@ -1,0 +1,38 @@
+#include "renderer/characters/mannequin.hpp"
+using namespace futebol::render;
+using namespace futebol::render::characters;
+namespace {
+ Mannequin body;
+ struct Point {V3 xyz;float a,b,t;};
+ Point points[4096];
+ V3 bones[joint_count*2];
+}
+extern "C" {
+unsigned build(float height,float shoulders,float chest,float waist,float arms,float thighs,float calves,float legs,float reach){
+ body.build({height,shoulders,chest,waist,arms,thighs,calves,legs,reach});
+ return body.overflow?0:body.count;
+}
+unsigned index_count(){return body.size;}
+const unsigned short* indices(){return body.indices;}
+const V3* skeleton(){return bones;}
+float duration(unsigned i){return i<lab_clip_count?lab_clip(i).duration:2.f;}
+const Point* pose(unsigned clip,float phase){
+ auto p=body_pose(body.shape,clip,phase);
+ auto palette=skin_palette(p);
+ float floor=100;
+ for(unsigned i=0;i<body.count;i++){
+  auto v=body.vertices[i];
+  V3 q=skin_point(v.p,v.w,palette);
+  points[i]={q,float(v.w.a),float(v.w.b),v.w.blend};
+  if(q.y<floor)floor=q.y;
+ }
+ // Compensate for sole penetration only. Preserve airborne poses.
+ float lift=floor<0?-floor:0;
+ for(unsigned i=0;i<body.count;i++)points[i].xyz.y+=lift;
+ for(unsigned j=0;j<joint_count;j++){
+  bones[2*j]=p.position(j)+V3{0,lift,0};
+  bones[2*j+1]=bones[2*(j?rest_rig[j].parent:0)];
+ }
+ return points;
+}
+}

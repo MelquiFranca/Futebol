@@ -502,32 +502,5 @@ int main(){
     check(matchCache.evaluations==1,"match distant pose cache reuses quantized sample");
     match_sample(characters::walk_clip(),.21f,characters::AnimationLOD::Far,&matchCache);
     check(matchCache.evaluations==2,"match distant pose cache refreshes next interval");
-    static CharacterMesh cartoonFull,cartoonMedium,cartoonFar;
-    bool imported=characters::build_cartoon(cartoonFull)&&characters::build_cartoon(cartoonMedium,characters::CharacterLOD::Medium)&&characters::build_cartoon(cartoonFar,characters::CharacterLOD::Far);
-    check(imported&&cartoonFull.count==30150&&cartoonFull.count>cartoonMedium.count&&cartoonMedium.count>cartoonFar.count,"Cartoon imported geometry and descending LOD");
-    auto bindPalette=characters::skin_palette(characters::sample_clip(characters::rest_clip(),0));
-    bool cuffsFit=true;
-    for(auto mesh:{&cartoonFull,&cartoonMedium,&cartoonFar}){
-        for(int side:{-1,1}){
-            unsigned hip=unsigned(side>0?characters::Joint::HipL:characters::Joint::HipR);
-            float thighTop=0,cuffBottom=2;
-            for(unsigned i=0;i<mesh->count;++i){
-                auto v=mesh->data[i];
-                if(side*v.z<=0 || v.y<.65f || v.y>.93f || side*v.z>.30f)continue;
-                unsigned pair=unsigned(v.u);
-                if(pair/32!=hip || (pair%32!=hip && v.v!=0))continue;
-                if(v.material==14 && v.y>thighTop)thighTop=v.y;
-                if(v.material==16 && v.y<cuffBottom)cuffBottom=v.y;
-            }
-            cuffsFit=cuffsFit && thighTop-cuffBottom>.04f;
-        }
-    }
-    check(cuffsFit,"Cartoon thighs overlap hip-bound cuffs on both sides at every LOD");
-    bool skinValid=true;for(unsigned i=0;i<cartoonFull.count;++i){auto v=cartoonFull.data[i];unsigned pair=unsigned(v.u);if(pair/32>=characters::joint_count||pair%32>=characters::joint_count||v.v<0||v.v>1){skinValid=false;break;}V3 p{v.x,v.y,v.z};auto q=characters::skin_point(p,{pair/32,pair%32,v.v},bindPalette);skinValid=skinValid&&characters::leg_error(p,q)<1e-7f;}
-    check(skinValid,"Cartoon weights address only project rig and rest skin is identity");
-    bool allClips=true;for(unsigned clip=0;clip<characters::lab_clip_count;++clip){const auto& c=characters::lab_clip(clip);for(unsigned frame=0;frame<3;++frame){auto palette=characters::skin_palette(characters::sample_clip(c,c.duration*frame*.5f));for(unsigned i=0;i<cartoonFull.count;++i){auto v=cartoonFull.data[i];unsigned pair=unsigned(v.u);if(pair/32>=characters::joint_count||pair%32>=characters::joint_count){allClips=false;break;}auto q=characters::skin_point({v.x,v.y,v.z},{pair/32,pair%32,v.v},palette);allClips=allClips&&std::isfinite(q.x)&&std::isfinite(q.y)&&std::isfinite(q.z)&&dot(q,q)<100.f;}}}
-    check(allClips,"Cartoon deforms with all 44 project clips at start middle end");
-    cartoonModel=true;static CharacterMesh importedLab;build_character_lab(importedLab);check(!importedLab.overflow&&importedLab.count>cartoonFull.count,"Cartoon character lab with pedestal");
-    static MatchActorMesh importedMatch;begin_match_skin();match_actor(importedMatch,0,0,true,true,{1,0},{},false);end_match_skin();check(!importedMatch.overflow&&matchSkinCount==1&&matchSkinBatches[0].key>=12&&matchSkinBatches[0].vertices!=nullptr,"Cartoon match GPU resident batch");cartoonModel=false;
     std::cout<<total-fail<<'/'<<total<<" passed\n";return fail?1:0;
 }

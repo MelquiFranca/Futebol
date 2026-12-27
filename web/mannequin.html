@@ -1,0 +1,176 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futebol 2.0 · Manequim</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11181e;color:#ebf0f6;font:14px system-ui;--lime:#c5f678;accent-color:var(--lime)}
+header,footer,nav,.row,label{display:flex;align-items:center;gap:8px}header{height:64px;padding:0 24px;background:#11181e;border-bottom:1px solid #34404b}
+b{font-size:17px}strong{color:var(--lime)}small,h3,output{font:12px ui-monospace,monospace;letter-spacing:1px}small,h3{color:#a8bbc5}h3{margin:22px 0 12px;text-transform:uppercase}
+main{display:grid;grid-template-columns:1fr 308px;height:calc(100dvh - 64px)}section{min-width:0;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at center,#394751,#202932 78%)}
+aside{padding:0 20px 22px;overflow:auto;border-left:1px solid #364652}button,select{border:1px solid #42515c;background:#212d36;color:inherit;border-radius:7px;padding:9px 10px;cursor:pointer;font:inherit}
+button:hover,select:hover{border-color:var(--lime)}button.on,#play{background:var(--lime);color:#101c15;border-color:transparent}
+nav,footer{flex-wrap:wrap;padding:14px 18px}footer{background:#182128}footer input{min-width:90px;flex:1}
+#stage{position:relative;min-height:0;overflow:hidden}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+#overlay{pointer-events:none}#shadow{position:absolute;left:35%;width:30%;bottom:1%;height:8%;background:radial-gradient(ellipse,#0c172179,transparent 70%)}
+#meta{position:absolute;bottom:10px;left:18px}label{margin-top:10px;justify-content:space-between}output{color:var(--lime)}
+aside input[type=range],aside select{width:100%}hr{border:none;border-top:1px solid #35424d;margin:18px 0}
+#msg{color:var(--lime);font-size:12px;margin:9px 0}#frame{width:48px}#zoom{width:78px}#joint{margin-top:8px}
+@media(max-width:800px){main{display:block}section{height:80dvh}aside{padding-bottom:40px}header small{display:none}nav,footer{padding:8px}button,select{font-size:12px;padding:7px}}
+</style>
+<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　01</small><span style="flex:1"></span>Manequim paramétrico</header>
+<main><section>
+<nav id="views"><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
+<div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
+<footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
+</section><aside>
+<h3>Inspeção</h3>
+<div class="row"><button id="wire">Malha</button><button id="bones">Rig</button><button id="weights">Pesos</button></div>
+<select id="joint" aria-label="Articulação"></select>
+<div id="legend" hidden><div style="background:linear-gradient(90deg,#152d69,#25bacc,#f6cc5e);height:5px;margin-top:10px"></div><small>0%　　　　　　　　　100%</small></div>
+<h3>Perfil corporal</h3>
+<select id="preset" aria-label="Perfil"><option>Atlético</option><option>Baixo · delgado</option><option>Alto · robusto</option><option disabled>Personalizado</option></select>
+<div id="sliders"></div><hr>
+<div class="row"><button id="save">Salvar perfil</button><button id="load">Abrir perfil</button></div><input type="file" hidden id="file" accept=".json"><div id="msg" role="status"></div>
+<small>Arraste para girar. Use a roda para aproximar.</small>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id);
+const api=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('__WASM__'),x=>x.charCodeAt(0)))).exports;
+const presets=[[180,100,100,100,100,100,100,100,100],[166,93,92,92,88,89,90,96,96],[196,108,110,109,113,110,111,104,105]];
+const fields=['Altura','Ombros','Tórax','Cintura','Braços','Coxas','Panturrilhas','Comprimento das pernas','Alcance dos braços'];
+const limits=[[155,210],[90,110],[88,112],[88,112],[85,115],[85,112],[85,115],[92,108],[92,108]];
+let ids,n,angle=0,pitch=0,playing=false,last=0,dirty=true,coords,normals,data;
+const sliders=fields.map((name,i)=>{
+ const id='field'+i;
+ $('sliders').insertAdjacentHTML('beforeend','<label for="'+id+'">'+name+'<output id="v'+i+'"></output></label><input type="range" id="'+id+'" min="'+limits[i][0]+'" max="'+limits[i][1]+'">');
+ $(id).oninput=()=>{$('preset').selectedIndex=3;rebuild()};
+ return $(id);
+});
+function values(){return sliders.map(s=>+s.value)}
+function rebuild(){
+ const v=values();v.forEach((x,i)=>$('v'+i).value=x+(i?'%':' cm'));
+ n=api.build(...v.map(x=>x/100));if(!n)throw Error('Capacidade excedida');
+ ids=new Uint16Array(api.memory.buffer,api.indices(),api.index_count());
+ coords=new Float32Array(3*n);normals=new Float32Array(3*n);data=new Float32Array(8*ids.length);
+ $('meta').textContent=n+' vértices  ·  '+ids.length/3+' triângulos';dirty=true;
+}
+function apply(v){sliders.forEach((x,i)=>x.value=v[i]);rebuild()}
+$('preset').onchange=()=>apply(presets[$('preset').selectedIndex]);
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.download='atleta.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,values:values()})],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ try{const p=JSON.parse(await e.target.files[0].text());
+ if(p.version!==1||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
+ apply(p.values);$('preset').selectedIndex=3;$('msg').textContent='Perfil restaurado.'
+ }catch{$('msg').textContent='Arquivo inválido. Perfil mantido.'}e.target.value=''
+};
+const names=['Pelve','Coluna','Tórax','Pescoço','Cabeça','Ombro E','Cotovelo E','Pulso E','Ombro D','Cotovelo D','Pulso D','Quadril E','Joelho E','Tornozelo E','Quadril D','Joelho D','Tornozelo D','Palma E','Palma D','Polegar E','Polegar D','Dedos E','Dedos D','Ponta E','Ponta D'];
+names.forEach((x,i)=>$('joint').add(new Option(x,i)));$('joint').value=11;
+const clips=['Diagnóstico','Repouso','Respiração','Caminhada','Corrida','Arrancada','Frenagem','Lateral E','Lateral D','Recuo','Condução','Recepção E','Recepção D','Chute E','Chute D','Passe E','Passe D','Chute forte E','Chute forte D','Carrinho E','Carrinho D','Desarme E','Desarme D','Goleiro','Deslocamento E','Deslocamento D','Defesa baixa','Defesa alta','Mergulho E','Mergulho D','Proteção E','Proteção D','Ombro E','Ombro D','Impacto E','Impacto D','Giro E','Giro D','Reação E','Reação D','Tropeço E','Tropeço D','Queda E','Queda D','Flexão extrema'];
+clips.forEach((x,i)=>$('clip').add(new Option(x,i)));$('clip').value=1;
+const on=id=>$(id).classList.contains('on');
+for(const id of ['wire','bones','weights'])$(id).onclick=()=>{$(id).classList.toggle('on');$('legend').hidden=!on('weights');dirty=true};
+$('joint').onchange=()=>{if(!on('weights'))$('weights').click();dirty=true};
+const canvas=$('model'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+if(!gl){$('msg').textContent='Ative o WebGL 2 no navegador.';throw Error('WebGL 2')}
+const program=gl.createProgram();
+function shader(type,s){
+ const sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\n'+s);gl.compileShader(sh);
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+ gl.attachShader(program,sh)
+}
+shader(gl.VERTEX_SHADER,`
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 normal;
+layout(location=2) in float weight;
+layout(location=3) in float corner;
+out vec3 N;out vec3 tri;out float w;
+void main(){gl_Position=vec4(p,1);N=normal;w=weight;tri=vec3(corner==0.,corner==1.,corner==2.);}`);
+shader(gl.FRAGMENT_SHADER,`
+precision highp float;
+in vec3 N;in vec3 tri;in float w;out vec4 color;
+uniform bool wire;uniform bool heat;
+void main(){
+ vec3 n=normalize(N);
+ float key=max(0.,dot(n,normalize(vec3(-.65,.82,.6))));
+ float edge=pow(1.-abs(n.z),3.);
+ vec3 base=vec3(.68,.74,.77)*(.49+.63*key+.12*n.y)+vec3(.12,.20,.26)*edge;
+ if(heat)base=mix(mix(vec3(.08,.17,.41),vec3(.14,.73,.8),min(1.,w*2.)),vec3(.97,.8,.37),max(0.,w*2.-1.))*(.8+.25*key);
+ if(wire){vec3 d=smoothstep(vec3(0.),fwidth(tri)*1.1,tri);base=mix(vec3(.04,.1,.13),base,min(d.x,min(d.y,d.z)));}
+ color=vec4(base,1);
+}`);
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+[0,3,6,7].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i<2?3:1,gl.FLOAT,false,32,o*4)});
+const overlay=$('overlay'),ctx=overlay.getContext('2d');
+function draw(){
+ dirty=false;
+ const W=canvas.width,H=canvas.height,ratio=W/H,k=1.77/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
+ const ca=Math.cos(angle),sa=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const phase=+$('time').value/1000,clip=+$('clip').value;
+ const verts=new Float32Array(api.memory.buffer,api.pose(clip,phase),n*6);
+ $('frame').value=(phase*api.duration(clip)).toFixed(2)+' s';
+ function project(v,i,out,o){
+  const x=v[i],y=v[i+1]-sliders[0].value/200,z=v[i+2],dep=x*ca+z*sa;
+  out[o]=z*ca-x*sa;out[o+1]=y*cp-dep*sp;out[o+2]=dep*cp+y*sp
+ }
+ for(let i=0;i<n;i++)project(verts,i*6,coords,i*3);
+ normals.fill(0);
+ const p=coords;
+ for(let i=0;i<ids.length;i+=3){
+  const a=3*ids[i],b=3*ids[i+1],c=3*ids[i+2];
+  const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2],u=p[c]-p[a],v=p[c+1]-p[a+1],t=p[c+2]-p[a+2];
+  // Camera coordinates exchange X and Z, reversing winding.
+  let X=z*v-y*t,Y=x*t-z*u,Z=y*u-x*v;
+  const l=Math.hypot(X,Y,Z)||1;X/=l;Y/=l;Z/=l;
+  for(let j=0;j<3;j++){
+   const o=ids[i+j]*3;normals[o]+=X;normals[o+1]+=Y;normals[o+2]+=Z;
+   const f=(i+j)*8;data[f+3]=X;data[f+4]=Y;data[f+5]=Z;
+  }
+ }
+ const joint=+$('joint').value;
+ for(let i=0;i<ids.length;i++){
+  const j=ids[i],o=j*3,f=i*8,r=j*6;
+  data[f]=p[o]*k/ratio;data[f+1]=p[o+1]*k;data[f+2]=-p[o+2]*.42;
+  const len=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;
+  for(let a=0;a<3;a++)data[f+3+a]=.32*data[f+3+a]+.68*normals[o+a]/len;
+  data[f+6]=(verts[r+3]===joint?1-verts[r+5]:0)+(verts[r+4]===joint?verts[r+5]:0);
+  data[f+7]=i%3;
+ }
+ gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform1i(gl.getUniformLocation(program,'wire'),+on('wire'));gl.uniform1i(gl.getUniformLocation(program,'heat'),+on('weights'));
+ gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,ids.length);
+ ctx.clearRect(0,0,W,H);
+ if(on('bones')){
+  const sk=new Float32Array(api.memory.buffer,api.skeleton(),150),v=[];
+  ctx.lineWidth=3;ctx.strokeStyle='#183333';ctx.fillStyle='#c5f678';
+  for(let j=0;j<25;j++){
+   project(sk,6*j,v,0);project(sk,6*j+3,v,3);
+   const x=(W+v[0]*k*H)/2,y=(H-v[1]*k*H)/2;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo((W+v[3]*k*H)/2,(H-v[4]*k*H)/2);
+   ctx.strokeStyle='#12232a';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#c5f678';ctx.lineWidth=3;ctx.stroke();
+   ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.strokeStyle='#132a31';ctx.lineWidth=2;ctx.stroke()
+  }
+ }
+}
+const views=[...$('views').querySelectorAll('button')];
+views.forEach((b,i)=>b.onclick=()=>{angle=[0,Math.PI/2,Math.PI,.65][i];pitch=i===3?.12:0;views.forEach(x=>x.classList.toggle('on',x===b));dirty=true});
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.012;pitch=Math.max(-1,Math.min(1,pitch+e.movementY*.01));views.forEach(x=>x.classList.remove('on'));dirty=true}};
+canvas.onwheel=e=>{e.preventDefault();$('zoom').value=+$('zoom').value-e.deltaY*.09;dirty=true};
+$('zoom').oninput=()=>dirty=true;
+function play(p){playing=p;last=performance.now();$('play').textContent=p?'Pausar':'Reproduzir';dirty=true}
+$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=4;play(!playing)};
+$('clip').onchange=()=>{$('time').value=0;play(false)};
+$('time').oninput=()=>play(false);
+for(const id of ['prev','next'])$(id).onclick=()=>{play(false);$('time').value=+$('time').value+(id==='prev'?-1:1)*1000/(60*api.duration(+$('clip').value))};
+function loop(now){
+ if(playing){$('time').value=(+$('time').value+Math.max(0,now-last)/api.duration(+$('clip').value))%1000;dirty=true}
+ last=now;if(dirty)draw();requestAnimationFrame(loop)
+}
+new ResizeObserver(()=>{for(const c of [canvas,overlay]){c.width=c.clientWidth*2;c.height=c.clientHeight*2}dirty=true}).observe($('stage'));
+apply(presets[0]);views[0].click();requestAnimationFrame(loop);
+</script></html>

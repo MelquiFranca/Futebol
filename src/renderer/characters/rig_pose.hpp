@@ -48,11 +48,28 @@ inline Quat constrain_rotation(unsigned i,Quat q){
  auto l=joint_limits[i];float w=q.w>.000001f?q.w:.000001f;
  return normalized({clamp(q.x/w,l.low.x,l.high.x),clamp(q.y/w,l.low.y,l.high.y),clamp(q.z/w,l.low.z,l.high.z),1});
 }
+// A value type so copying a pose never borrows an editor profile.
+struct BindShape {
+ float scale=1, shoulders=1, legScale=1, armScale=1;
+ V3 point(V3 p,unsigned i) const {
+  bool arm=(i>=5&&i<=10)||(i>=17&&i<=22);
+  if(arm){
+   float side=p.z>0?1.f:-1.f;
+   p.z=side*.256f*shoulders+(p.z-side*.256f)*armScale;
+   p.y=1.32f+(p.y-1.32f)*armScale;
+  }
+  if((i>=11&&i<=16)||i>=23) p.y+=(p.y>.09f?p.y-.09f:0)*(legScale-1);
+  else p.y+=.85f*(legScale-1);
+  return p*scale;
+ }
+ V3 joint(unsigned i)const{return point(rest_rig[i].position,i);}
+};
 struct RigPose {
+ BindShape bind{};
  Quat rotations[joint_count]{};
  V3 rootOffset{};
  Mat4 local[joint_count]{},global[joint_count]{};
- void evaluate(){for(unsigned i=0;i<joint_count;++i){auto a=rest_rig[i];V3 p=a.parent<0?a.position+rootOffset:a.position-rest_rig[a.parent].position;local[i]=joint_matrix(p,constrain_rotation(i,rotations[i]));global[i]=a.parent<0?local[i]:multiply(global[a.parent],local[i]);}}
+ void evaluate(){for(unsigned i=0;i<joint_count;++i){auto a=rest_rig[i];V3 p=a.parent<0?bind.joint(i)+rootOffset:bind.joint(i)-bind.joint(a.parent);local[i]=joint_matrix(p,constrain_rotation(i,rotations[i]));global[i]=a.parent<0?local[i]:multiply(global[a.parent],local[i]);}}
  V3 position(unsigned i)const{return transform_point(global[i],{});}
 };
 inline RigPose diagnostic_pose(float blend){RigPose p; p.rotations[unsigned(Joint::ShoulderL)]=nlerp({}, {0,0,.70710678f,.70710678f},blend);p.rotations[unsigned(Joint::ElbowL)]=nlerp({}, {0,0,.5f,.8660254f},blend);p.rotations[unsigned(Joint::HipR)]=nlerp({}, {0,0,.38268343f,.92387953f},blend);p.rotations[unsigned(Joint::KneeR)]=nlerp({}, {0,0,-.5f,.8660254f},blend);p.evaluate();return p;}

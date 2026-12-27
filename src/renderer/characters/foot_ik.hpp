@@ -15,7 +15,7 @@ inline float leg_error(V3 a,V3 b){V3 d=a-b;return dot(d,d);}
 inline void aim_joint(RigPose& p,unsigned joint,unsigned child,V3 direction){
  auto parent=unsigned(rest_rig[joint].parent);
  V3 local=inverse_direction(p.global[parent],direction);
- V3 rest=rest_rig[child].position-rest_rig[joint].position;
+ V3 rest=p.bind.joint(child)-p.bind.joint(joint);
  p.rotations[joint]=constrain_rotation(joint,aim_rotation(rest,local));p.evaluate();
 }
 // Preserve the authored knee plane where possible; never accept a worse target.
@@ -24,7 +24,7 @@ inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1,bool level=
  V3 hip=p.position(l.hip),knee=p.position(l.knee),ankle=p.position(l.ankle);
  V3 axis=unit(target-hip),pole=knee-hip;pole=pole-axis*dot(pole,axis);
  if(dot(pole,pole)<1e-6f)pole={1,0,0};
- auto s=solve_two_bone(hip,target,hip+pole,.42f,.43f);if(!s.valid)return false;
+ auto s=solve_two_bone(hip,target,hip+pole,root(leg_error(p.bind.joint(l.hip),p.bind.joint(l.knee))),root(leg_error(p.bind.joint(l.knee),p.bind.joint(l.ankle))));if(!s.valid)return false;
  aim_joint(candidate,l.hip,l.knee,s.middle-hip);
  aim_joint(candidate,l.knee,l.ankle,s.end-candidate.position(l.knee));
  // Level the foot in the model frame, respecting ankle limits.
