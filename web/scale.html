@@ -18,7 +18,7 @@ function draw(){
  const c=$('marks'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,g=c.getContext('2d')
  const ptr=api.game_inspect($('clip').selectedIndex,+$('height').value,t,mode,w/h)
  if(!ptr)throw Error('Falha na geração da malha')
- r=new Float32Array(api.memory.buffer,ptr,38)
+ r=new Float32Array(api.memory.buffer,ptr,39)
  renderer.draw(0,0,mode,1,false,false,0,'auto',true)
  const m=new Float32Array(api.memory.buffer,api.game_camera(),16)
  function point(x,y,z){let a=i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12];return [(1+a(0)/a(3))*w/2,(1-a(1)/a(3))*h/2]}
@@ -56,7 +56,7 @@ function draw(){
  if(mode===2)label([ball[0],ball[1]+30],'Ø 22 cm · 430 g')
  }
  }}
- $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt(r[9]*100)+' cm</b>'
+ $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt((r[31]?r[38]:r[9])*100)+' cm</b>'
  if($('clip').selectedIndex===4||$('clip').selectedIndex>=7)$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
  if(r[31]>0){
   const foot=r[32]?'esquerdo':'direito'

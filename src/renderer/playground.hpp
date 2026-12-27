@@ -39,7 +39,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     return multiply(proj,view);
 }
 // Presentation-only pose derived from fixed-tick travel distance and kick events.
-struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0,forwardSpeed=0,jump=0;V3 contactWorld{};bool hasKickContact=false;TurningTouch turnTouch{};};
+struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0,forwardSpeed=0,jump=0;V3 contactWorld{};bool hasKickContact=false;TurningTouch turnTouch{};V3 ballWorld{};};
 inline float wave(double cycle){
     cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
     // Smooth periodic polynomial, avoiding a platform math dependency.
@@ -214,7 +214,7 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
 template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr,void (*model)(MeshBuffer<N>&,float,float,bool,bool,Vec2,Pose,bool)=nullptr){
-    auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(ball){auto bp=ball->interpolated(alpha);float dx=float(bp.x)-px,dz=float(bp.z)-pz;pose.ballTarget={dx*float(dir.x)+dz*float(dir.z),float(bp.y),-dx*float(dir.z)+dz*float(dir.x)};pose.hasBallTarget=true;}if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
+    auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(ball){auto bp=ball->interpolated(alpha);float dx=float(bp.x)-px,dz=float(bp.z)-pz;pose.ballTarget={dx*float(dir.x)+dz*float(dir.z),float(bp.y),-dx*float(dir.z)+dz*float(dir.x)};pose.hasBallTarget=true;pose.ballWorld={float(bp.x),float(bp.y),float(bp.z)};}if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
     m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.carrying=controlled;if(controlled&&activeMotion.ballMotion==BallMotion::None&&((team&&team->enabled&&team->shield)||(duel&&duel->enabled&&duel->shield))){activeMotion.ballMotion=BallMotion::Shield;activeMotion.ballElapsed=activeMotion.clock;activeMotion.ballLeft=ball&&(-facing.z*(ball->position.x-x)+facing.x*(ball->position.z-z)>0);}activeMotion.lateralSpeed=float(-facing.z*velocity.x+facing.x*velocity.z);activeMotion.actorId=team&&team->enabled?unsigned(team->active):10;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){

@@ -3,6 +3,7 @@
 #include "renderer/characters/skinning.hpp"
 #include "renderer/characters/animation_player.hpp"
 #include "renderer/characters/match_lod.hpp"
+#include "renderer/characters/boot_contact.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
 inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
@@ -295,7 +296,12 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  facing=turn_contact_facing(motion,x,z,facing);
  auto animated=match_motion(states[id],motion,keeper,depth,active,x,z,facing,shape);
  // Correct moving shoulders on the controlled player and in high arm poses.
- bool corrected=(active&&lod==CharacterLOD::Full)||animated.position(6).y>animated.position(5).y||
+ const bool cutting=motion.carrying&&motion.turnTouch.remaining&&motion.hasBallTarget&&motion.ballMotion==BallMotion::None;
+ if(cutting){
+  builder.prepare(id);
+  fit_turn_contact(animated,builder.gear,motion,x,z,facing);
+ }
+ bool corrected=cutting||(active&&lod==CharacterLOD::Full)||animated.position(6).y>animated.position(5).y||
                 animated.position(9).y>animated.position(8).y;
  bool gpu=matchGpuSkin&&!corrected&&matchSkinCount<12;
  if(gpu&&detail[id]!=lod){cached.clear();detail[id]=lod;}

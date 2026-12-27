@@ -33,9 +33,12 @@ int main(){
    lab.draw(mesh,t);
    auto r=lab.report;
    assert(!mesh.overflow && r[20]==52.5f && r[21]==34 && r[22]==7.32f && r[23]==2.44f && r[24]==.11f);
-   for(int i=0;i<38;i++)assert(std::isfinite(r[i]));
+   for(int i=0;i<39;i++)assert(std::isfinite(r[i]));
    for(int i:{0,4})if(r[i+1]<=.02f && r[i+3]>peak)peak=r[i+3];
    if(t==lab.hit)gap=r[9];
+   if(a>=9&&r[31]>0)assert(r[38]>=-.001f);
+   if(a>=9&&t==lab.turnImpact)assert(r[38]<.012f);
+
    if(a==2&&t>=65&&t<=170){
     const float separation=r[0]-r[4];
     leading[0]=std::fmax(leading[0],separation);
