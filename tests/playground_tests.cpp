@@ -19,6 +19,27 @@ int main(){
     build_dynamic(actors,-3,4);check(actors.count>0&&actors.count%3==0&&!actors.overflow,"dynamic triangle buffer");
     check(actors.data[0].x>-4&&actors.data[0].x<-2&&actors.data[0].z>3&&actors.data[0].z<5,"controlled actor position");
     auto n=actors.count;build_dynamic(actors,5,-5);check(actors.count==n&&!actors.overflow,"stable dynamic count");
+    const V3 center{0,float(futebol::pitch::ballRadius),0};
+    auto lens=[&](float depth){Mat4 view{};view.m[15]=depth;return ball_presentation(center,&view);};
+    const auto closeBall=lens(8),midBall=lens(29),distantBall=lens(60);
+    check(closeBall.radius==float(futebol::pitch::ballRadius)&&
+          closeBall.radius<midBall.radius&&midBall.radius<distantBall.radius&&
+          distantBall.radius==.125f&&distantBall.center.y==distantBall.radius,
+          "ball visual scale eases from 22 to 25 cm");
+    auto elevated=ball_presentation({0,.4f,0},nullptr);
+    check(elevated.center.y==.4f&&elevated.radius==closeBall.radius,
+          "ball presentation keeps the center of an airborne ball");
+    futebol::physics::Ball rolling;
+    rolling.reset({0,futebol::pitch::ballRadius,0});
+    rolling.launch({3,0,0},{});
+    rolling.step(1./120);
+    Mat4 distantView{};distantView.m[15]=105;
+    build_dynamic<Mesh::capacity>(actors,0,0,{},&rolling,1,false,{1,0},{},false,false,nullptr,nullptr,nullptr,nullptr,&distantView);
+    const auto ballVertex=actors.data[actors.count-1];
+    const V3 d{ballVertex.x-float(rolling.position.x),ballVertex.y-.125f,ballVertex.z-float(rolling.position.z)};
+    check(std::abs(root(dot(d,d))-.125f)<.00001f&&
+          rolling.position.y==futebol::pitch::ballRadius&&rolling.radius==.11&&
+          rolling.rotation.z!=0,"match renders enlarged rotating ball without changing physics");
     bool finite=true;for(unsigned i=0;i<field.count;++i){auto v=field.data[i];finite=finite&&std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z)&&v.r>=0&&v.r<=1&&v.g>=0&&v.g<=1&&v.b>=0&&v.b<=1;}check(finite,"finite vertices and valid colors");
     bool safe=true;for(int mode=0;mode<3;++mode)for(float aspect:{.5f,1.6f,4.f}){auto mat=camera(aspect,mode,4,2,1);for(auto v:mat.m)safe=safe&&std::isfinite(v);float tx=mode==1?4.f:0,tz=mode==1?2.f:0;float w=mat.m[3]*tx+mat.m[11]*tz+mat.m[15];float x=mat.m[0]*tx+mat.m[8]*tz+mat.m[12],y=mat.m[1]*tx+mat.m[9]*tz+mat.m[13],z=mat.m[2]*tx+mat.m[10]*tz+mat.m[14];safe=safe&&w>0&&std::abs(x/w)<.001&&std::abs(y/w)<.001&&std::abs(z/w)<1;}check(safe,"camera targets and clip depth across viewports");
     build_field(field,{25,15});finish_field(field,{25,15});bool edge=false;for(unsigned i=0;i<field.count;++i)edge=edge||field.data[i].x>26;check(edge&&!field.overflow,"parameterized field");

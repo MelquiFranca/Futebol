@@ -14,11 +14,12 @@ struct ScaleLab {
   unsigned taps,lastTap,turnHit;
   TurningTouch turn;
   physics::BallRotation ballRotation;
+  bool cutting;
  };
  Sample samples[duration+1];
  characters::MatchBuilder builder;
  unsigned clip=99,cm=0,hit=0,turnImpact=0;
- float report[39]{};
+ float report[41]{};
  float shadows[44]{};
  void prepare(unsigned action,unsigned height){
   using namespace characters;
@@ -94,7 +95,7 @@ struct ScaleLab {
    auto measured=ball;
    if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
 
-   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch,sim.ball().rotation};
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch,sim.ball().rotation,p.carrying&&p.turnTouch.remaining&&p.ballMotion==BallMotion::None};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -116,10 +117,18 @@ struct ScaleLab {
   Mat4 projection{{2.4142f/aspect,0,0,0,0,2.4142f,0,0,0,0,-1.0002f,-1,0,0,-.08f,0}};
   return multiply(projection,view);
  }
- void draw(MatchActorMesh& out,unsigned tick){
+ void draw(MatchActorMesh& out,unsigned tick,const Mat4* view=nullptr){
   using namespace characters;
   const auto& s=samples[tick];const auto& last=samples[tick?tick-1:0];
-  out.clear();builder.deform(s.rig,true);builder.emit(out,true,false);
+  const auto visual=ball_presentation(s.ball,view);
+  auto rig=s.rig;
+  if(s.cutting&&visual.radius>float(pitch::ballRadius)){
+   Pose contact{};
+   contact.carrying=true;contact.hasBallTarget=true;
+   contact.ballWorld=visual.center;contact.ballVisualRadius=visual.radius;contact.turnTouch=s.turn;
+   fit_turn_contact(rig,builder.gear,contact,s.origin.x,s.origin.z,{s.fx,s.fz});
+  }
+  out.clear();builder.deform(rig,true);builder.emit(out,true,false);
   float lift=0;
   for(unsigned i=0;i<out.count;i++)lift=clamp(-out.data[i].y,lift,100);
   for(unsigned i=0;i<out.count;i++){
@@ -145,7 +154,7 @@ struct ScaleLab {
   report[8]=s.speed;report[9]=root(gap)-float(pitch::ballRadius);
   report[10]=s.ball.x;report[11]=s.ball.y;report[12]=s.ball.z;
   report[13]=s.origin.x;report[14]=s.origin.z;report[15]=hit;
-  auto hip=world(s,s.rig.position(0));report[16]=hip.x;report[17]=hip.y+lift;report[18]=hip.z;
+  auto hip=world(s,rig.position(0));report[16]=hip.x;report[17]=hip.y+lift;report[18]=hip.z;
   report[19]=lift;
   report[20]=pitch::halfLength;report[21]=pitch::halfWidth;
   report[22]=pitch::goalWidth;report[23]=pitch::goalHeight;report[24]=pitch::ballRadius;
@@ -158,15 +167,16 @@ struct ScaleLab {
   report[36]=(s.ball.x-s.origin.x)*s.turn.direction.x+(s.ball.z-s.origin.z)*s.turn.direction.z;
   report[37]=s.turn.around?1:0;
   report[38]=report[9];
-  if(s.turn.remaining&&gear.start!=gear.bandStart){
-   const V3 offset=s.ball-s.origin;
+  if(s.cutting&&gear.start!=gear.bandStart){
+   const V3 offset=visual.center-s.origin;
    const V3 center{offset.x*s.fx+offset.z*s.fz,offset.y-lift,-offset.x*s.fz+offset.z*s.fx};
-   BootContactMesh boot(gear,s.rig,s.turn.left);
-   report[38]=root(leg_error(boot.closest(gear,center,s.turn.left),center))-float(pitch::ballRadius);
+   BootContactMesh boot(gear,rig,s.turn.left);
+   report[38]=root(leg_error(boot.closest(gear,center,s.turn.left),center))-visual.radius;
   }
+  report[39]=visual.radius;report[40]=visual.center.y;
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
-  out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true,false,&s.ballRotation);
+  out.sphere(visual.center,visual.radius,{1,.99f,.93f},true,false,&s.ballRotation);
  }
 };
 }

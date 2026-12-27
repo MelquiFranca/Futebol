@@ -56,7 +56,7 @@ inline void fit_turn_contact(RigPose& pose,const Equipment& gear,Pose motion,flo
  const auto local=[&](Vec2 p){return V3{float(dot(p,facing)),0,float(-p.x*facing.z+p.z*facing.x)};};
  auto center=local({motion.ballWorld.x-x,motion.ballWorld.z-z});
  center.y=motion.ballWorld.y;
- constexpr float radius=float(pitch::ballRadius)+.0015f;
+ const float radius=motion.ballVisualRadius+.0015f;
  const bool contact=cut.applied&&cut.remaining==TurningTouch::impact;
  const auto leg=leg_chain(cut.left);
  const V3 outward=cut.around?V3{0,1,0}:local(cut.direction)*(-1);

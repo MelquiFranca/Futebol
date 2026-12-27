@@ -18,7 +18,7 @@ function draw(){
  const c=$('marks'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,g=c.getContext('2d')
  const ptr=api.game_inspect($('clip').selectedIndex,+$('height').value,t,mode,w/h)
  if(!ptr)throw Error('Falha na geração da malha')
- r=new Float32Array(api.memory.buffer,ptr,39)
+ r=new Float32Array(api.memory.buffer,ptr,41)
  renderer.draw(0,0,mode,1,false,false,0,'auto',true)
  const m=new Float32Array(api.memory.buffer,api.game_camera(),16)
  function point(x,y,z){let a=i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12];return [(1+a(0)/a(3))*w/2,(1-a(1)/a(3))*h/2]}
@@ -39,9 +39,9 @@ function draw(){
  dim(point(r[13],0,-.6),point(r[13],$('height').value/100,-.6),fmt($('height').value/100)+' m')
  }
  if($('clip').selectedIndex<17)for(let i of [0,4])dot(point(...r.slice(i,i+3)),i?right:left)
- let ball=point(...r.slice(10,13))
+ let ball=point(r[10],r[40],r[12])
  if(ball[0]>0&&ball[0]<w&&ball[1]>0&&ball[1]<h){
- dot(ball,lime,Math.max(3,Math.abs(point(r[10],r[11]+r[24],r[12])[1]-ball[1])))
+ dot(ball,lime,Math.max(3,Math.abs(point(r[10],r[40]+r[39],r[12])[1]-ball[1])))
  if(t===r[15]&&t>0){
   const contact=point(...r.slice(25,28));
   dot(contact,left,Math.max(3,Math.abs(point(r[25],r[26]+r[24],r[27])[1]-contact[1])))
@@ -57,7 +57,9 @@ function draw(){
  }
  }}
  $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt((r[31]?r[38]:r[9])*100)+' cm</b>'
- if($('clip').selectedIndex>=17)$('metrics').innerHTML='<div>Diâmetro da bola <b>22 cm</b></div>'
+ if($('clip').selectedIndex>=17||mode<=1)$('metrics').innerHTML='<div>Diâmetro físico <b>22 cm</b></div>'
+ if($('clip').selectedIndex>=17||mode<=1||r[39]>r[24]+.00001)
+  $('metrics').innerHTML+='<div>Diâmetro na câmera <b>'+fmt(r[39]*200)+' cm</b></div>'
  if($('clip').selectedIndex===4||($('clip').selectedIndex>=7&&$('clip').selectedIndex<17))$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
  if(r[31]>0){
   const foot=r[32]?'esquerdo':'direito'

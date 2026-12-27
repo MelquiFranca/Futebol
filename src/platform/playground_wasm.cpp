@@ -35,7 +35,7 @@ const float* game_environment(){if(!environment_ready){futebol::render::varzea::
 unsigned game_environment_count(){game_environment();return environment.count;}
 const float* game_field(){auto kind=game_simulation().surface_kind();if(!ready||kind!=fieldKind){fieldKind=kind;futebol::render::build_field(field,{},kind);futebol::render::finish_field(field);ready=true;}return &field.data[0].x;}
 unsigned game_field_count(){game_field();return field.count;}
-const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor);futebol::render::end_match_skin();return &actors.data[0].x;}
+const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor,&view);futebol::render::end_match_skin();return &actors.data[0].x;}
 unsigned game_actors_count(){return actors.count;}
 unsigned game_match_skin_count(){return futebol::render::matchSkinCount;}
 const unsigned* game_match_skin_batch(unsigned i){static unsigned range[4];if(i>=futebol::render::matchSkinCount)return range;auto& b=futebol::render::matchSkinBatches[i];range[0]=b.first;range[1]=b.count;range[2]=b.key;range[3]=reinterpret_cast<unsigned>(b.vertices);return range;}
@@ -105,7 +105,7 @@ extern "C" {
 const float* game_inspect(unsigned action,unsigned cm,unsigned tick,unsigned mode,float aspect){
  auto& lab=scale_lab();
  if(action>18||cm<155||cm>210||tick>lab.duration||mode>5||!(aspect>.1f))return nullptr;
- lab.prepare(action,cm);lab.draw(actors,tick);view=lab.cameraAt(tick,mode,aspect);
+ lab.prepare(action,cm);view=lab.cameraAt(tick,mode,aspect);lab.draw(actors,tick,&view);
  return actors.overflow?nullptr:lab.report;
 }
 const float* game_inspect_camera(){return view.m;}

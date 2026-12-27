@@ -18,6 +18,22 @@ inline float root(float n){if(n<=0)return 0;float x=n>1?n:1;for(int i=0;i<16;++i
 inline V3 unit(V3 v){float n=root(dot(v,v));return n>0?v*(1/n):V3{0,1,0};}
 inline float clamp(float x,float a,float b){return x<a?a:x>b?b:x;}
 inline Mat4 multiply(const Mat4& a,const Mat4& b){Mat4 c{};for(int j=0;j<4;++j)for(int i=0;i<4;++i)for(int k=0;k<4;++k)c.m[j*4+i]+=a.m[k*4+i]*b.m[j*4+k];return c;}
+struct BallPresentation {
+    V3 center;
+    float radius;
+};
+inline BallPresentation ball_presentation(V3 center,const Mat4* camera){
+    constexpr float realRadius=float(pitch::ballRadius), maxRadius=.125f;
+    if(!camera)return {center,realRadius};
+    const auto& m=camera->m;
+    const float depth=m[3]*center.x+m[7]*center.y+m[11]*center.z+m[15];
+    const float t=clamp((depth-12.f)/34.f,0.f,1.f);
+    const float radius=realRadius+(maxRadius-realRadius)*t*t*(3-2*t);
+    // Keep the enlarged drawing above the pitch. Simulation coordinates
+    // and the ball's physical radius remain independent of this transform.
+    if(center.y<radius)center.y=radius;
+    return {center,radius};
+}
 inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     aspect=clamp(aspect,.5f,4.f); zoom=clamp(zoom,.65f,1.5f);
     V3 target{0,0,0}, offset{0,101,76};
@@ -39,7 +55,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     return multiply(proj,view);
 }
 // Presentation-only pose derived from fixed-tick travel distance and kick events.
-struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0,forwardSpeed=0,jump=0;V3 contactWorld{};bool hasKickContact=false;TurningTouch turnTouch{};V3 ballWorld{};};
+struct Pose {float swing{},lift{},bob{},kick{},speed{},phase{},strike{};unsigned actorId=20;float clock{};BallMotion ballMotion=BallMotion::None;bool ballLeft=false;float ballElapsed=0;bool carrying=false;V3 ballTarget{};bool hasBallTarget=false;float lateralSpeed=0,forwardSpeed=0,jump=0;V3 contactWorld{};bool hasKickContact=false;TurningTouch turnTouch{};V3 ballWorld{};float ballVisualRadius=float(pitch::ballRadius);};
 inline float wave(double cycle){
     cycle-=static_cast<int>(cycle);if(cycle<0)cycle+=1;
     // Smooth periodic polynomial, avoiding a platform math dependency.
@@ -221,8 +237,10 @@ inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,
     m.box({x+.19f,1.30f+a.bob,z},{.065f,.045f,.07f},skin);
     for(unsigned i=start;i<m.count;++i){auto& v=m.data[i];float dx=v.x-x,dz=v.z-z;v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
 }
-template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr,void (*model)(MeshBuffer<N>&,float,float,bool,bool,Vec2,Pose,bool)=nullptr){
-    auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(ball){auto bp=ball->interpolated(alpha);float dx=float(bp.x)-px,dz=float(bp.z)-pz;pose.ballTarget={dx*float(dir.x)+dz*float(dir.z),float(bp.y),-dx*float(dir.z)+dz*float(dir.x)};pose.hasBallTarget=true;pose.ballWorld={float(bp.x),float(bp.y),float(bp.z)};}if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
+template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,Field f={},const physics::Ball* ball=nullptr,double alpha=1,bool show_trail=true,Vec2 facing={1,0},Vec2 velocity={},bool debug=false,bool controlled=false,const gameplay::Duel* duel=nullptr,const gameplay::Team* team=nullptr,const State* active_state=nullptr,void (*model)(MeshBuffer<N>&,float,float,bool,bool,Vec2,Pose,bool)=nullptr,const Mat4* view=nullptr){
+    const auto position=ball?ball->interpolated(alpha):physics::V3{2,physics::Ball::radius,0};
+    const auto visual=ball_presentation({float(position.x),float(position.y),float(position.z)},view);
+    auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(ball){float dx=float(position.x)-px,dz=float(position.z)-pz;pose.ballTarget={dx*float(dir.x)+dz*float(dir.z),float(position.y),-dx*float(dir.z)+dz*float(dir.x)};pose.hasBallTarget=true;pose.ballWorld=visual.center;pose.ballVisualRadius=visual.radius;}if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
     m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.carrying=controlled;if(controlled&&activeMotion.ballMotion==BallMotion::None&&((team&&team->enabled&&team->shield)||(duel&&duel->enabled&&duel->shield))){activeMotion.ballMotion=BallMotion::Shield;activeMotion.ballElapsed=activeMotion.clock;activeMotion.ballLeft=ball&&(-facing.z*(ball->position.x-x)+facing.x*(ball->position.z-z)>0);}activeMotion.lateralSpeed=float(-facing.z*velocity.x+facing.x*velocity.z);activeMotion.actorId=team&&team->enabled?unsigned(team->active):10;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){
@@ -256,15 +274,13 @@ template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,
         float px=float(-n.z)*.035f,pz=float(n.x)*.035f;
         m.quad({x+px,.07f,z+pz},{x-px,.07f,z-pz},{x+vx-px,.07f,z+vz-pz},{x+vx+px,.07f,z+vz+pz},{.25f,.85f,1});
     }
-    auto p=ball?ball->interpolated(alpha):physics::V3{2,physics::Ball::radius,0};
-    float bx=float(p.x),by=float(p.y),bz=float(p.z);
+    const float bx=visual.center.x,bz=visual.center.z;
     m.ring(bx,bz,.23f,.23f,.03f,{.065f,.24f,.14f});
     if(ball&&show_trail)for(unsigned i=0;i<ball->trail_count;++i){auto q=ball->trail_at(i);float a=float(q.x),b=float(q.y),c=float(q.z),r=.045f;
         m.quad({a-r,b,c},{a,b+r,c},{a+r,b,c},{a,b-r,c},{.98f,.72f,.20f});
         m.quad({a,b,c-r},{a,b+r,c},{a,b,c+r},{a,b-r,c},{.98f,.72f,.20f});
     }
-    // Physical diameter in the reference build.
     const auto rotation=ball?ball->visual_rotation(alpha):physics::BallRotation{};
-    m.sphere({bx,by,bz},float(pitch::ballRadius),{.98f,.98f,.94f},true,false,&rotation);
+    m.sphere(visual.center,visual.radius,{.98f,.98f,.94f},true,false,&rotation);
 }
 }
