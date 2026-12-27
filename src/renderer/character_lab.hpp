@@ -76,6 +76,17 @@ struct MatchMotionState {
  Pose action{};
  MatchPoseCache cache{};
 };
+inline Vec2 turn_contact_facing(Pose motion,float x,float z,Vec2 facing){
+ const auto& touch=motion.turnTouch;
+ if(!motion.carrying||!touch.remaining||motion.ballMotion!=BallMotion::None)return facing;
+ const float elapsed=float(TurningTouch::impact)-touch.remaining;
+ const float weight=clamp(elapsed<0?1+elapsed/6:1-elapsed/16,0,1);
+ const Vec2 ball=unit(touch.ball-Vec2{x,z});
+ if(magnitude(ball)<.5)return facing;
+ const Vec2 tangent{-ball.z,ball.x};
+ const double side=dot(facing,tangent)<0?-1:1;
+ return unit(facing*(1-weight)+ball*weight+tangent*(side*weight*(1-weight)*.18));
+}
 inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing,characters::BindShape shape={}){
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
@@ -131,6 +142,18 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  }
  const bool strike=motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Shot||
                    motion.ballMotion==BallMotion::PowerShot||motion.ballMotion==BallMotion::Lob;
+ float movingActionWeight=1;
+ if(motion.speed>.65f&&(strike||motion.ballMotion==BallMotion::Receive)){
+  const float elapsed=motion.ballElapsed;
+  movingActionWeight=motion.ballMotion==BallMotion::Receive?
+      .34f*(1-clamp(elapsed/.14f,0,1)):
+      elapsed<0?clamp(1+elapsed/.10f,0,1):1-clamp((elapsed-.035f)/.16f,0,1);
+  Pose gait=motion;
+  gait.ballMotion=BallMotion::None;gait.strike=0;
+  const auto stride=match_pose(gait,keeper,depth,priority,nullptr,shape);
+  target=blend_poses(stride,target,movingActionWeight);
+  target.bind=shape;target.evaluate();
+ }
  if(strike&&motion.hasBallTarget&&motion.ballElapsed>=-.075f&&motion.ballElapsed<.10f){
   const bool left=motion.ballLeft;
   const auto leg=leg_chain(left);
@@ -154,7 +177,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
    target.bind=shape;target.evaluate();
   }
  }
- if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
+ if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0&&(motion.ballMotion==BallMotion::None||movingActionWeight<.01f)){
   float fx=float(facing.x),fz=float(facing.z);
   bool stationary=motion.speed<=.15f;
   float support[2]{};
@@ -175,6 +198,40 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;
   if(low<0){target.rootOffset.y+=-low;target.evaluate();}
  }else for(auto& f:state.feet)f.reset();
+ if(motion.carrying&&motion.turnTouch.remaining&&motion.ballMotion==BallMotion::None&&motion.strike<=0){
+  const auto& cut=motion.turnTouch;
+  const float age=float(TurningTouch::impact)-cut.remaining;
+  const float ramp=age<=0?1+age/6:1-age/float(TurningTouch::impact);
+  const float weight=age>0&&!cut.applied?0:clamp(ramp,0,1);
+  const float fx=float(facing.x),fz=float(facing.z);
+  const V3 direction{float(cut.direction.x)*fx+float(cut.direction.z)*fz,0,
+                     -float(cut.direction.x)*fz+float(cut.direction.z)*fx};
+  const V3 delta{float(cut.ball.x)-x,float(cut.ball_y),float(cut.ball.z)-z};
+  const V3 center{delta.x*fx+delta.z*fz,delta.y,-delta.x*fz+delta.z*fx};
+  // A reversal pulls the ball with the sole. Lateral cuts contact the side.
+  const V3 contact=cut.around?center+V3{0,float(pitch::ballRadius),0}:
+      center-direction*float(pitch::ballRadius);
+  const float side=cut.left?1.f:-1.f;
+  const V3 bootSide=(cut.around?V3{.15f,-.10f,0}:
+      V3{cut.outside?.13f:.095f,-.034f,side*(cut.outside?.052f:-.052f)})*shape.scale;
+  const auto leg=leg_chain(cut.left),plant=leg_chain(!cut.left);
+  auto fitted=target;
+  fitted.rootOffset.y-=.10f*shape.scale;
+  fitted.rotations[2]=compose({direction.z*.07f,direction.z*.10f,0,1},fitted.rotations[2]);
+  fitted.evaluate();
+  V3 support=fitted.position(plant.ankle);
+  support.y=.095f*shape.scale;
+  solve_foot(fitted,!cut.left,support,.78f,true,true);
+  const float follow=clamp(age/10,0,1);
+  V3 desired=contact+direction*(follow*(cut.around?.24f:.15f));
+  desired.y+=follow*(cut.around?-.10f:.045f);
+  for(int iteration=0;iteration<3;++iteration){
+   const V3 boot=transform_point(fitted.global[leg.ankle],bootSide);
+   solve_foot(fitted,cut.left,fitted.position(leg.ankle)+desired-boot,1,true,true);
+  }
+  target=blend_poses(target,fitted,weight*weight*(3-2*weight));
+  target.bind=shape;target.evaluate();
+ }
  if(motion.ballMotion==BallMotion::None&&motion.strike<=0){float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;if(low<0){target.rootOffset.y-=low;target.evaluate();}}
  state.previous=target;state.clock=motion.clock;state.x=x;state.z=z;return target;
 }
@@ -211,6 +268,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
   states[id]={};cached.clear();versions[id]=roster.revision;
  }
  auto shape=roster.players[id].body.shape();
+ facing=turn_contact_facing(motion,x,z,facing);
  auto animated=match_motion(states[id],motion,keeper,depth,active,x,z,facing,shape);
  // Correct moving shoulders on the controlled player and in high arm poses.
  bool corrected=(active&&lod==CharacterLOD::Full)||animated.position(6).y>animated.position(5).y||

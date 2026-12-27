@@ -11,6 +11,13 @@ inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
 inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
 struct Input { double x{},z{}; bool sprint{}; };
 enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive, Shield, Shoulder, Absorb, Stagger, Stumble, Fall, HeaderPass, HeaderShot };
+struct TurningTouch {
+    static constexpr unsigned duration=24,impact=18;
+    Vec2 direction{},ball{};
+    double ball_y=0;
+    unsigned remaining=0;
+    bool left=false,outside=false,around=false,applied=false;
+};
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
     unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;double jump=0;
@@ -18,6 +25,8 @@ struct State {
     double contact_x{},contact_y{},contact_z{};
     bool kick_contact=false;
     unsigned dribble_cooldown=0;
+    Vec2 dribble_intent{};
+    TurningTouch turn_touch{};
 };
 inline bool tackling_motion(const State& s){return s.ball_motion_ticks&&(s.ball_motion==BallMotion::StandingTackle||s.ball_motion==BallMotion::SlidingTackle);}
 inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion=motion;s.ball_motion_ticks=72;s.kick_contact=false;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
@@ -119,6 +128,7 @@ public:
     }
     static void step(State& s,Input in,const Config& c,double dt){
         s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;if(s.ball_motion_ticks)--s.ball_motion_ticks;if(s.dribble_cooldown)--s.dribble_cooldown;
+        if(s.turn_touch.remaining)--s.turn_touch.remaining;
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
         Vec2 target=wish*limit;

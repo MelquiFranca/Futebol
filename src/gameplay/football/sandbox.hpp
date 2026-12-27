@@ -173,7 +173,10 @@ public:
         if(controlled()){
             double pace=magnitude(p.velocity);
             double offset=config.dribble_offset+(in.sprint?config.sprint_offset*clamp_value(pace/8,0,1):0);
-            control::dribble(p,b,field,offset,config.dribble_gain,magnitude(PlayerController::input_direction(in,0))<.05);
+            const Vec2 intent=PlayerController::input_direction(in,0);
+            if(strike.busy())p.turn_touch.remaining=0;
+            control::dribble(p,b,field,offset,config.dribble_gain,magnitude(intent)<.05,
+                             strike.busy()?Vec2{}:unit(intent));
         }
     }
     void after(physics::Ball& b,const Config& field){

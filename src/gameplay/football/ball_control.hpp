@@ -19,7 +19,7 @@ inline Vec2 inside(Vec2 p,const Config& c,double margin){
 }
 // One velocity change per touch. The normal ball integrator handles the
 // intervening roll, including friction, collisions and changes of surface.
-inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,double gain,bool stopping=false){
+inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,double gain,bool stopping=false,Vec2 intent={}){
     const Vec2 ball{b.position.x,b.position.z},delta=ball-p.position;
     const double pace=magnitude(p.velocity);
     const double reach=clamp_value(offset+.24,.84,1.16);
@@ -33,10 +33,52 @@ inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,
     // instantly stops when the directional input is released.
     const double movementTime=stopping?clamp_value(pace/(2*field.braking),0,horizon):horizon;
     const Vec2 nextPlayer=inside(p.position+p.velocity*movementTime,field,PlayerController::radius);
-    const bool needsControl=magnitude(ball+old*horizon-nextPlayer)>controlLimit||
+    const Vec2 projected=ball+old*horizon-nextPlayer;
+    const Vec2 stopTarget=inside(nextPlayer+p.facing*.54,field,physics::Ball::radius+.04);
+    const bool settleAhead=stopping&&pace<1.8&&dot(delta,p.facing)<.32&&
+        dot(stopTarget-nextPlayer,p.facing)>.40;
+    const bool needsControl=magnitude(projected)>controlLimit||
         (!stopping&&distance>.78&&dot(delta,direction)<-.35);
+    auto& touch=p.turn_touch;
+    if(stopping){
+        touch.remaining=0;
+        if(pace<.35)p.dribble_intent={};
+    }else if(magnitude(intent)>.5){
+        intent=unit(intent);
+        if(magnitude(p.dribble_intent)<.5)p.dribble_intent=intent;
+        const double alignment=dot(intent,p.dribble_intent);
+        if(alignment<.84&&distance<1.23&&(touch.remaining==0||alignment<.20)){
+            const Vec2 side{-p.facing.z,p.facing.x};
+            const double ballSide=dot(delta,side),turnSide=dot(intent,side);
+            const bool around=alignment<-.70;
+            const bool left=magnitude(delta)>.38&&physics::absolute(ballSide)>.10?
+                ballSide>0:(around?dot(p.dribble_intent,Vec2{-intent.z,intent.x})>=0:turnSide>0);
+            touch={intent,ball,b.position.y,TurningTouch::duration,left,
+                   (turnSide>=0)==left&&!around,around};
+            p.dribble_intent=intent;
+        }
+    }
+    const bool redirect=touch.remaining==TurningTouch::impact&&!stopping;
+    if(touch.remaining>TurningTouch::impact){
+        touch.ball=ball;touch.ball_y=b.position.y;
+        if(!needsControl)return false;
+    }
     Vec2 velocity{};
-    if(needsControl){
+    if(redirect){
+        touch.ball=ball;
+        touch.ball_y=b.position.y;
+        const Vec2 side{-touch.direction.z,touch.direction.x};
+        // Project ahead of the new heading and route a reversal around
+        // the supporting foot. The ball travels there under normal physics.
+        const double forward=.58+clamp_value(dot(p.velocity,touch.direction),0,8)*horizon;
+        const Vec2 target=inside(p.position+p.velocity*.07+touch.direction*forward+
+                                 side*((touch.left?1.:-1.)*(touch.around?.26:.12)),
+                                 field,physics::Ball::radius+.04);
+        velocity=limited((target-ball)*(1/(touch.around?.22:.27)),pace+4.75);
+    }else if(settleAhead){
+        if(dot(projected,p.facing)>.40)return false;
+        velocity=limited((stopTarget-ball)*(1/horizon),pace+3.5);
+    }else if(needsControl){
         // Use a corrective touch before the ball leaves the control envelope.
         // This works off either side of the runner and during the cooldown.
         const Vec2 nextBall=inside(nextPlayer+direction*(stopping?.18:.57),
@@ -61,7 +103,8 @@ inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,
                          pace+clamp_value(gain*.30,1.6,3.8));
     }
     const Vec2 change=velocity-old;
-    if(magnitude(change)<.12)return false;
+    if(magnitude(change)<.12&&!redirect)return false;
+    if(redirect)touch.applied=true;
     b.velocity.x=velocity.x;b.velocity.z=velocity.z;
     b.spin={velocity.z/physics::Ball::radius,0,-velocity.x/physics::Ball::radius};
     p.dribble_cooldown=unsigned(27-8*clamp_value(pace/8,0,1));

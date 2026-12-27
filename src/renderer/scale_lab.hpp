@@ -11,17 +11,18 @@ struct ScaleLab {
   characters::RigPose rig;
   V3 origin,ball,measurementBall;
   float fx,fz,speed;
-  unsigned taps,lastTap;
+  unsigned taps,lastTap,turnHit;
+  TurningTouch turn;
  };
  Sample samples[duration+1];
  characters::MatchBuilder builder;
- unsigned clip=99,cm=0,hit=0;
- float report[32]{};
+ unsigned clip=99,cm=0,hit=0,turnImpact=0;
+ float report[38]{};
  float shadows[44]{};
  void prepare(unsigned action,unsigned height){
   using namespace characters;
   if(action==clip&&height==cm)return;
-  clip=action;cm=height;hit=0;
+  clip=action;cm=height;hit=0;turnImpact=0;
   roster.players[4].body.height=cm*.01f;
   ++roster.revision;builder.prepare(4);
   Simulation sim;sim.set_sandbox(action>=4);
@@ -30,10 +31,19 @@ struct ScaleLab {
   if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
   // Compare gaits with possession already established. Receiving an
   // incoming ball is a separate action from dribbling.
-  if(action==4||action==7||action==8||action==9)
+  if(action==4||(action>=7&&action!=14))
    sim.sandbox().possession=gameplay::Possession::Controlled;
+  if(action>=10&&action<=13){
+   const bool left=action==10||action==12;
+   const bool outside=action<=11;
+   sim.ball().reset({.66,physics::Ball::radius,left==outside?.19:-.19});
+  }
+  if(action==14){
+   sim.ball().reset({1.4,physics::Ball::radius,0});
+   sim.ball().velocity={-1.6,0,0};
+  }
   MatchMotionState state{};
-  unsigned lastTap=0;
+  unsigned lastTap=0,turnHit=0;
   for(unsigned i=0;i<=duration;i++){
    Input in{};
    if(action==1)in={.31,0,false};
@@ -43,10 +53,13 @@ struct ScaleLab {
    if(action==7)in={.31,0,false};
    if(action==8&&i<172)in={1,0,true};
    if(action==9&&i<187)in={i<107?1.:-1.,0,false};
+   if(action>=10&&action<=13)in=i<90?Input{.72,0,false}:Input{0,action==10||action==12?1.:-1.,false};
    if(action==5){
     if(i==25)sim.football_action(gameplay::Action::ShootBegin);
     if(i==101)sim.football_action(gameplay::Action::ShootRelease);
    }
+   if(action==14||action==15)in={.68,0,false};
+   if(action==15&&i==100)sim.football_action(gameplay::Action::Pass);
    if(action==6&&i==101)sim.football_action(gameplay::Action::Pass);
    auto serial=sim.ball().launch_serial;
    auto taps=sim.ball().dribble_serial;
@@ -54,16 +67,23 @@ struct ScaleLab {
    if(sim.ball().dribble_serial!=taps)lastTap=i;
    if(sim.ball().launch_serial!=serial)hit=i;
    auto& s=sim.state();auto p=pose(s,1);
+   if(s.turn_touch.applied&&s.turn_touch.remaining==TurningTouch::impact){
+    turnHit=i;
+    if(!turnImpact)turnImpact=i;
+   }
    auto q=sim.ball().position;
    float x=float(s.position.x),z=float(s.position.z),fx=float(s.facing.x),fz=float(s.facing.z);
    p.carrying=sim.sandbox().controlled();p.hasBallTarget=true;
    p.ballTarget={float((q.x-x)*fx+(q.z-z)*fz),float(q.y),float((q.z-z)*fx-(q.x-x)*fz)};
-   auto rig=match_motion(state,p,false,4,true,x,z,s.facing,builder.body.shape);
+   auto visualHeading=turn_contact_facing(p,x,z,s.facing);
+   fx=float(visualHeading.x);fz=float(visualHeading.z);
+   auto rig=match_motion(state,p,false,4,true,x,z,visualHeading,builder.body.shape);
    if(!action){x=float(pitch::halfLength)-1.25f;fx=-1;q.x=x-.68;}
    const V3 ball{float(q.x),float(q.y),float(q.z)};
    auto measured=ball;
    if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
-   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap};
+   if(i&&turnHit==i)measured={float(s.turn_touch.ball.x),float(s.turn_touch.ball_y),float(s.turn_touch.ball.z)};
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -119,6 +139,12 @@ struct ScaleLab {
   report[22]=pitch::goalWidth;report[23]=pitch::goalHeight;report[24]=pitch::ballRadius;
   report[25]=s.measurementBall.x;report[26]=s.measurementBall.y;report[27]=s.measurementBall.z;
   report[28]=s.taps;report[29]=s.lastTap;
+  report[30]=turnImpact;
+  report[31]=s.turn.remaining;
+  report[32]=s.turn.left?1:0;report[33]=s.turn.outside?1:0;
+  report[34]=s.turn.direction.x;report[35]=s.turn.direction.z;
+  report[36]=(s.ball.x-s.origin.x)*s.turn.direction.x+(s.ball.z-s.origin.z)*s.turn.direction.z;
+  report[37]=s.turn.around?1:0;
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
   out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true);
