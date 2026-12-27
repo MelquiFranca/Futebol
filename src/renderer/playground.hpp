@@ -99,13 +99,21 @@ template<unsigned Capacity> struct MeshBuffer {
         for(int i=0;i<32;++i){float na=a*co-b*si,nb=a*si+b*co;float inner=radius-width;
             quad({x+a*inner,y,z+b*inner},{x+a*radius,y,z+b*radius},{x+na*radius,y,z+nb*radius},{x+na*inner,y,z+nb*inner},c);a=na;b=nb;}
     }
-    void sphere(V3 p,float r,RGB c,bool ball=false,bool low=false){
+    void sphere(V3 p,float r,RGB c,bool ball=false,bool low=false,const physics::BallRotation* orientation=nullptr){
         // Eight latitudinal bands, 16 longitude segments; flat directional lighting.
         constexpr float cs[9]={0,.38268343f,.70710678f,.92387953f,1,.92387953f,.70710678f,.38268343f,0};
         constexpr float sn[9]={-1,-.92387953f,-.70710678f,-.38268343f,0,.38268343f,.70710678f,.92387953f,1};
+        const auto point=[&](V3 v){
+            if(orientation){
+                const auto rotated=orientation->rotate({v.x,v.y,v.z});
+                v={float(rotated.x),float(rotated.y),float(rotated.z)};
+            }
+            return p+v*r;
+        };
         for(int j=0;j<8;j+=low?2:1){int next=j+(low?2:1);float a=1,b=0;for(int i=0;i<(low?8:16);++i){float co=low?.70710678f:.92387953f,si=low?.70710678f:.38268343f;float na=a*co-b*si,nb=a*si+b*co;
-            V3 q=p+V3{a*cs[j],sn[j],b*cs[j]}*r, w=p+V3{a*cs[next],sn[next],b*cs[next]}*r, e=p+V3{na*cs[next],sn[next],nb*cs[next]}*r, t=p+V3{na*cs[j],sn[j],nb*cs[j]}*r;
-            RGB tint=ball&&((i+2*j)%5==0)?RGB{.12f,.15f,.18f}:c;
+            V3 q=point({a*cs[j],sn[j],b*cs[j]}),w=point({a*cs[next],sn[next],b*cs[next]}),e=point({na*cs[next],sn[next],nb*cs[next]}),t=point({na*cs[j],sn[j],nb*cs[j]});
+            RGB tint=ball&&((i+2*j)%5==0)?RGB{.07f,.12f,.16f}:c;
+            if(ball&&((i+3*j)%19==4))tint={.13f,.69f,.72f};
             if(next!=8)tri(q,w,e,tint,true);if(j!=0)tri(q,e,t,tint,true);a=na;b=nb;}}
     }
 };
@@ -256,6 +264,7 @@ template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,
         m.quad({a,b,c-r},{a,b+r,c},{a,b,c+r},{a,b-r,c},{.98f,.72f,.20f});
     }
     // Physical diameter in the reference build.
-    m.sphere({bx,by,bz},float(pitch::ballRadius),{.94f,.94f,.91f},true);
+    const auto rotation=ball?ball->visual_rotation(alpha):physics::BallRotation{};
+    m.sphere({bx,by,bz},float(pitch::ballRadius),{.98f,.98f,.94f},true,false,&rotation);
 }
 }

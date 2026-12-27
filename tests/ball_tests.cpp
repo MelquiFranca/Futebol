@@ -20,6 +20,18 @@ int main(){
  b.reset({52.1,1,0});b.launch({40,0,0},{});for(int i=0;i<4;++i)b.step(dt);check(b.contacts==0&&b.position.x>52.5,"open goal mouth");
  b.reset();b.launch({10,0,0},{});for(int i=0;i<60;++i)b.step(dt);check(b.trail_count>2&&b.trail_count<=Ball::trail_capacity,"trajectory sampling");
  b.reset();check(b.trail_count==1&&close(b.position.x,2)&&close(length(b.velocity),0),"reset");
+ // A quarter turn advances the panels by one quarter of the circumference.
+ b.configure({0,.55,0,0,0,0,.72});b.reset({0,Ball::radius,0});
+ b.launch({3.141592653589793*Ball::radius/(2*dt),0,0},{});
+ b.step(dt);
+ auto panel=b.visual_rotation(1).rotate({1,0,0});
+ auto halfway=b.visual_rotation(.5).rotate({1,0,0});
+ check(close(panel.y,-1,.0002)&&std::abs(panel.x)<.0002&&
+       close(halfway.x,.70710678,.0002),"ground orientation follows traveled arc and interpolates");
+ b.reset({0,2,0});b.launch({0,0,0},{0,12,0});b.step(dt);
+ check(b.visual_rotation(1).rotate({1,0,0}).z<-.09,"airborne orientation follows spin");
+ b.reset();
+ check(close(b.visual_rotation(1).rotate({1,0,0}).x,1),"ball reset clears orientation");
  bool same=true;double expected=0;for(int fps:{30,60,120,144}){futebol::Simulation s;s.ball().launch({12,8,0},{0,20,0});for(int i=0;i<fps;++i)s.advance(1./fps,{});if(fps==30)expected=s.ball().position.x;else same=same&&close(expected,s.ball().position.x);}
  check(same,"ball simulation independent of render FPS");
  futebol::Simulation s;s.ball().launch({10,5,0},{});s.pause(true);auto p=s.ball().position;s.advance(.1,{});check(close(s.ball().position.x,p.x),"pause freezes ball");

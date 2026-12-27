@@ -2,10 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1540px;padding:3vw;background:#0c1519;color:#eff6f5;font:15px system-ui}header,footer,section{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}small{color:#bded77;letter-spacing:2px;font-weight:700}h1{margin:5px 0;font-size:28px}main{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px}article,aside{background:#152328;border:1px solid #294045;border-radius:16px;overflow:hidden}article{align-self:start}aside,footer,section{padding:16px}button,select{background:#23373c;color:white;border:0;border-radius:7px;padding:10px;font:inherit;cursor:pointer}button:hover,button.active,#play{background:#bcec76;color:#11251b}figure{position:relative;aspect-ratio:1.58;margin:0}canvas{position:absolute;width:100%;height:100%}input{accent-color:#bcec76}#time{width:100%}p,label{color:#afc1c4;font-size:13px;line-height:1.55}aside select{width:100%;margin:6px 0 16px}aside div{padding:12px 0;border-top:1px solid #33464a;line-height:1.7;font-variant-numeric:tabular-nums}b{float:right}#play{min-width:98px}#stamp{margin-left:auto;font:14px monospace}section{gap:5px} @media(max-width:950px){main{display:block}aside{margin-top:12px}button{padding:7px}}
 </style>
-<header><div><small>FUTEBOL　 /　 CICLO 11 × 11　 /　 02</small><h1>Escala e movimento</h1></div><label><input type=checkbox id=lines checked> Medidas e pontos de apoio</label></header>
+<header><div><small>FUTEBOL　 /　 CICLO 11 × 11　 /　 03</small><h1>Escala e movimento</h1></div><label><input type=checkbox id=lines checked> Medidas e pontos de apoio</label></header>
 <main><article><section id=views></section><figure><canvas id=field></canvas><canvas id=marks></canvas></figure>
 <footer><input type=range id=time min=0 max=240 value=0><button id=play>Reproduzir</button><button onclick="seek(t-1)">−1</button><button onclick="seek(t+1)">+1</button><select id=rate><option value=".25">0,25×</option><option value=".5" selected>0,5×</option><option value="1">1×</option></select><span id=stamp>Carregando…</span></footer></article>
-<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option><option>Puxada com a sola · 180°</option><option>Corte à esquerda · externo</option><option>Corte à direita · externo</option><option>Corte à esquerda · interno</option><option>Corte à direita · interno</option><option>Recepção em movimento</option><option>Passe em movimento</option><option>Chute após sprint</option></select></label>
+<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option><option>Puxada com a sola · 180°</option><option>Corte à esquerda · externo</option><option>Corte à direita · externo</option><option>Corte à esquerda · interno</option><option>Corte à direita · interno</option><option>Recepção em movimento</option><option>Passe em movimento</option><option>Chute após sprint</option><option>Bola rolando</option><option>Bola com giro no ar</option></select></label>
 <label>Altura do atleta<select id=height><option value=155>1,55 m</option><option selected value=180>1,80 m</option><option value=210>2,10 m</option></select></label>
 <div id=metrics></div><button id=impact hidden>Ir ao impulso</button><p>Em cada pé, leia a altura da trava mais baixa e o deslocamento horizontal dessa trava em 1/120 s. Até 20 mm de altura, investigue possível deslizamento.</p><p>No impulso, a folga usa a posição da bola antes de ela sair. Nos demais passos, usa a posição exibida. Valor negativo indica sobreposição.</p></aside></main>
 <script>
@@ -38,7 +38,7 @@ function draw(){
  dim(point(x,v,-u),point(x,v,u),fmt(2*u)+' m')
  dim(point(r[13],0,-.6),point(r[13],$('height').value/100,-.6),fmt($('height').value/100)+' m')
  }
- for(let i of [0,4])dot(point(...r.slice(i,i+3)),i?right:left)
+ if($('clip').selectedIndex<17)for(let i of [0,4])dot(point(...r.slice(i,i+3)),i?right:left)
  let ball=point(...r.slice(10,13))
  if(ball[0]>0&&ball[0]<w&&ball[1]>0&&ball[1]<h){
  dot(ball,lime,Math.max(3,Math.abs(point(r[10],r[11]+r[24],r[12])[1]-ball[1])))
@@ -57,7 +57,8 @@ function draw(){
  }
  }}
  $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt((r[31]?r[38]:r[9])*100)+' cm</b>'
- if($('clip').selectedIndex===4||$('clip').selectedIndex>=7)$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
+ if($('clip').selectedIndex>=17)$('metrics').innerHTML='<div>Diâmetro da bola <b>22 cm</b></div>'
+ if($('clip').selectedIndex===4||($('clip').selectedIndex>=7&&$('clip').selectedIndex<17))$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
  if(r[31]>0){
   const foot=r[32]?'esquerdo':'direito'
   const contact=r[37]?'Sola':r[33]?'Externo':'Interno'

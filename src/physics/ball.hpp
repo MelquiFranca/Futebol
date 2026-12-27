@@ -22,11 +22,48 @@ struct BallConfig {
     double post_restitution=.72;
 };
 struct Capsule { V3 a,b; double radius; };
+// Presentation orientation. It never changes collision size, spin forces
+// or any other part of the trajectory.
+struct BallRotation {
+    double x{},y{},z{},w{1};
+    BallRotation normalized()const{
+        const double square=x*x+y*y+z*z+w*w;
+        double norm=1;
+        for(int i=0;i<6;++i)norm=(norm+square/norm)*.5;
+        return norm>1e-6?BallRotation{x/norm,y/norm,z/norm,w/norm}:BallRotation{};
+    }
+    BallRotation operator*(BallRotation b)const{
+        return {w*b.x+x*b.w+y*b.z-z*b.y,w*b.y-x*b.z+y*b.w+z*b.x,
+                w*b.z+x*b.y-y*b.x+z*b.w,w*b.w-x*b.x-y*b.y-z*b.z};
+    }
+    V3 rotate(V3 v)const{
+        const V3 axis{x,y,z};
+        const V3 t=cross(axis,v)*2;
+        return v+t*w+cross(axis,t);
+    }
+    static BallRotation from_step(V3 radians){
+        const double angle=length(radians);
+        if(angle<1e-9)return {};
+        // A fixed step stays below a half revolution. The polynomials keep
+        // the native and freestanding WebAssembly paths identical.
+        const double half=bound(angle*.5,0,1.55),h2=half*half;
+        const double sine=half*(1-h2*(1./6-h2*(1./120-h2/5040)));
+        const double cosine=1-h2*(1./2-h2*(1./24-h2*(1./720-h2/40320)));
+        const V3 axis=radians*(sine/angle);
+        return BallRotation{axis.x,axis.y,axis.z,cosine}.normalized();
+    }
+    static BallRotation interpolate(BallRotation a,BallRotation b,double t){
+        if(a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0)b={-b.x,-b.y,-b.z,-b.w};
+        return BallRotation{a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,
+                            a.z+(b.z-a.z)*t,a.w+(b.w-a.w)*t}.normalized();
+    }
+};
 struct Ball {
     static constexpr double mass=pitch::ballMass,radius=pitch::ballRadius;
     static constexpr unsigned trail_capacity=48;
     V3 position{2,radius,0}, previous{2,radius,0},velocity{},spin{};
     BallConfig config{};
+    BallRotation rotation{},previous_rotation{};
     V3 trail[trail_capacity]{{2,radius,0}};
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
     bool grounded=true;
@@ -38,7 +75,7 @@ struct Ball {
         config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
     }
     void reset(V3 p={2,radius,0}){
-        position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};last_body_hit=-1;
+        position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};rotation=previous_rotation={};last_body_hit=-1;
         grounded=position.y<=radius+1e-7;trail_count=trail_head=trail_tick=contacts=dribble_serial=0;sample();
     }
     // Impulse (N s), angular velocity (rad/s). Cap diagnostic launch speeds.
@@ -53,6 +90,9 @@ struct Ball {
         ++launch_serial;velocity={};impulse(speed*mass,omega);
     }
     V3 interpolated(double a)const{return previous+(position-previous)*bound(a,0,1);}
+    BallRotation visual_rotation(double a)const{
+        return BallRotation::interpolate(previous_rotation,rotation,bound(a,0,1));
+    }
     void sample(){trail[trail_head]=position;trail_head=(trail_head+1)%trail_capacity;if(trail_count<trail_capacity)++trail_count;}
     V3 trail_at(unsigned i)const{return trail[(trail_head+trail_capacity-trail_count+i)%trail_capacity];}
     static V3 closest(V3 p,Capsule c){V3 ab=c.b-c.a;double den=dot(ab,ab);return c.a+ab*(den>0?bound(dot(p-c.a,ab)/den,0,1):0);}
@@ -74,7 +114,7 @@ struct Ball {
     }
     void step(double dt,double half_length=pitch::halfLength,double half_width=pitch::halfWidth,const Capsule* bodies=nullptr,int body_count=0){
         if(!(dt>0&&dt<=.05))return;
-        previous=position;last_body_hit=-1;
+        previous=position;previous_rotation=rotation;last_body_hit=-1;
         double speed=length(velocity);
         V3 aero=velocity*(-config.drag*speed)+cross(spin,velocity)*config.magnus;
         if(grounded&&position.y<=radius+1e-6&&velocity.y<=.05){
@@ -128,6 +168,9 @@ struct Ball {
         if(position.y<radius){position.y=radius;if(velocity.y<0)velocity.y=0;grounded=true;}
         if(absolute(position.x)>80||absolute(position.z)>80||position.y>50){reset();return;}
         if(grounded&&length({velocity.x,0,velocity.z})<.015){velocity.x=velocity.z=0;}
+        const auto travel=position-previous;
+        const V3 angular=grounded?V3{travel.z/radius,0,-travel.x/radius}:spin*dt;
+        rotation=(BallRotation::from_step(angular)*rotation).normalized();
         if(++trail_tick>=6){trail_tick=0;if(trail_count==0||length(position-trail_at(trail_count-1))>.06)sample();}
     }
 };

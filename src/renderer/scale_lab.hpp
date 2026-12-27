@@ -13,6 +13,7 @@ struct ScaleLab {
   float fx,fz,speed;
   unsigned taps,lastTap,turnHit;
   TurningTouch turn;
+  physics::BallRotation ballRotation;
  };
  Sample samples[duration+1];
  characters::MatchBuilder builder;
@@ -25,13 +26,13 @@ struct ScaleLab {
   clip=action;cm=height;hit=0;turnImpact=0;
   roster.players[4].body.height=cm*.01f;
   ++roster.revision;builder.prepare(4);
-  Simulation sim;sim.set_sandbox(action>=4);
+  Simulation sim;sim.set_sandbox(action>=4&&action<=16);
   Config cfg{};cfg.static_roster=false;cfg.response_curve=0;
   sim.configure(cfg);sim.set_surface(surface::Kind::Grass);sim.reset();
   if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
   // Compare gaits with possession already established. Receiving an
   // incoming ball is a separate action from dribbling.
-  if(action==4||(action>=7&&action!=14))
+  if(action==4||(action>=7&&action<=16&&action!=14))
    sim.sandbox().possession=gameplay::Possession::Controlled;
   if(action>=10&&action<=13){
    const bool left=action==10||action==12;
@@ -41,6 +42,11 @@ struct ScaleLab {
   if(action==14){
    sim.ball().reset({1.4,physics::Ball::radius,0});
    sim.ball().velocity={-1.6,0,0};
+  }
+  if(action>=17){
+   sim.ball().reset({.85,physics::Ball::radius,0});
+   if(action==17)sim.ball().launch({2.8,0,0},{});
+   else sim.ball().launch({3.5,3,0},{0,17,8});
   }
   MatchMotionState state{};
   unsigned lastTap=0,turnHit=0;
@@ -88,7 +94,7 @@ struct ScaleLab {
    auto measured=ball;
    if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
 
-   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch};
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch,sim.ball().rotation};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -103,6 +109,7 @@ struct ScaleLab {
   if(mode==3)offset={0,.46f,4.1f};
   if(mode==4){target.y=.38f;offset={.36f,.30f,2.3f};}
   if(mode==5)offset={-3.4f,.7f,2.4f};
+  if(clip>=17){target=samples[tick].ball;offset={-.80f,.36f,.70f};}
   float fit=aspect<1.5f?1.5f/aspect:1;
   V3 eye=target+offset*fit,f=unit(target-eye),r=unit(cross(f,{0,1,0})),u=cross(r,f);
   Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};
@@ -159,7 +166,7 @@ struct ScaleLab {
   }
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
-  out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true);
+  out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true,false,&s.ballRotation);
  }
 };
 }
