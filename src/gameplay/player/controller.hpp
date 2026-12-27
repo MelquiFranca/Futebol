@@ -131,10 +131,24 @@ public:
         if(s.turn_touch.remaining)--s.turn_touch.remaining;
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
+        const bool pass=s.ball_motion==BallMotion::Pass||s.ball_motion==BallMotion::Lob;
+        const bool shot=s.ball_motion==BallMotion::Shot||s.ball_motion==BallMotion::PowerShot;
+        double planting=0;
+        if((pass||shot)&&s.ball_motion_ticks){
+            if(s.ball_motion_ticks>72){
+                planting=clamp_value((float(pass?82:86)-s.ball_motion_ticks)/5,0,1);
+            }else if(s.kick_contact){
+                planting=clamp_value((double(s.ball_motion_ticks)-52)/15,0,1);
+            }
+        }
+        // Brace over the supporting leg, then build speed back up under
+        // the same input. Passes use a lighter plant than driven shots.
+        limit*=1-planting*(pass?.57:.76);
         Vec2 target=wish*limit;
         double rate=c.acceleration;
         if(m<1e-8||magnitude(target)<v-1e-8)rate=c.braking;
         if(m>1e-8&&v>1e-8&&dot(unit(wish),unit(s.velocity))<.75)rate=c.agility;
+        if(planting>0&&magnitude(target)<v)rate+=planting*(pass?12:23);
         Vec2 delta=target-s.velocity;double d=magnitude(delta);
         if(d<=rate*dt)s.velocity=target;else s.velocity=s.velocity+delta*(rate*dt/d);
         if(m>1e-8)s.facing=turn(s.facing,wish,c.turn_rate*(in.sprint?c.sprint_turn_factor:1),dt);

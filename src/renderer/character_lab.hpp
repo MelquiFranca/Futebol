@@ -154,6 +154,15 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   target=blend_poses(stride,target,movingActionWeight);
   target.bind=shape;target.evaluate();
  }
+ if(strike&&motion.speed>.65f&&motion.ballElapsed>-.095f&&motion.ballElapsed<.13f){
+  const float plant=clamp((motion.ballElapsed+.095f)/.07f,0,1)*
+                    clamp((.13f-motion.ballElapsed)/.10f,0,1);
+  auto support=target.position(leg_chain(!motion.ballLeft).ankle);
+  support.y=.095f*shape.scale;
+  target.rootOffset.y-=.028f*shape.scale*plant;
+  target.evaluate();
+  solve_foot(target,!motion.ballLeft,support,plant,true,true);
+ }
  if(strike&&motion.hasBallTarget&&motion.ballElapsed>=-.075f&&motion.ballElapsed<.10f){
   const bool left=motion.ballLeft;
   const auto leg=leg_chain(left);

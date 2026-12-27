@@ -59,6 +59,9 @@ struct ScaleLab {
     if(i==101)sim.football_action(gameplay::Action::ShootRelease);
    }
    if(action==14||action==15)in={.68,0,false};
+   if(action==16)in={1,0,true};
+   if(action==16&&i==35)sim.football_action(gameplay::Action::ShootBegin);
+   if(action==16&&i==100)sim.football_action(gameplay::Action::ShootRelease);
    if(action==15&&i==100)sim.football_action(gameplay::Action::Pass);
    if(action==6&&i==101)sim.football_action(gameplay::Action::Pass);
    auto serial=sim.ball().launch_serial;

@@ -87,6 +87,17 @@ int main(){
      assert(plain.global[joint].m[col]==carrying.global[joint].m[col]);
   }
  }
+ // Hold the movement input through a pass or shot. The athlete must
+ // slow at the strike and regain their previous speed on the follow-through.
+ for(unsigned action:{15u,16u}){
+  lab.prepare(action,180);
+  const unsigned impact=lab.hit;
+  assert(impact>20&&impact+65<=lab.duration);
+  const float approach=lab.samples[impact-15].speed;
+  assert(lab.samples[impact].speed<approach*.64f);
+  assert(lab.samples[impact+6].speed<approach*.75f);
+  assert(lab.samples[impact+65].speed>=approach*.98f);
+ }
  // A completed receive/release follows the stride at that instant,
  // even while its simulation event remains in the action history.
  for(auto action:{futebol::BallMotion::Receive,futebol::BallMotion::Pass}){
