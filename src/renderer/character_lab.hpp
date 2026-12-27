@@ -234,9 +234,24 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   const float follow=clamp(age/10,0,1);
   V3 desired=contact+direction*(follow*(cut.around?.24f:.15f));
   desired.y+=follow*(cut.around?-.10f:.045f);
-  for(int iteration=0;iteration<3;++iteration){
-   const V3 boot=transform_point(fitted.global[leg.ankle],bootSide);
-   solve_foot(fitted,cut.left,fitted.position(leg.ankle)+desired-boot,1,true,true);
+  auto reachContact=[&](RigPose& pose){
+   for(int iteration=0;iteration<3;++iteration){
+    const V3 boot=transform_point(pose.global[leg.ankle],bootSide);
+    solve_foot(pose,cut.left,pose.position(leg.ankle)+desired-boot,1,true,true);
+   }
+   return leg_error(transform_point(pose.global[leg.ankle],bootSide),desired);
+  };
+  const float initialError=reachContact(fitted);
+  if(initialError>.0016f){
+   // A high swing pose can resist the constrained solve. Try a shorter
+   // reach with more knee bend and keep whichever boot better meets the ball.
+   auto low=fitted;
+   low.rootOffset.x+=.055f*shape.scale;
+   low.rootOffset.y-=.045f*shape.scale;
+   low.rotations[leg.hip]=low.rotations[leg.knee]=low.rotations[leg.ankle]={};
+   low.evaluate();
+   solve_foot(low,!cut.left,support,.82f,true,true);
+   if(reachContact(low)<initialError)fitted=low;
   }
   target=blend_poses(target,fitted,weight*weight*(3-2*weight));
   target.bind=shape;target.evaluate();
