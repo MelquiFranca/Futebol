@@ -23,12 +23,12 @@ int main(){
  fresh();tick(1);s.football_action(Action::Lob);tick(15);check(s.ball().velocity.y>8&&s.sandbox().passes==1,"lofted pass");
  fresh();s.ball().reset({3,.11,0});s.football_action(Action::Pass);tick(25);check(s.sandbox().event==Event::Miss&&s.sandbox().passes==0,"buffer expires without ball");
  fresh();tick(1);s.football_action(Action::ShootBegin);tick(12);s.pause(true);s.football_action(Action::ShootRelease);s.pause(false);tick(1);check(!s.sandbox().charging&&s.sandbox().shots==0,"pause cancels charge");
- fresh();s.ball().reset({19.8,.11,1.5});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Goal&&s.sandbox().goals==1,"full ball crossing goal");
+ fresh();s.ball().reset({52.3,.11,1.5});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Goal&&s.sandbox().goals==1,"full ball crossing goal");
  tick(60);check(s.sandbox().goals==1,"goal counted once");
  s.restart_drill();tick(1);check(s.sandbox().controlled()&&s.sandbox().goals==1,"restart preserves score");
- fresh();s.ball().reset({0,.11,11.9});s.ball().launch({0,0,15},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().outs==1,"touchline out");
- fresh();s.ball().reset({19.8,2.5,1});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().goals==0,"over crossbar not goal");
- fresh();s.ball().reset({17,.11,0});s.ball().launch({18,0,0},{});tick(12);check(s.ball().contacts>0&&s.ball().velocity.x<0,"static keeper blocks shot");
+ fresh();s.ball().reset({0,.11,33.9});s.ball().launch({0,0,15},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().outs==1,"touchline out");
+ fresh();s.ball().reset({52.3,3.0,1});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().goals==0,"over crossbar not goal");
+ fresh();s.ball().reset({46.25,.11,0});s.ball().launch({18,0,0},{});tick(12);check(s.ball().contacts>0&&s.ball().velocity.x<0,"static keeper blocks shot");
  fresh();s.set_sandbox(false);tick(120,{1,0,false});check(!s.sandbox().enabled&&s.sandbox().controls==0&&s.state().position.x>4.3,"diagnostics isolated");
  // Moving actions: keep input asserted on the same tick as the command.
  for(auto action:{Action::Pass,Action::Lob}){

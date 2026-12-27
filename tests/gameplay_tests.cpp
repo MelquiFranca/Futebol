@@ -24,7 +24,7 @@ int main(){
  check(near(b.velocity.x,4)&&near(b.velocity.y,.4),"first touch cushions relative velocity");
  b.velocity={-10,0,0};auto old=b.velocity;auto pos=b.position;control::dribble(p,b,s.config(),.68,10,Simulation::step);
  check(physics::length(b.velocity-old)<=1.000001&&near(b.position.x,pos.x),"bounded dribble acceleration without teleport");
- auto bound=control::inside({100,-100},s.config(),.15);check(near(bound.x,19.85)&&near(bound.z,-11.85),"dribble target stays within field");
+ auto bound=control::inside({100,-100},s.config(),.15);check(near(bound.x,52.35)&&near(bound.z,-33.85),"dribble target stays within field");
  State receiver;receiver.position={10,0};receiver.velocity={0,5};auto lead=control::lead({0,0},receiver,s.config());check(lead.z>1&&lead.z<3.26,"moving receiver lead");
  check(near(control::lane_clearance({0,0},{10,0},{5,0}),0)&&near(control::lane_clearance({0,0},{10,0},{5,3}),3),"pass lane clearance");
  s.set_team(true);s.reset();auto& t=s.team();

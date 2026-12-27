@@ -1,4 +1,5 @@
 #pragma once
+#include "core/pitch.hpp"
 // Pure C++, no physics engine or platform dependencies. SI units, Y up.
 namespace futebol::physics {
 struct V3 { double x{},y{},z{}; };
@@ -22,7 +23,7 @@ struct BallConfig {
 };
 struct Capsule { V3 a,b; double radius; };
 struct Ball {
-    static constexpr double mass=.43,radius=.11;
+    static constexpr double mass=pitch::ballMass,radius=pitch::ballRadius;
     static constexpr unsigned trail_capacity=48;
     V3 position{2,radius,0}, previous{2,radius,0},velocity{},spin{};
     BallConfig config{};
@@ -70,7 +71,7 @@ struct Ball {
         }
         return false;
     }
-    void step(double dt,double half_length=20,double half_width=12,const Capsule* bodies=nullptr,int body_count=0){
+    void step(double dt,double half_length=pitch::halfLength,double half_width=pitch::halfWidth,const Capsule* bodies=nullptr,int body_count=0){
         if(!(dt>0&&dt<=.05))return;
         previous=position;last_body_hit=-1;
         double speed=length(velocity);
@@ -87,7 +88,7 @@ struct Ball {
         velocity=velocity+aero*dt;speed=length(velocity);if(speed>50)velocity=velocity*(50/speed);
         spin=spin*bound(1-config.spin_decay*dt,0,1);
         // Match the visible goal: two posts and one crossbar per end.
-        const double half_goal=half_width*.25, height=2.0, post_radius=.055;
+        const double half_goal=pitch::postZ, height=pitch::barY, post_radius=pitch::postRadius;
         Capsule goals[6]{};
         for(int i=0;i<2;++i){double x=i?half_length:-half_length;int b=i*3;
             goals[b]={{x,0,-half_goal},{x,height,-half_goal},post_radius};

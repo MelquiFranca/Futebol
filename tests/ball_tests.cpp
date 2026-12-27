@@ -15,9 +15,9 @@ int main(){
  b.configure({9.81,.55,0,.015,0,0,.72});b.reset();b.launch({20,10,0},{});for(int i=0;i<60;++i)b.step(dt);check(b.velocity.x<20&&b.velocity.x>0,"air drag");
  b.configure({0,.55,0,0,.004,0,.72});b.reset({0,2,0});b.launch({20,0,0},{0,30,0});for(int i=0;i<60;++i)b.step(dt);double a=b.position.z;b.reset({0,2,0});b.launch({20,0,0},{0,-30,0});for(int i=0;i<60;++i)b.step(dt);check(a<-.1&&b.position.z>.1&&close(a,-b.position.z),"Magnus opposite spin");
  b.configure({0,.55,0,0,0,1,.72});b.reset({0,2,0});b.launch({10,0,0},{0,30,0});for(int i=0;i<120;++i)b.step(dt);check(b.spin.y<30&&b.spin.y>0,"spin decay");
- b.configure({0,.55,0,0,0,0,.72});b.reset({19.6,1,3});b.launch({40,0,0},{});for(int i=0;i<3;++i)b.step(dt);check(b.contacts>0&&b.velocity.x<0&&b.position.x<20,"swept post collision");
- b.reset({19.6,2,0});b.launch({40,0,0},{});for(int i=0;i<3;++i)b.step(dt);check(b.contacts>0&&b.velocity.x<0,"swept crossbar collision");
- b.reset({19.6,1,0});b.launch({40,0,0},{});for(int i=0;i<4;++i)b.step(dt);check(b.contacts==0&&b.position.x>20,"open goal mouth");
+ b.configure({0,.55,0,0,0,0,.72});b.reset({52.1,1,3.715});b.launch({40,0,0},{});for(int i=0;i<3;++i)b.step(dt);check(b.contacts>0&&b.velocity.x<0&&b.position.x<52.5,"swept post collision");
+ b.reset({52.1,2.495,0});b.launch({40,0,0},{});for(int i=0;i<3;++i)b.step(dt);check(b.contacts>0&&b.velocity.x<0,"swept crossbar collision");
+ b.reset({52.1,1,0});b.launch({40,0,0},{});for(int i=0;i<4;++i)b.step(dt);check(b.contacts==0&&b.position.x>52.5,"open goal mouth");
  b.reset();b.launch({10,0,0},{});for(int i=0;i<60;++i)b.step(dt);check(b.trail_count>2&&b.trail_count<=Ball::trail_capacity,"trajectory sampling");
  b.reset();check(b.trail_count==1&&close(b.position.x,2)&&close(length(b.velocity),0),"reset");
  bool same=true;double expected=0;for(int fps:{30,60,120,144}){futebol::Simulation s;s.ball().launch({12,8,0},{0,20,0});for(int i=0;i<fps;++i)s.advance(1./fps,{});if(fps==30)expected=s.ball().position.x;else same=same&&close(expected,s.ball().position.x);}

@@ -93,3 +93,22 @@ extern "C" unsigned* game_roster(unsigned id,int write){
  return data;
 }
 extern "C" unsigned game_roster_revision(){return futebol::render::characters::roster.revision;}
+
+#include "renderer/scale_lab.hpp"
+namespace {
+futebol::render::ScaleLab& scale_lab(){
+ static futebol::render::ScaleLab lab;
+ return lab;
+}
+}
+extern "C" {
+const float* game_inspect(unsigned action,unsigned cm,unsigned tick,unsigned mode,float aspect){
+ auto& lab=scale_lab();
+ if(action>6||cm<155||cm>210||tick>lab.duration||mode>5||!(aspect>.1f))return nullptr;
+ lab.prepare(action,cm);lab.draw(actors,tick);view=lab.cameraAt(tick,mode,aspect);
+ return actors.overflow?nullptr:lab.report;
+}
+const float* game_inspect_camera(){return view.m;}
+const float* game_inspect_mesh(){return &actors.data[0].x;}
+const float* game_inspect_shadows(){return scale_lab().shadows;}
+}

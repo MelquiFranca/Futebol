@@ -17,9 +17,9 @@ int main(){
  fresh();s.team().last_passer=4;q=s.team().players[7].position;s.ball().reset({q.x-.25,.11,q.z});tick(1);check(s.team().owner==7&&s.team().interceptions==1,"opponent interception");
  fresh();q=s.team().players[0].position;s.ball().reset({q.x+.4,.8,q.z});s.ball().velocity={-9,0,0};tick(1);check(s.team().owner==0&&s.team().saves==1,"keeper low save");
  fresh();s.team().owner=9;s.team().players[9].position={0,0};s.team().players[4].position={-.9,0};s.team().players[4].facing={1,0};s.ball().reset({-.25,.11,0});s.duel_tackle();tick(1);check(s.team().owner==4&&s.team().tackles==1,"human tackle");
- fresh();s.ball().reset({19.9,.11,1});s.ball().launch({20,0,0},{});tick(6);check(s.team().blue_goals==1&&s.team().red_goals==0,"goal direction");
+ fresh();s.ball().reset({52.4,.11,1});s.ball().launch({20,0,0},{});tick(6);check(s.team().blue_goals==1&&s.team().red_goals==0,"goal direction");
  tick(30);check(s.team().blue_goals==1,"goal once");s.restart_drill();check(s.team().blue_goals==1&&s.team().active==4,"restart score");
- fresh();s.ball().reset({-19.9,.11,1});s.ball().launch({-20,0,0},{});tick(6);check(s.team().red_goals==1,"red goal");
+ fresh();s.ball().reset({-52.4,.11,1});s.ball().launch({-20,0,0},{});tick(6);check(s.team().red_goals==1,"red goal");
  fresh();tick(30);auto old=s.team().players[7].position;s.pause(true);tick(120);check(magnitude(s.team().players[7].position-old)<1e-9,"pause freezes team");
  fresh();s.set_duel(true);check(!s.team().enabled&&s.duel().enabled,"duel isolated");
  fresh();s.set_sandbox(false);check(!s.team().enabled&&!s.sandbox().enabled,"lab isolated");

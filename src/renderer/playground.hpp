@@ -20,11 +20,11 @@ inline float clamp(float x,float a,float b){return x<a?a:x>b?b:x;}
 inline Mat4 multiply(const Mat4& a,const Mat4& b){Mat4 c{};for(int j=0;j<4;++j)for(int i=0;i<4;++i)for(int k=0;k<4;++k)c.m[j*4+i]+=a.m[k*4+i]*b.m[j*4+k];return c;}
 inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     aspect=clamp(aspect,.5f,4.f); zoom=clamp(zoom,.65f,1.5f);
-    V3 target{0,0,0}, offset{0,34,39};
-    if(mode==1){target={x*.65f,0,z*.65f};offset={-9,19,23};}
-    if(mode==2)offset={0,51,.01f};
+    V3 target{0,0,0}, offset{0,101,76};
+    if(mode==1){target={x,0,z};offset={-9,19,23};}
+    if(mode==2)offset={0,94,.01f};
     if(mode==3){target={x,0,z};offset={0,25,30};}
-    if(mode==4){target={0,7,-12};offset={37,31,63};}
+    if(mode==4){target={0,7,-12};offset={76,71,132};}
     if(mode==5||mode==6){
         target={x,.96f,z};offset={mode==5?-3.55f:3.55f,.68f,1.32f};
     }
@@ -33,7 +33,7 @@ inline Mat4 camera(float aspect,int mode,float x,float z,float zoom){
     V3 eye=target+offset*(fit/zoom), f=unit(target-eye), r=unit(cross(f,{0,1,0})), u=cross(r,f);
     Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};
     // Avoid legacy near/far macros from Windows SDK / OpenGL headers.
-    constexpr float nearClip=.1f, farClip=350.f;
+    constexpr float nearClip=.1f, farClip=950.f;
     const float focalScale=mode==4?2.1f:2.41421356f;
     Mat4 proj{{focalScale/aspect,0,0,0,0,focalScale,0,0,0,0,-(farClip+nearClip)/(farClip-nearClip),-1,0,0,-2*farClip*nearClip/(farClip-nearClip),0}};
     return multiply(proj,view);
@@ -58,7 +58,7 @@ struct CameraRig {
     void reset(){initialized=false;last=-1;}
     Mat4 update(float aspect,int mode,float px,float pz,float bx,float bz,float zoom,float dt){
         if(mode!=3){reset();return camera(aspect,mode,px,pz,zoom);}
-        float tx=clamp(.55f*px+.45f*bx,-15,15),tz=clamp(.55f*pz+.45f*bz,-8,8);
+        float tx=clamp(.55f*px+.45f*bx,-46,46),tz=clamp(.55f*pz+.45f*bz,-29,29);
         if(!initialized||last!=mode){x=tx;z=tz;initialized=true;}
         else{float a=clamp(dt*5,0,1);x+=(tx-x)*a;z+=(tz-z)*a;}
         last=mode;
@@ -66,7 +66,7 @@ struct CameraRig {
     }
 };
 
-struct Field { float half_length=20,half_width=12; };
+struct Field { float half_length=pitch::halfLength,half_width=pitch::halfWidth; };
 template<unsigned Capacity> struct MeshBuffer {
     static constexpr unsigned capacity=Capacity;
     Vertex data[capacity];
@@ -149,19 +149,35 @@ inline void build_field(Mesh& m,Field f={},surface::Kind kind=surface::Kind::Dir
         RGB colors[]={turf(i,j,local,cut),turf(i,j+1,local,cut),turf(i+1,j+1,local,cut),turf(i,j,local,cut),turf(i+1,j+1,local,cut),turf(i+1,j,local,cut)};
         if(m.count==at+6)for(unsigned k=0;k<6;++k){m.data[at+k].r=colors[k].r;m.data[at+k].g=colors[k].g;m.data[at+k].b=colors[k].b;}
     }
-    constexpr float d=.065f,y=.015f;auto stripe=[&](float a,float b,float c,float e){m.ground(a,b,c,e,y,line);};
-    stripe(-l,-w,-l+d,w);stripe(l-d,-w,l,w);stripe(-l,-w,l,-w+d);stripe(-l,w-d,l,w);stripe(-d,-w,d,w);
-    m.ring(0,0,w*.25f,d,y,line);m.ring(0,0,.13f,.13f,y,line);
+    constexpr float d=pitch::postRadius*2,y=.008f;auto stripe=[&](float a,float b,float c,float e){m.ground(a,b,c,e,y,line);};
+    stripe(-l,-w,-l+d,w);stripe(l-d,-w,l,w);stripe(-l,-w,l,-w+d);stripe(-l,w-d,l,w);stripe(-d*.5f,-w,d*.5f,w);
+    m.ring(0,0,pitch::circle+d*.5f,d,y,line);m.ring(0,0,.13f,.13f,y,line);
 }
 inline void finish_field(Mesh& m,Field f={}){
     float l=f.half_length,w=f.half_width;RGB line{.91f,.92f,.79f};
-    for(int i=0;i<2;++i){float sign=i?1.f:-1.f, x=sign*l, inner=sign*(l-l*.23f), edge=w*.48f,d=.065f,y=.017f;
+    for(int i=0;i<2;++i){float sign=i?1.f:-1.f, x=sign*l, inner=sign*(l-pitch::penaltyArea), edge=pitch::goalWidth/2+pitch::penaltyArea,d=pitch::postRadius*2,y=.009f;
         float a=inner<x?inner:x,b=inner>x?inner:x;
-        m.ground(a,-edge,b,-edge+d,y,line);m.ground(a,edge-d,b,edge,y,line);m.ground(inner-d,-edge,inner+d,edge,y,line);
-        float inner2=sign*(l-l*.09f), e2=w*.24f;float c=inner2<x?inner2:x,e=inner2>x?inner2:x;
-        m.ground(c,-e2,e,-e2+d,y,line);m.ground(c,e2-d,e,e2,y,line);m.ground(inner2-d,-e2,inner2+d,e2,y,line);
-        m.ring(sign*(l-l*.16f),0,.12f,.12f,y,line);
-        float goal=w*.25f,depth=1.4f,back=x+sign*depth,height=2.0f;
+        m.ground(a,-edge,b,-edge+d,y,line);m.ground(a,edge-d,b,edge,y,line);m.ground(inner-(i?0:d),-edge,inner+(i?d:0),edge,y,line);
+        float inner2=sign*(l-pitch::goalArea), e2=pitch::goalWidth/2+pitch::goalArea;float c=inner2<x?inner2:x,e=inner2>x?inner2:x;
+        m.ground(c,-e2,e,-e2+d,y,line);m.ground(c,e2-d,e,e2,y,line);m.ground(inner2-(i?0:d),-e2,inner2+(i?d:0),e2,y,line);
+        float spot=sign*(l-pitch::penaltySpot);
+        m.ring(spot,0,.11f,.11f,y,line);
+        // Short arcs constructed by normalized linear interpolation, no libm.
+        auto arc=[&](float cx,float cz,float r,float dx,float dz,float ax,float az,float bx,float bz){
+            V3 prev{},prevInner{};
+            for(int k=0;k<=32;k++){
+                float t=k/32.f,u=ax+(bx-ax)*t,v=az+(bz-az)*t;
+                float scale=1/root(u*u+v*v);
+                V3 dir{dx*u*scale,0,dz*v*scale},center{cx,y,cz};
+                auto outer=center+dir*r,inside=center+dir*(r-d);
+                if(k)m.quad(prev,outer,inside,prevInner,line);
+                prev=outer;prevInner=inside;
+            }
+        };
+        float u=pitch::penaltyArea-pitch::penaltySpot,v=root(pitch::circle*pitch::circle-u*u);
+        arc(spot,0,pitch::circle,-sign,1,u,-v,u,v);
+        for(int k=-1;k<=1;k+=2)arc(x,k*w,1,-sign,-float(k),1,0,0,1);
+        float goal=pitch::postZ,depth=2.f,back=x+sign*depth,height=pitch::barY;
         m.box({x,height*.5f,-goal},{.055f,height*.5f,.055f},line);m.box({x,height*.5f,goal},{.055f,height*.5f,.055f},line);
         m.box({x,height,0},{.055f,.055f,goal+.055f},line);
         RGB net{.47f,.61f,.53f};
@@ -231,7 +247,7 @@ template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,
         m.quad({a-r,b,c},{a,b+r,c},{a+r,b,c},{a,b-r,c},{.98f,.72f,.20f});
         m.quad({a,b,c-r},{a,b+r,c},{a,b,c+r},{a,b-r,c},{.98f,.72f,.20f});
     }
-    // Slight visual enlargement helps track the ball on small screens; collision radius stays 0.11 m.
-    m.sphere({bx,by,bz},.15f,{.94f,.94f,.91f},true);
+    // Physical diameter in the reference build.
+    m.sphere({bx,by,bz},float(pitch::ballRadius),{.94f,.94f,.91f},true);
 }
 }

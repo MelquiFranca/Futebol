@@ -1,0 +1,111 @@
+#pragma once
+#include "core/simulation.hpp"
+#include "renderer/character_lab.hpp"
+
+namespace futebol::render {
+// The inspector runs in a separate WASM instance. Samples are generated in
+// chronological order even when the viewer seeks backwards or skips frames.
+struct ScaleLab {
+ static constexpr unsigned duration=240;
+ struct Sample {
+  characters::RigPose rig;
+  V3 origin,ball;
+  float fx,fz,speed;
+ };
+ Sample samples[duration+1];
+ characters::MatchBuilder builder;
+ unsigned clip=99,cm=0,hit=0;
+ float report[32]{};
+ float shadows[44]{};
+ void prepare(unsigned action,unsigned height){
+  using namespace characters;
+  if(action==clip&&height==cm)return;
+  clip=action;cm=height;hit=0;
+  roster.players[4].body.height=cm*.01f;
+  ++roster.revision;builder.prepare(4);
+  Simulation sim;sim.set_sandbox(action>=4);
+  Config cfg{};cfg.static_roster=false;cfg.response_curve=0;
+  sim.configure(cfg);sim.set_surface(surface::Kind::Grass);sim.reset();
+  if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
+  MatchMotionState state{};
+  for(unsigned i=0;i<=duration;i++){
+   Input in{};
+   if(action==1)in={.31,0,false};
+   if(action==2&&i<172)in={1,0,true};
+   if(action==3)in={i<107?1.:-1.,0,false};
+   if(action==4)in={.72,0,false};
+   if(action==5){
+    if(i==25)sim.football_action(gameplay::Action::ShootBegin);
+    if(i==101)sim.football_action(gameplay::Action::ShootRelease);
+   }
+   if(action==6&&i==101)sim.football_action(gameplay::Action::Pass);
+   auto serial=sim.ball().launch_serial;
+   if(i)sim.advance(Simulation::step,in);
+   if(sim.ball().launch_serial!=serial)hit=i;
+   auto& s=sim.state();auto p=pose(s,1);
+   auto q=sim.ball().position;
+   float x=float(s.position.x),z=float(s.position.z),fx=float(s.facing.x),fz=float(s.facing.z);
+   p.carrying=sim.sandbox().controlled();p.hasBallTarget=true;
+   p.ballTarget={float((q.x-x)*fx+(q.z-z)*fz),float(q.y),float((q.z-z)*fx-(q.x-x)*fz)};
+   auto rig=match_motion(state,p,false,4,true,x,z,s.facing,builder.body.shape);
+   if(!action){x=float(pitch::halfLength)-1.25f;fx=-1;q.x=x-.68;}
+   samples[i]={rig,{x,0,z},{float(q.x),float(q.y),float(q.z)},fx,fz,p.speed};
+  }
+ }
+ static V3 world(const Sample& s,V3 p){
+  return s.origin+V3{s.fx*p.x-s.fz*p.z,p.y,s.fz*p.x+s.fx*p.z};
+ }
+ Mat4 cameraAt(unsigned tick,unsigned mode,float aspect){
+  auto p=samples[tick].origin;
+  if(mode==0)return camera(aspect,2,0,0,.94f);
+  if(mode==1)return camera(aspect,3,p.x,p.z,1);
+  V3 target=p+V3{0,1.04f,0},offset{0,.55f,3.7f};
+  if(mode==2){target={float(pitch::halfLength),1.15f,0};offset={-12,1.1f,0};}
+  if(mode==3)offset={0,.46f,4.1f};
+  if(mode==4){target.y=.38f;offset={.36f,.30f,2.3f};}
+  if(mode==5)offset={-3.4f,.7f,2.4f};
+  float fit=aspect<1.5f?1.5f/aspect:1;
+  V3 eye=target+offset*fit,f=unit(target-eye),r=unit(cross(f,{0,1,0})),u=cross(r,f);
+  Mat4 view{{r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,eye),-dot(u,eye),dot(f,eye),1}};
+  Mat4 projection{{2.4142f/aspect,0,0,0,0,2.4142f,0,0,0,0,-1.0002f,-1,0,0,-.08f,0}};
+  return multiply(projection,view);
+ }
+ void draw(MatchActorMesh& out,unsigned tick){
+  using namespace characters;
+  const auto& s=samples[tick];const auto& last=samples[tick?tick-1:0];
+  out.clear();builder.deform(s.rig,true);builder.emit(out,true,false);
+  float lift=0;
+  for(unsigned i=0;i<out.count;i++)lift=clamp(-out.data[i].y,lift,100);
+  for(unsigned i=0;i<out.count;i++){
+   auto& v=out.data[i];auto p=world(s,{v.x,v.y,v.z});
+   v.x=p.x;v.y=p.y+lift;v.z=p.z;
+  }
+  auto& gear=builder.gear;
+  float low[2]={100,100},gap=100;
+  auto previous=skin_palette(last.rig);
+  for(unsigned i=gear.start;i<gear.bandStart;i++){
+   auto v=gear.bootPoints[i-gear.start];
+   auto p=world(s,builder.points[i].xyz);p.y+=lift;
+   auto d=p-s.ball;
+   gap=clamp(dot(d,d),0,gap);
+   unsigned foot=v.p.z>0?0:1;
+   if(p.y<low[foot]){
+    low[foot]=p.y;
+    V3 delta=p-world(last,skin_point(v.p,v.w,previous));
+    auto a=report+4*foot;
+    a[0]=p.x;a[1]=p.y;a[2]=p.z;a[3]=root(delta.x*delta.x+delta.z*delta.z);
+   }
+  }
+  report[8]=s.speed;report[9]=root(gap)-float(pitch::ballRadius);
+  report[10]=s.ball.x;report[11]=s.ball.y;report[12]=s.ball.z;
+  report[13]=s.origin.x;report[14]=s.origin.z;report[15]=hit;
+  auto hip=world(s,s.rig.position(0));report[16]=hip.x;report[17]=hip.y+lift;report[18]=hip.z;
+  report[19]=lift;
+  report[20]=pitch::halfLength;report[21]=pitch::halfWidth;
+  report[22]=pitch::goalWidth;report[23]=pitch::goalHeight;report[24]=pitch::ballRadius;
+  shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
+  shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
+  out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true);
+ }
+};
+}

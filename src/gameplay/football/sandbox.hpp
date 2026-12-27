@@ -184,7 +184,7 @@ public:
         if(crossX){double plane=b.position.x>=0?end:-end,dx=b.position.x-b.previous.x;tx=physics::absolute(dx)>1e-10?clamp_value((plane-b.previous.x)/dx,0,1):0;}
         if(crossZ){double plane=b.position.z>=0?side:-side,dz=b.position.z-b.previous.z;tz=physics::absolute(dz)>1e-10?clamp_value((plane-b.previous.z)/dz,0,1):0;}
         auto p=b.previous+(b.position-b.previous)*(tx<tz?tx:tz);
-        bool goal=tx<=tz&&physics::absolute(p.z)+physics::Ball::radius<=field.half_width*.25-.055&&p.y+physics::Ball::radius<=2-.055;
+        bool goal=tx<=tz&&physics::absolute(p.z)+physics::Ball::radius<=pitch::goalWidth/2&&p.y+physics::Ball::radius<=pitch::goalHeight;
         possession=goal?Possession::Goal:Possession::Out;event=goal?Event::Goal:Event::Out;
         if(goal)++goals;else ++outs;
         cancel();b.position=p;b.previous=p;b.velocity={};b.spin={};

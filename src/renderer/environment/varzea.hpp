@@ -251,21 +251,21 @@ inline Stats build(EnvironmentMesh& m,Field f={},Config config={}){
         for(int i=0;i<=20;++i){float px=-l+i*2*l/20;m.box({px,.91f,sign*(w+1.28f)},{.035f,.29f,.035f},steel,Material::Metal);}
         m.box({0,1.18f,sign*(w+1.28f)},{l,.025f,.025f},steel,Material::Metal);
         for(int i=0;i<2;++i){float sz=i?1.f:-1.f;
-            m.box({sign*(l+1.9f),.35f,sz*(w+3.2f)*.5f},{.11f,.35f,(w+3.2f)*.5f-1.8f},wall,Material::Plaster);
+            m.box({sign*(l+2.35f),.35f,sz*(w+3.2f)*.5f},{.11f,.35f,(w+3.2f)*.5f-4.1f},wall,Material::Plaster);
         }
-        for(int i=0;i<=12;++i){float pz=-w+i*2*w/12;if(pz>-f.half_width*.25f-1&&pz<f.half_width*.25f+1)continue;m.box({sign*(l+2.1f),.80f,pz},{.035f,.8f,.035f},steel,Material::Metal);}
+        for(int i=0;i<=12;++i){float pz=-w+i*2*w/12;if(pz>-float(pitch::postZ)-1&&pz<float(pitch::postZ)+1)continue;m.box({sign*(l+2.1f),.80f,pz},{.035f,.8f,.035f},steel,Material::Metal);}
         if(config.crowd){
             for(int i=0;i<44;++i){float px=-l+.5f+i*(2*l-1)/43;spectator(m,r,px,sign*(w+2.05f+r.range(0,.65f)),false,sign>0);++stats.spectators;}
-            for(int i=0;i<25;++i){float pz=-w+.4f+i*(2*w-.8f)/24;if(pz>-3.5f&&pz<3.5f)continue;spectator(m,r,sign*(l+2.7f+r.range(0,.55f)),pz,true,sign>0);++stats.spectators;}
+            for(int i=0;i<25;++i){float pz=-w+.4f+i*(2*w-.8f)/24;if(pz>-4.6f&&pz<4.6f)continue;spectator(m,r,sign*(l+2.7f+r.range(0,.55f)),pz,true,sign>0);++stats.spectators;}
         }
     }
     // Four floodlight poles outside the field; light pools are baked into turf, not runtime point lights.
     if(config.lights)for(int i=0;i<4;++i){
         auto lamp=floodlight(i,{l,w});float x=lamp.x,z=lamp.z;
-        m.box({x,4.8f,z},{.10f,4.8f,.10f},steel,Material::Metal);
-        m.box({x,9.2f,z},{.95f,.38f,.16f},RGB{.13f,.16f,.17f});
+        m.box({x,lamp.y*.5f,z},{.14f,lamp.y*.5f,.14f},steel,Material::Metal);
+        m.box({x,lamp.y,z},{.95f,.38f,.16f},RGB{.13f,.16f,.17f});
         for(int j=0;j<3;++j){float px=x+(j-1)*.57f;float face=z+(z<0?.19f:-.19f);
-            m.quad({px-.25f,8.99f,face},{px+.25f,8.99f,face},{px+.25f,9.43f,face},{px-.25f,9.43f,face},{1,.92f,.68f});}
+            m.quad({px-.25f,lamp.y-.21f,face},{px+.25f,lamp.y-.21f,face},{px+.25f,lamp.y+.23f,face},{px-.25f,lamp.y+.23f,face},{1,.92f,.68f});}
         ++stats.lamps;
     }
     // Streets and terraces encircle the pitch. Foreground houses are set back to keep cameras clear.

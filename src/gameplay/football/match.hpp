@@ -26,7 +26,7 @@ public:
     if(!end)return {RestartKind::Touchline,1-last,{clamp_value(p.x,-c.half_length+.6,c.half_length-.6),sz*(c.half_width-.12)},{0,-sz}};
     int defending=sx>0?1:0;
     if(last==defending)return {RestartKind::Corner,1-defending,{sx*(c.half_length-.18),sz*(c.half_width-.18)},unit(Vec2{-sx,-sz})};
-    return {RestartKind::GoalKick,defending,{sx*(c.half_length-2.1),sz*1.4},{-sx,0}};
+    return {RestartKind::GoalKick,defending,{sx*(c.half_length-pitch::goalArea),sz*1.4},{-sx,0}};
  }
  void prepare(Restart r,Team& t,Sandbox& s,physics::Ball& b,const Config& c){
     restart=r;phase=MatchPhase::Restart;delay=r.kind==RestartKind::Goal?240:120;
