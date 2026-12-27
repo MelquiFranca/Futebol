@@ -3,7 +3,7 @@ import base64, os, pathlib, subprocess
 
 def compile_editor(root, out):
     wasm = out / 'mannequin.wasm'
-    exports = 'build index_count indices skeleton duration pose'.split()
+    exports = 'face build index_count indices skeleton duration pose'.split()
     subprocess.run([os.environ.get('CXX_WASM', 'clang++'), '--target=wasm32',
                     '-std=c++23','-O2','-nostdlib','-ffreestanding','-mbulk-memory',
                     '-fno-exceptions','-fno-rtti','-I'+str(root/'src'),

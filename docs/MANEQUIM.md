@@ -20,3 +20,19 @@ Arraste o modelo para girar e use a roda para aproximar. Selecione uma animaçã
 ## Verificação
 
 Execute a suíte CTest, incluindo `mannequin`. Para o teste isolado, compile `tests/mannequin_tests.cpp` com a pasta `src` nos caminhos de inclusão e C++23. O teste verifica arestas compartilhadas com orientações opostas, triângulos não degenerados em repouso, pesos, altura, identidade do rig, âncoras da flexão e coordenadas finitas em 45 sequências. Essas verificações não excluem colisões entre superfícies em todas as poses.
+
+# Etapa 2 · Identidade facial
+
+O botão **Identidade · Etapa 2** abre o mesmo laboratório com a câmera centrada na cabeça. Clique em **Rosto** para ver o corpo inteiro e em **Corpo** para retornar ao rosto. Selecione a pose **Rotação da cabeça** para inspecionar o pescoço e a nuca. A lista de articulações inicia em Cabeça.
+
+Os três exemplos combinam oito ajustes de forma, três seletores e cinco cores independentes. Os percentuais variam de 90 a 110. A opção Raspado remove o volume de cabelo. A paleta controla pele, íris, cabelo, barba e sobrancelhas. O cabelo e a barba são volumes estilizados. Os traços acompanham a articulação da cabeça, sem animação facial independente.
+
+O formato JSON v2 mantém os nove parâmetros de corpo da etapa anterior. O novo campo `identity` contém três listas em ordem fixa.
+
+- Medidas em porcentagem de crânio, mandíbula, queixo, olhos, distância entre os olhos, nariz, boca e orelhas.
+- Índices de 0 a 3 para cabelo, barba e sobrancelhas.
+- Cores hexadecimais de pele, íris, cabelo, barba e sobrancelhas.
+
+Ao abrir um arquivo v1, o editor aplica somente as medidas do corpo e conserva o rosto atual. Ao abrir um arquivo v2 inválido, conserva a configuração anterior.
+
+A malha facial usa os seis primeiros anéis de 24 vértices da cabeça base. Os parâmetros são aplicados em coordenadas locais da cabeça antes da escala do atleta. A função de construção do corpo deve ser chamada antes de reconstruir o rosto. A suíte CTest `identity` cobre 64 combinações de seletores em três configurações de medidas e verifica índices, áreas, orientação de arestas, capacidade e distância das peças ao pivô da cabeça durante rotação.

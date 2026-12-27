@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Futebol 2.0 · Manequim</title>
+<title>Futebol 2.0 · Identidade facial</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#ebf0f6;font:14px system-ui;--lime:#c5f678;accent-color:var(--lime)}
 header,footer,nav,.row,label{display:flex;align-items:center;gap:8px}header{height:64px;padding:0 24px;background:#11181e;border-bottom:1px solid #34404b}
@@ -15,20 +15,26 @@ nav,footer{flex-wrap:wrap;padding:14px 18px}footer{background:#182128}footer inp
 aside input[type=range],aside select{width:100%}hr{border:none;border-top:1px solid #35424d;margin:18px 0}
 #msg{color:var(--lime);font-size:12px;margin:9px 0}#frame{width:48px}#zoom{width:78px}#joint{margin-top:8px}
 @media(max-width:800px){main{display:block}section{height:80dvh}aside{padding-bottom:40px}header small{display:none}nav,footer{padding:8px}button,select{font-size:12px;padding:7px}}
+details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{width:59%}#colors input{width:72px;background:none;border:0}#traits label{margin-top:5px}aside{padding-bottom:50px}
 </style>
-<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　01</small><span style="flex:1"></span>Manequim paramétrico</header>
+<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　02</small><span style="flex:1"></span>Identidade facial</header>
 <main><section>
-<nav id="views"><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
+<nav id="views"><button id="focus" class="on" title="Alternar entre rosto e corpo">Rosto</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
 <div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
+<h3>Identidade</h3>
+<select id="look" aria-label="Identidade"><option>01 · Clássico</option><option>02 · Barba cheia</option><option>03 · Ondulado</option><option disabled>Personalizado</option></select>
+<div id="styles"></div>
+<details open><summary>Traços do rosto</summary><div id="traits"></div></details>
+<details><summary>Paleta</summary><div id="colors"></div></details>
 <h3>Inspeção</h3>
 <div class="row"><button id="wire">Malha</button><button id="bones">Rig</button><button id="weights">Pesos</button></div>
 <select id="joint" aria-label="Articulação"></select>
 <div id="legend" hidden><div style="background:linear-gradient(90deg,#152d69,#25bacc,#f6cc5e);height:5px;margin-top:10px"></div><small>0%　　　　　　　　　100%</small></div>
-<h3>Perfil corporal</h3>
+<details><summary>Perfil corporal</summary>
 <select id="preset" aria-label="Perfil"><option>Atlético</option><option>Baixo · delgado</option><option>Alto · robusto</option><option disabled>Personalizado</option></select>
-<div id="sliders"></div><hr>
+<div id="sliders"></div></details><hr>
 <div class="row"><button id="save">Salvar perfil</button><button id="load">Abrir perfil</button></div><input type="file" hidden id="file" accept=".json"><div id="msg" role="status"></div>
 <small>Arraste para girar. Use a roda para aproximar.</small>
 </aside></main>
@@ -46,30 +52,74 @@ const sliders=fields.map((name,i)=>{
  return $(id);
 });
 function values(){return sliders.map(s=>+s.value)}
+const traits=['Crânio','Mandíbula','Queixo','Olhos','Distância dos olhos','Nariz','Boca','Orelhas'];
+const palettes=['Pele','Íris','Cabelo','Barba','Sobrancelhas'];
+const looks=[
+ [[100,100,100,100,100,100,100,100],[1,0,1],['#d59875','#73482b','#372724','#382322','#3a241f']],
+ [[96,109,108,97,96,110,97,93],[2,3,2],['#e3ad86','#537578','#55392d','#553529','#4b3028']],
+ [[107,93,92,108,105,95,107,105],[3,1,3],['#a05d40','#412419','#211c22','#2f1e20','#291b18']]
+];
+const controls=[];
+for(const [i,opts] of [['Cabelo','Raspado','Lateral','Curto','Ondulado'],['Barba','Sem barba','Bigode','Curta','Cheia'],['Sobrancelhas','Sem','Angulares','Retas','Finas']].entries()){
+ $('styles').insertAdjacentHTML('beforeend','<label>'+opts[0]+'<select id="style'+i+'">'+opts.slice(1).map(x=>'<option>'+x+'</option>').join('')+'</select></label>');
+ controls.push($('style'+i));
+}
+const measures=traits.map((t,i)=>{
+ $('traits').insertAdjacentHTML('beforeend','<label for="trait'+i+'">'+t+'<output id="perc'+i+'"></output></label><input type="range" id="trait'+i+'" min="90" max="110">');
+ return $('trait'+i)
+});
+const paints=palettes.map((t,i)=>{
+ $('colors').insertAdjacentHTML('beforeend','<label>'+t+'<input id="paint'+i+'" type="color"></label>');return $('paint'+i)
+});
+const identity=()=>[measures.map(x=>+x.value),controls.map(x=>x.selectedIndex),paints.map(x=>x.value)];
+function setIdentity([a,b,c]){
+ measures.forEach((x,i)=>x.value=a[i]);controls.forEach((x,i)=>x.selectedIndex=b[i]);paints.forEach((x,i)=>x.value=c[i]);
+}
+setIdentity(looks[0]);
+$('look').onchange=()=>{setIdentity(looks[$('look').selectedIndex]);rebuild()};
+for(const x of [...measures,...controls,...paints])x.oninput=()=>{$('look').selectedIndex=3;rebuild()};
+let pigments,colors,focused=true;
+$('focus').onclick=()=>{focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
+$('shadow').hidden=true;
 function rebuild(){
+ const [params,styles,hex]=identity();
+ params.forEach((v,i)=>$('perc'+i).value=v+'%');
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+ const [skin,iris,hair,beard,brow]=hex.map(rgb);
+ colors=[skin,skin.map((v,i)=>v*[.72,.53,.51][i]),skin.map((v,i)=>v*[.83,.69,.73][i]),rgb('#51261d'),rgb('#fff6ed'),iris,rgb('#130e11'),[1,1,1],hair,hair.map(x=>x*1.16),beard,brow];
+ const ptr=api.face(...params.map(x=>x/100),...styles);
+
  const v=values();v.forEach((x,i)=>$('v'+i).value=x+(i?'%':' cm'));
  n=api.build(...v.map(x=>x/100));if(!n)throw Error('Capacidade excedida');
+ pigments=new Uint8Array(api.memory.buffer,ptr,n);
  ids=new Uint16Array(api.memory.buffer,api.indices(),api.index_count());
- coords=new Float32Array(3*n);normals=new Float32Array(3*n);data=new Float32Array(8*ids.length);
+ coords=new Float32Array(3*n);normals=new Float32Array(3*n);data=new Float32Array(11*ids.length);
  $('meta').textContent=n+' vértices  ·  '+ids.length/3+' triângulos';dirty=true;
 }
 function apply(v){sliders.forEach((x,i)=>x.value=v[i]);rebuild()}
 $('preset').onchange=()=>apply(presets[$('preset').selectedIndex]);
 $('save').onclick=()=>{
  const a=document.createElement('a');a.download='atleta.json';
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,values:values()})],{type:'application/json'}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,values:values(),identity:identity()})],{type:'application/json'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  try{const p=JSON.parse(await e.target.files[0].text());
- if(p.version!==1||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
+ if(![1,2].includes(p.version)||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
+ if(p.version===2){
+  const [a,b,c]=p.identity;
+  if(![a,b,c].every(Array.isArray)||a.length!==8||b.length!==3||c.length!==5||
+   a.some(v=>!Number.isInteger(v)||v<90||v>110)||b.some(v=>!Number.isInteger(v)||v<0||v>3)||
+   c.some(v=>typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))throw Error();
+  setIdentity(p.identity);$('look').selectedIndex=3;
+ }
  apply(p.values);$('preset').selectedIndex=3;$('msg').textContent='Perfil restaurado.'
  }catch{$('msg').textContent='Arquivo inválido. Perfil mantido.'}e.target.value=''
 };
 const names=['Pelve','Coluna','Tórax','Pescoço','Cabeça','Ombro E','Cotovelo E','Pulso E','Ombro D','Cotovelo D','Pulso D','Quadril E','Joelho E','Tornozelo E','Quadril D','Joelho D','Tornozelo D','Palma E','Palma D','Polegar E','Polegar D','Dedos E','Dedos D','Ponta E','Ponta D'];
-names.forEach((x,i)=>$('joint').add(new Option(x,i)));$('joint').value=11;
-const clips=['Diagnóstico','Repouso','Respiração','Caminhada','Corrida','Arrancada','Frenagem','Lateral E','Lateral D','Recuo','Condução','Recepção E','Recepção D','Chute E','Chute D','Passe E','Passe D','Chute forte E','Chute forte D','Carrinho E','Carrinho D','Desarme E','Desarme D','Goleiro','Deslocamento E','Deslocamento D','Defesa baixa','Defesa alta','Mergulho E','Mergulho D','Proteção E','Proteção D','Ombro E','Ombro D','Impacto E','Impacto D','Giro E','Giro D','Reação E','Reação D','Tropeço E','Tropeço D','Queda E','Queda D','Flexão extrema'];
+names.forEach((x,i)=>$('joint').add(new Option(x,i)));$('joint').value=4;
+const clips=['Diagnóstico','Repouso','Respiração','Caminhada','Corrida','Arrancada','Frenagem','Lateral E','Lateral D','Recuo','Condução','Recepção E','Recepção D','Chute E','Chute D','Passe E','Passe D','Chute forte E','Chute forte D','Carrinho E','Carrinho D','Desarme E','Desarme D','Goleiro','Deslocamento E','Deslocamento D','Defesa baixa','Defesa alta','Mergulho E','Mergulho D','Proteção E','Proteção D','Ombro E','Ombro D','Impacto E','Impacto D','Giro E','Giro D','Reação E','Reação D','Tropeço E','Tropeço D','Queda E','Queda D','Flexão extrema','Rotação da cabeça'];
 clips.forEach((x,i)=>$('clip').add(new Option(x,i)));$('clip').value=1;
 const on=id=>$(id).classList.contains('on');
 for(const id of ['wire','bones','weights'])$(id).onclick=()=>{$(id).classList.toggle('on');$('legend').hidden=!on('weights');dirty=true};
@@ -87,34 +137,35 @@ layout(location=0) in vec3 p;
 layout(location=1) in vec3 normal;
 layout(location=2) in float weight;
 layout(location=3) in float corner;
-out vec3 N;out vec3 tri;out float w;
-void main(){gl_Position=vec4(p,1);N=normal;w=weight;tri=vec3(corner==0.,corner==1.,corner==2.);}`);
+layout(location=4) in vec3 pigment;out vec3 tint;out vec3 N;out vec3 tri;out float w;
+void main(){gl_Position=vec4(p,1);tint=pigment;N=normal;w=weight;tri=vec3(corner==0.,corner==1.,corner==2.);}`);
 shader(gl.FRAGMENT_SHADER,`
 precision highp float;
-in vec3 N;in vec3 tri;in float w;out vec4 color;
+in vec3 tint;in vec3 N;in vec3 tri;in float w;out vec4 color;
 uniform bool wire;uniform bool heat;
 void main(){
  vec3 n=normalize(N);
  float key=max(0.,dot(n,normalize(vec3(-.65,.82,.6))));
  float edge=pow(1.-abs(n.z),3.);
- vec3 base=vec3(.68,.74,.77)*(.49+.63*key+.12*n.y)+vec3(.12,.20,.26)*edge;
+ vec3 base=tint*(.62+.52*key+.10*n.y)+vec3(.085,.10,.12)*edge;
  if(heat)base=mix(mix(vec3(.08,.17,.41),vec3(.14,.73,.8),min(1.,w*2.)),vec3(.97,.8,.37),max(0.,w*2.-1.))*(.8+.25*key);
  if(wire){vec3 d=smoothstep(vec3(0.),fwidth(tri)*1.1,tri);base=mix(vec3(.04,.1,.13),base,min(d.x,min(d.y,d.z)));}
  color=vec4(base,1);
 }`);
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-[0,3,6,7].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i<2?3:1,gl.FLOAT,false,32,o*4)});
+[0,3,6,7,8].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,(i<2||i===4)?3:1,gl.FLOAT,false,44,o*4)});
 const overlay=$('overlay'),ctx=overlay.getContext('2d');
 function draw(){
  dirty=false;
- const W=canvas.width,H=canvas.height,ratio=W/H,k=1.77/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
+ const W=canvas.width,H=canvas.height,ratio=W/H,k=(focused?8.35:1.77)/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
  const ca=Math.cos(angle),sa=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const phase=+$('time').value/1000,clip=+$('clip').value;
  const verts=new Float32Array(api.memory.buffer,api.pose(clip,phase),n*6);
  $('frame').value=(phase*api.duration(clip)).toFixed(2)+' s';
+ const head=new Float32Array(api.memory.buffer,api.skeleton()+8*12,3);
  function project(v,i,out,o){
-  const x=v[i],y=v[i+1]-sliders[0].value/200,z=v[i+2],dep=x*ca+z*sa;
+  const x=v[i]-(focused?head[0]:0),y=v[i+1]-(focused?head[1]+.018:sliders[0].value/200),z=v[i+2]-(focused?head[2]:0),dep=x*ca+z*sa;
   out[o]=z*ca-x*sa;out[o+1]=y*cp-dep*sp;out[o+2]=dep*cp+y*sp
  }
  for(let i=0;i<n;i++)project(verts,i*6,coords,i*3);
@@ -128,17 +179,17 @@ function draw(){
   const l=Math.hypot(X,Y,Z)||1;X/=l;Y/=l;Z/=l;
   for(let j=0;j<3;j++){
    const o=ids[i+j]*3;normals[o]+=X;normals[o+1]+=Y;normals[o+2]+=Z;
-   const f=(i+j)*8;data[f+3]=X;data[f+4]=Y;data[f+5]=Z;
+   const f=(i+j)*11;data[f+3]=X;data[f+4]=Y;data[f+5]=Z;
   }
  }
  const joint=+$('joint').value;
  for(let i=0;i<ids.length;i++){
-  const j=ids[i],o=j*3,f=i*8,r=j*6;
+  const j=ids[i],o=j*3,f=i*11,r=j*6;
   data[f]=p[o]*k/ratio;data[f+1]=p[o+1]*k;data[f+2]=-p[o+2]*.42;
   const len=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;
   for(let a=0;a<3;a++)data[f+3+a]=.32*data[f+3+a]+.68*normals[o+a]/len;
   data[f+6]=(verts[r+3]===joint?1-verts[r+5]:0)+(verts[r+4]===joint?verts[r+5]:0);
-  data[f+7]=i%3;
+  data[f+7]=i%3;data.set(colors[pigments[j]],f+8);
  }
  gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniform1i(gl.getUniformLocation(program,'wire'),+on('wire'));gl.uniform1i(gl.getUniformLocation(program,'heat'),+on('weights'));
@@ -156,14 +207,14 @@ function draw(){
   }
  }
 }
-const views=[...$('views').querySelectorAll('button')];
+const views=[...$('views').querySelectorAll('button:not(#focus)')];
 views.forEach((b,i)=>b.onclick=()=>{angle=[0,Math.PI/2,Math.PI,.65][i];pitch=i===3?.12:0;views.forEach(x=>x.classList.toggle('on',x===b));dirty=true});
 canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.012;pitch=Math.max(-1,Math.min(1,pitch+e.movementY*.01));views.forEach(x=>x.classList.remove('on'));dirty=true}};
 canvas.onwheel=e=>{e.preventDefault();$('zoom').value=+$('zoom').value-e.deltaY*.09;dirty=true};
 $('zoom').oninput=()=>dirty=true;
 function play(p){playing=p;last=performance.now();$('play').textContent=p?'Pausar':'Reproduzir';dirty=true}
-$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=4;play(!playing)};
+$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=focused?45:4;play(!playing)};
 $('clip').onchange=()=>{$('time').value=0;play(false)};
 $('time').oninput=()=>play(false);
 for(const id of ['prev','next'])$(id).onclick=()=>{play(false);$('time').value=+$('time').value+(id==='prev'?-1:1)*1000/(60*api.duration(+$('clip').value))};
