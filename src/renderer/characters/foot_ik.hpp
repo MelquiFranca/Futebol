@@ -70,8 +70,8 @@ inline float foot_clearance(const RigPose& p,bool left){
  auto l=leg_chain(left);
  // Conservative sole samples in ankle-local coordinates, including toe tip.
  const V3 points[]={{-.065f,-.09f,0},{.15f,-.09f,0},{.20f,-.065f,0}};
- float y=p.position(l.toe).y-.035f*p.bind.scale;
- for(auto v:points){float h=transform_point(p.global[l.ankle],v*p.bind.scale).y;if(h<y)y=h;}
+ float y=p.position(l.toe).y-.035f;
+ for(auto v:points){float h=transform_point(p.global[l.ankle],v).y;if(h<y)y=h;}
  return y;
 }
 // Bounded vertical compensation before leg IK. Only lower for a planted

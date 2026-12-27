@@ -44,6 +44,7 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
 inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
  using namespace characters;
  if(motion.speed<=.15f)return keeper?lab_clip(23):idle_clip();
+ if(motion.carrying&&!keeper)return dribble_clip();
  float lateral=motion.lateralSpeed<0?-motion.lateralSpeed:motion.lateralSpeed;
  float forward=motion.forwardSpeed<0?-motion.forwardSpeed:motion.forwardSpeed;
  if(lateral>.2f&&lateral>forward)return keeper?lab_clip(motion.lateralSpeed>0?24:25):strafe_clip(motion.lateralSpeed>0);
@@ -71,14 +72,8 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
 struct MatchMotionState {
  const characters::AnimationClip* clip=nullptr;
  characters::RigPose previous{},source{};
- struct StepFoot {
-  V3 anchor{};
-  bool ready=false, planted=false;
- } feet[2];
- Vec2 facing{1,0};
- float gaitPhase=0, strideLength=.86f, stance=.55f, pivotTime=0;
- bool inAction=false, recoveringAction=false;
- float clock=-1,fade=0,x=0,z=0,speed=0,brake=-1,actionStart=0;
+ characters::FootLock feet[2]{};
+ float clock=-1,fade=0,x=0,z=0,actionStart=0;
  Pose action{};
  MatchPoseCache cache{};
 };
@@ -86,30 +81,16 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
  
- if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
+ if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
- if(!reset&&dt>0){if(!keeper&&motion.ballMotion==BallMotion::None&&motion.strike<=0&&state.speed>2.5f&&motion.speed<state.speed-.12f&&state.brake<0)state.brake=0;else if(state.brake>=0)state.brake+=dt;if(state.brake>=brake_clip().duration||motion.speed>state.speed+.12f||motion.ballMotion!=BallMotion::None||motion.strike>0)state.brake=-1;}
- if(dt>0){
-  const float desired=(.79f+.23f*motion.speed)*shape.scale;
-  const float run=clamp((motion.speed-2.2f)/4.2f,0,1);
-  state.stance+=(.55f-.16f*run-state.stance)*clamp(dt*8,0,1);
-  state.strideLength+=(desired-state.strideLength)*clamp(dt*7,0,1);
-  const float distance=root(dx*dx+dz*dz);
-  const float headingChange=float(magnitude(facing-state.facing));
-  const float pivot=headingChange*.15f;
-  state.pivotTime=headingChange>dt*2.6f?.16f:clamp(state.pivotTime-dt,0,.16f);
-  state.gaitPhase+=(distance+pivot)/state.strideLength;
-  state.gaitPhase-=int(state.gaitPhase);
- }
- motion.phase=state.gaitPhase;
  if(auto action=match_ball_clip(motion)){if(motion.ballMotion!=BallMotion::Shield){state.action=motion;state.actionStart=motion.clock-motion.ballElapsed;}}else if(state.action.ballMotion!=BallMotion::None){auto saved=match_ball_clip(state.action);float elapsed=motion.clock-state.actionStart;state.action.ballElapsed=elapsed;if(saved&&match_ball_time(state.action,*saved)<saved->duration&&motion.strike<=0){motion.ballMotion=state.action.ballMotion;motion.ballLeft=state.action.ballLeft;motion.ballElapsed=elapsed;clip=saved;}else state.action=Pose{};}
- if(state.brake>=0&&motion.ballMotion==BallMotion::None)clip=&brake_clip();
- if(state.clip!=clip){state.recoveringAction=state.inAction;state.source=state.previous;state.fade=match_ball_clip(motion)&&motion.ballMotion!=BallMotion::Shield&&motion.ballMotion!=BallMotion::Shoulder&&motion.ballMotion!=BallMotion::Absorb&&motion.ballMotion!=BallMotion::Stagger&&motion.ballMotion!=BallMotion::Stumble&&motion.ballMotion!=BallMotion::Fall?0:.18f;state.clip=clip;if(motion.ballMotion!=BallMotion::None||motion.strike>0)for(auto& f:state.feet)f={};}
+ if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)&&motion.ballMotion!=BallMotion::Shield&&motion.ballMotion!=BallMotion::Shoulder&&motion.ballMotion!=BallMotion::Absorb&&motion.ballMotion!=BallMotion::Stagger&&motion.ballMotion!=BallMotion::Stumble&&motion.ballMotion!=BallMotion::Fall?0:.18f;state.clip=clip;if(motion.ballMotion!=BallMotion::None||motion.strike>0)for(auto& f:state.feet)f.reset();}
+ // Deceleration uses the same stride clips as acceleration. Direction
+ // changes never select a full-body braking pose.
  auto target=match_pose(motion,keeper,depth,priority||state.fade>0,&state.cache,shape);
- if(clip==&brake_clip()){target=sample_clip(*clip,state.brake);target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();}
- else if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
+ if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float phase=motion.clock/clip->duration;phase-=float(int(phase));
   target=match_sample(*clip,phase*clip->duration,animation_lod(depth,priority||state.fade>0),&state.cache);
   target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();
@@ -174,89 +155,29 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
    target.bind=shape;target.evaluate();
   }
  }
- const bool locomoting=motion.ballMotion==BallMotion::None&&motion.strike<=0;
- state.inAction=!locomoting;
- if(locomoting){
-  const float speed=motion.speed;
-  const float stance=state.stance;
-  const float scale=shape.scale;
-  const float ankleHeight=.09f*scale;
-  const float moving=clamp(speed/.65f,0,1);
-  const float fx=float(facing.x),fz=float(facing.z);
-  const Vec2 direction=unit(Vec2{motion.forwardSpeed,motion.lateralSpeed});
-  // Give the knees room to bend while the player moves over a planted foot.
-  const float run=clamp((speed-2.f)/5.f,0,1);
-  const float bob=wave(state.gaitPhase*2+.25f)*.018f*run;
-  target.rootOffset.y=(-.024f-.039f*moving+bob)*scale;
-  for(unsigned j=11;j<=16;++j)target.rotations[j]={};
-  target.rotations[23]=target.rotations[24]={};
-  target.rotations[0]=nlerp({},target.rotations[0],.25f);
-  target.evaluate();
-  const bool recovering=state.recoveringAction&&state.fade>0;
+ if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
+  float fx=float(facing.x),fz=float(facing.z);
+  bool stationary=motion.speed<=.15f;
+  float support[2]{};
+  for(unsigned i=0;i<2;++i){float phase=motion.phase+(i?.5f:0);if(phase>=1)phase-=1;bool strafe=clip==&strafe_clip(true)||clip==&strafe_clip(false);if(strafe){phase=motion.phase+(((i==0)==(clip==&strafe_clip(true)))?.5f:0);if(phase>=1)phase-=1;}float stance=strafe?.50f:motion.speed>=2.5f?.25f:.42f;support[i]=stationary?1:clamp(phase/.08f,0,1)*clamp((stance-phase)/.12f,0,1);}
+  adjust_pelvis(target,0,support[0],support[1]);
   for(unsigned i=0;i<2;++i){
-   const bool left=i==0;
-   float u=state.gaitPhase+.5f*i;
-   if(u>=1)u-=1;
-   const float swing=clamp((u-stance)/(1-stance),0,1);
-   const float ease=swing*swing*(3-2*swing);
-   const bool planted=u<stance||speed<.12f;
-   auto& foot=state.feet[i];
-   const V3 rest=shape.joint(leg_chain(left).ankle);
-   const V3 home{x+rest.x*fx-rest.z*fz,ankleHeight,z+rest.x*fz+rest.z*fx};
-   const V3 travel{float(direction.x)*fx-float(direction.z)*fz,0,
-                   float(direction.x)*fz+float(direction.z)*fx};
-   const float reach=clamp(state.strideLength*stance*.5f,0,.41f*scale)*moving;
-   const float offset=planted?reach*(1-2*clamp(u/stance,0,1)):reach*(2*ease-1);
-   V3 desired=home+travel*offset;
-   if(planted){
-    if(!foot.ready||!foot.planted)foot.anchor=desired;
-    const V3 difference=foot.anchor-desired;
-    // Let the support yield only if the player moves outside the reach of
-    // the nominal stride. During a turn, allow the ankle to follow the hip.
-    const float tolerance=(.085f+.035f*run)*scale;
-    const float distance=root(dot(difference,difference));
-    if(distance>tolerance)foot.anchor=desired+difference*(tolerance/distance);
-    const float support=clamp((stance-u)/.14f,0,1);
-    desired=desired+(foot.anchor-desired)*support;
-   }else{
-    // Swing is defined relative to the moving body. Limiting swing by a
-    // world speed let the pelvis outrun the boot in a sprint.
-    desired.y+=scale*(.082f+.145f*run)*4*swing*(1-swing)*moving;
-   }
-   foot.ready=true;foot.planted=planted;
-   const V3 delta=desired-V3{x,0,z};
-   // During a pivot release the outside edge of the plant before the
-   // ankles cross. Keep the foot under its own hip as the body turns.
-   const float sign=left?1.f:-1.f;
-   const float across=sign*clamp((-delta.x*fz+delta.z*fx)*sign,.048f*scale,.28f*scale);
-   const V3 local{clamp(delta.x*fx+delta.z*fz,-.44f*scale,.44f*scale),desired.y,across};
-   const bool solved=solve_foot(target,left,local,1,true,true);
-   const auto chain=leg_chain(left);
-   if(!reset&&dt>0){
-    for(unsigned joint=chain.hip;joint<=chain.ankle;++joint){
-     const Quat previous=state.previous.rotations[joint];
-     const Quat desired=target.rotations[joint];
-     float agreement=quat_dot(previous,desired);
-     if(agreement<0)agreement=-agreement;
-     const float distance=root(clamp(2*(1-agreement),0,2));
-     const float maxChange=(state.pivotTime>0?7.f:solved?22.f:6.f)*dt;
-     const float blend=clamp(maxChange/(distance+.00001f),0,1);
-     const float recovery=recovering?1-state.fade/.18f:1;
-     target.rotations[joint]=nlerp(previous,desired,blend*recovery);
-    }
-    target.evaluate();
-   }else if(!reset&&dt==0){
-    for(unsigned joint=chain.hip;joint<=chain.ankle;++joint)
-     target.rotations[joint]=state.previous.rotations[joint];
-    target.evaluate();
-   }
+   bool left=i==0;auto ankle=target.position(leg_chain(left).ankle);
+   V3 world{x+ankle.x*fx-ankle.z*fz,ankle.y,z+ankle.x*fz+ankle.z*fx};
+   auto& lock=state.feet[i];bool contact=support[i]>.05f;
+   if(lock.active&&leg_error(world,lock.anchor)>.16f)lock.reset();
+   // Ease out near the reach limit instead of snapping a planted foot.
+   float anchorWeight=lock.active?1-clamp((leg_error(world,lock.anchor)-.04f)/.12f,0,1):1;
+   V3 anchor=lock.update(world,contact,0);
+   FootLock local;local.active=contact;float ax=anchor.x-x,az=anchor.z-z;
+   local.anchor={ax*fx+az*fz,anchor.y,-ax*fz+az*fx};
+   ground_foot(target,left,0,local,contact,support[i]*.85f*anchorWeight);
   }
- }else for(auto& foot:state.feet)foot={};
- float low=foot_clearance(target,true),other=foot_clearance(target,false);
- if(other<low)low=other;
- if(low<0){target.rootOffset.y-=low;target.evaluate();}
- state.facing=facing;
- state.previous=target;state.speed=motion.speed;state.clock=motion.clock;state.x=x;state.z=z;return target;
+  float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;
+  if(low<0){target.rootOffset.y+=-low;target.evaluate();}
+ }else for(auto& f:state.feet)f.reset();
+ if(motion.ballMotion==BallMotion::None&&motion.strike<=0){float l=foot_clearance(target,true),r=foot_clearance(target,false),low=l<r?l:r;if(low<0){target.rootOffset.y-=low;target.evaluate();}}
+ state.previous=target;state.clock=motion.clock;state.x=x;state.z=z;return target;
 }
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
 using MatchActorMesh=MeshBuffer<500000>;

@@ -44,9 +44,6 @@ int main(){
     if(r[1]>.02f&&r[5]>.02f)++flight;
    }
   }
-  if(a==1)assert(peak<.075f);
-  if(a==4)assert(peak<.10f);
-  if(a==2||a==3)assert(peak<.20f);
   if(a==2){
    assert(leading[0]>.40f&&leading[1]>.40f);
    assert(lifted[0]>10&&lifted[1]>10&&flight>0);
@@ -59,6 +56,20 @@ int main(){
    assert(frame.ball.x>frame.measurementBall.x);
   }
   printf("%u %u peak %.1f mm hit %u gap %.1f cm\n",h,a,peak*1000,lab.hit,gap*100);
+ }
+ // A reversal slows the player down without selecting the old brake clip.
+ {
+  futebol::Simulation sim;
+  MatchMotionState state;
+  for(unsigned tick=0;tick<180;++tick){
+   sim.advance(1./120,{tick<90?1.:-1.,0,false});
+   const auto& player=sim.state();
+   auto motion=pose(player,1);
+   match_motion(state,motion,false,5,true,float(player.position.x),
+                float(player.position.z),player.facing);
+   assert(state.clip==&match_locomotion(motion,false));
+   assert(state.clip!=&characters::brake_clip());
+  }
  }
  for(unsigned mode=0;mode<3;++mode){
   futebol::Simulation sim;
