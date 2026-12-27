@@ -29,7 +29,7 @@ struct Equipment {
  void lid(const unsigned short* row,int n,unsigned part,bool flip){
   for(int j=1;j<n-1;j++)kit.emit(row[0],row[flip?j+1:j],row[flip?j:j+1],part);
  }
- void boot(int side){
+ void boot(int side,bool coarse){
   // Longitudinal stations describe heel cup, waist, metatarsals and toe spring.
   struct Station {float x,w,h,rise,bias;};
   constexpr Station last[]={{-83,10,55,3,0},{-77,32,80,1,0},{-56,48,94,0,0},
@@ -91,20 +91,21 @@ struct Equipment {
    constexpr float zs[]={29,32,34,41,32,29,30};
    float length=fit.studs==2?8:13;
    unsigned short stud[2][8];
+   int sides=coarse?4:8;
    for(int k=0;k<2;k++){
     float x=1,z=0,r=k?7.5f:11;
-    for(int j=0;j<8;j++){
+    for(int j=0;j<sides;j++){
      stud[k][j]=add({xs[i]+x*r,k?-4-length:1,sign*zs[i]*fit.breadth+z*r},side);
-     float u=.70710678f*(x-z);z=.70710678f*(x+z);x=u;
+     float u=coarse?-z:.70710678f*(x-z);z=coarse?x:.70710678f*(x+z);x=u;
     }
    }
-   for(int j=0;j<8;j++)quad(stud[0][j],stud[0][(j+1)%8],stud[1][(j+1)%8],stud[1][j],Stud,side<0);
-   lid(stud[0],8,Stud,side>0);lid(stud[1],8,Stud,side<0);
+   for(int j=0;j<sides;j++)quad(stud[0][j],stud[0][(j+1)%sides],stud[1][(j+1)%sides],stud[1][j],Stud,side<0);
+   lid(stud[0],sides,Stud,side>0);lid(stud[1],sides,Stud,side<0);
   }
  }
- void build(const Mannequin& m,GearFit config){
+ void build(const Mannequin& m,GearFit config,bool coarse=false){
   start=kit.count;scale=m.shape.scale;fit=config;
-  if(fit.boot){boot(1);boot(-1);}
+  if(fit.boot){boot(1,coarse);boot(-1,coarse);}
   bandStart=kit.count;bandRows=0;
   if(!fit.arm)return;
   // Stay on complete upper arm loops. Short sleeves end at loop 10.

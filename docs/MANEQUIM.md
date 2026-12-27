@@ -58,3 +58,21 @@ A malha da chuteira substitui a superfície visível do pé e usa os pesos do to
 Em **Faixa**, selecione o braço, a posição, a largura, as cores e a estampa. Para conferir a transferência, altere o número do capitão de 7 para 10. A faixa desaparece do atleta 7 e aparece quando o número do atleta é 10. A regra compara os números no perfil aberto e pressupõe numeração única na equipe. A integração com a escalação da partida fica para a próxima etapa.
 
 O perfil de atleta v4 inclui o bloco gear. O editor aceita perfis v1 a v3. O arquivo separado de desenho do uniforme continua independente do equipamento individual. O teste CTest player_equipment cobre 405 configurações, cada uma em seis poses, incluindo elevação do calcanhar, fechamento da faixa e limites dos buffers.
+
+## Etapa 5 — Integração com partidas
+
+No menu web, abra **Elencos · Etapa 5**, selecione uma das dez vagas e, se quiser, carregue o JSON do atleta. **Aplicar à partida** copia a aparência, o corte do uniforme e os equipamentos para a vaga. O desenho coletivo e o número do capitão valem para o time. Ao atribuir um número ocupado, os dois atletas trocam a numeração. O goleiro conserva uma paleta própria. Força e equilíbrio pertencem à escalação da sessão. Recarregar a página restaura o elenco inicial. Os arquivos individuais v4 continuam disponíveis no editor.
+
+Feche o editor e inicie **Partida 5 × 5**. Use **Ver atleta** para alternar entre os dois ângulos próximos e a TV dinâmica. A câmera acompanha a posição do jogador com orientação fixa no campo. No SDL, F11 alterna os mesmos ângulos. O SDL usa o elenco inicial em C++. As estampas com texto e a edição das dez vagas estão na versão WebGL.
+
+### Contato e movimento
+
+O comando fixa a direção no início da preparação. O passe usa dez passos de preparação, o chute e o lançamento usam quatorze. O cabeceio usa vinte e depende da altura prevista da bola. O impulso exige contato da região aproximada do pé ou da cabeça com a trajetória relativa da bola. Não há teletransporte da bola ao pé. Uma perda de posse invalida a tentativa. O primeiro contato vence e empates exatos usam a ordem das vagas. As reposições automáticas mantêm a regra específica da partida. O goleiro usa uma zona alcançável de defesa, sem simulação dos dedos.
+
+As proporções alteram a altura de contato, a largura das cápsulas e o alcance das pernas. A massa estimada altera a velocidade após colisão. Força e equilíbrio ponderam a distribuição da correção de sobreposição. A animação e a câmera não decidem o resultado. O relógio da física continua em 120 Hz.
+
+### Verificação
+
+O teste profile_contacts cobre preparação, impacto único, interceptação, bola perdida, disputa aérea, limite do goleiro, retorno do salto e força e equilíbrio isolados. Repete uma jogada a 30, 60 e 120 quadros por segundo. A malha tem espaço para 49.152 índices por vaga. A 12 m os cadarços deixam de ser desenhados e a 25 m as travas usam quatro lados. O jogador controlado e poses com o cotovelo elevado usam deformação detalhada na CPU. Os demais usam paletas de ossos na GPU.
+
+Os desenhos de camisa, faixa e detalhes de calçado são simplificados em campo. A revisão visual deve conferir a passagem entre distâncias, a transferência da faixa, o apoio do pé e a mudança de jogador durante a corrida.

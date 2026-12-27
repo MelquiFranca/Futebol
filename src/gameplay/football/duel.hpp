@@ -33,15 +33,15 @@ public:
     Vec2 to_rival=unit(challenger.position-p.position),to_ball=unit(flat(b.position)-p.position);
     return held&&dot(to_rival,to_ball)<-.20;
  }
- static void separate(State& a,State& b,const Config& c){
+ static void separate(State& a,State& b,const Config& c,Physique left={},Physique right={}){
     if(!c.collisions)return;
-    Vec2 d=b.position-a.position;double m=magnitude(d),r=2*PlayerController::radius;
+    Vec2 d=b.position-a.position;double m=magnitude(d),r=left.radius()+right.radius();
     if(m>=r)return;
     Vec2 n=m>1e-8?d*(1/m):Vec2{1,0};
-    double correction=(r-m+.00001)*.5;
-    a.position=a.position-n*correction;b.position=b.position+n*correction;
+    double share=right.resistance()/(left.resistance()+right.resistance());double correction=(r-m+.00001);
+    a.position=a.position-n*(correction*share);b.position=b.position+n*(correction*(1-share));
     double va=dot(a.velocity,n),vb=dot(b.velocity,n);
-    if(va>vb){double closing=va-vb;mark_body_contact(a,b.position,closing,va<-vb);mark_body_contact(b,a.position,closing,va>=-vb);double mean=(va+vb)*.5;a.velocity=a.velocity+n*(mean-va);b.velocity=b.velocity+n*(mean-vb);}
+    if(va>vb){double closing=va-vb;mark_body_contact(a,b.position,closing,va<-vb);mark_body_contact(b,a.position,closing,va>=-vb);double mean=(va*left.mass()+vb*right.mass())/(left.mass()+right.mass());a.velocity=a.velocity+n*(mean-va);b.velocity=b.velocity+n*(mean-vb);}
     PlayerController::bounds(a,c);PlayerController::bounds(b,c);
     // Handle one player pinned against a touchline by moving the other one away.
     if(magnitude(b.position-a.position)<r-1e-6){b.position=a.position+n*r;PlayerController::bounds(b,c);if(magnitude(b.position-a.position)<r-1e-6){a.position=b.position-n*r;PlayerController::bounds(a,c);}}

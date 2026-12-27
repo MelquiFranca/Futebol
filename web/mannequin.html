@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Futebol 2.0 · Chuteiras e braçadeira</title>
+<title>Futebol 2.0 · Elencos e equipamentos</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#ebf0f6;font:14px system-ui;--lime:#c5f678;accent-color:var(--lime)}
 header,footer,nav,.row,label{display:flex;align-items:center;gap:8px}header{height:64px;padding:0 24px;background:#11181e;border-bottom:1px solid #34404b}
@@ -23,12 +23,21 @@ details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{widt
 #bootColors input,#bandColors input{width:100%;height:27px;background:none;padding:0;border:0;cursor:pointer}
 #status{font-size:12px;color:#c5f678}#views{gap:5px}#views button{padding:8px}
 </style>
-<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　04</small><span style="flex:1"></span>Chuteiras e braçadeira</header>
+<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　05</small><span style="flex:1"></span>Elencos e equipamentos</header>
 <main><section>
 <nav id="views"><button id="feet">Chuteiras</button><button id="captainView">Faixa</button><button id="focus" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
 <div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
+<div id="squad" hidden>
+<h3>Escalação · 5 × 5</h3>
+<select id="slot" style="width:100%" aria-label="Atleta da partida"></select>
+<p>O uniforme e o número do capitão valem para o time. Números repetidos são trocados. Goleiros usam cores próprias.</p>
+<label>Força<input type="number" id="strength" min="70" max="130" value="100" style="width:72px"></label>
+<label>Equilíbrio<input type="number" id="balance" min="70" max="130" value="100" style="width:72px"></label>
+<button id="submitSlot">Aplicar à partida</button>
+<p id="slotMsg" role="status">Alterações valem nesta sessão.</p>
+</div>
 <h3>Chuteiras</h3>
 <div id="boots"></div>
 <label for="breadth">Largura <output id="sizeLabel"></output></label>
@@ -457,5 +466,34 @@ function loop(now){
  last=now;if(dirty)draw();requestAnimationFrame(loop)
 }
 new ResizeObserver(()=>{for(const c of [canvas,overlay]){c.width=c.clientWidth*2;c.height=c.clientHeight*2}dirty=true}).observe($('stage'));
-apply(presets[0]);views[0].click();requestAnimationFrame(loop);
+apply(presets[0]);views[0].click();
+if(window!==parent&&typeof parent.readSlot==='function'){
+ $('squad').hidden=false;
+ const list=$('slot');
+ function refresh(id){
+  list.replaceChildren();
+  for(let i=0;i<10;i++){
+   const p=parent.readSlot(i),k=p.kit;
+   list.add(new Option((i<5?'A':'B')+' · '+k.number+' '+k.name+(i%5?'':' · GOL')+(k.number===p.gear.captain?' · C':''),i));
+  }
+  list.value=id;
+ }
+ list.onchange=()=>{
+  const p=parent.readSlot(+list.value);
+  $('strength').value=p.strength;$('balance').value=p.balance;
+  restoreKit(p.kit);applyGear(p.gear);setIdentity(p.identity);
+  $('preset').selectedIndex=$('look').selectedIndex=3;
+  apply(p.values);updatePrint();$('slotMsg').textContent='Alterações valem nesta sessão.';
+ };
+ $('submitSlot').onclick=()=>{
+  const id=+list.value;
+  if(!parent.writeSlot(id,{strength:+$('strength').value,balance:+$('balance').value,values:values(),identity:identity(),kit:outfit(),gear:gearData()})){
+   $('slotMsg').textContent='Revise os dados do atleta.';return;
+  }
+  refresh(id);
+  $('slotMsg').textContent='Escalação atualizada. Feche para voltar ao campo.';
+ };
+ refresh(2);list.onchange();
+}
+requestAnimationFrame(loop);
 </script></html>

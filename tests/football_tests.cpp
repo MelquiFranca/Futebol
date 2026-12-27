@@ -14,13 +14,13 @@ int main(){
  fresh();s.ball().reset({3,.11,0});tick(1);check(!s.sandbox().controlled(),"no remote possession");
  fresh();s.ball().reset({.8,2,0});tick(1);check(!s.sandbox().controlled(),"no airborne capture");
  fresh();s.ball().launch({15,0,0},{});tick(1);check(!s.sandbox().controlled(),"reject fast incoming ball");
- fresh();tick(1);s.football_action(Action::Pass);tick(1);check(!s.sandbox().controlled()&&s.sandbox().passes==1&&s.ball().velocity.x>10&&s.sandbox().lock>0,"contextual pass and cooldown");
+ fresh();tick(1);s.football_action(Action::Pass);tick(11);check(!s.sandbox().controlled()&&s.sandbox().passes==1&&s.ball().velocity.x>10&&s.sandbox().lock>0,"contextual pass and cooldown");
  tick(5);check(!s.sandbox().controlled(),"no instant recapture");
- fresh();tick(1);s.football_action(Action::ShootBegin);tick(10);s.football_action(Action::ShootRelease);tick(1);double low=physics::length(s.ball().velocity);
+ fresh();tick(1);s.football_action(Action::ShootBegin);tick(10);s.football_action(Action::ShootRelease);tick(15);double low=physics::length(s.ball().velocity);
  check(s.sandbox().shots==1&&low>8&&s.ball().velocity.y>0,"short charged shot");
- fresh();tick(1);s.football_action(Action::ShootBegin);tick(120);s.football_action(Action::ShootRelease);tick(1);
+ fresh();tick(1);s.football_action(Action::ShootBegin);tick(120);s.football_action(Action::ShootRelease);tick(15);
  check(s.sandbox().shots==1&&physics::length(s.ball().velocity)>low+10&&s.sandbox().last_power==1,"full charged shot");
- fresh();tick(1);s.football_action(Action::Lob);tick(1);check(s.ball().velocity.y>8&&s.sandbox().passes==1,"lofted pass");
+ fresh();tick(1);s.football_action(Action::Lob);tick(15);check(s.ball().velocity.y>8&&s.sandbox().passes==1,"lofted pass");
  fresh();s.ball().reset({3,.11,0});s.football_action(Action::Pass);tick(25);check(s.sandbox().event==Event::Miss&&s.sandbox().passes==0,"buffer expires without ball");
  fresh();tick(1);s.football_action(Action::ShootBegin);tick(12);s.pause(true);s.football_action(Action::ShootRelease);s.pause(false);tick(1);check(!s.sandbox().charging&&s.sandbox().shots==0,"pause cancels charge");
  fresh();s.ball().reset({19.8,.11,1.5});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Goal&&s.sandbox().goals==1,"full ball crossing goal");
@@ -34,7 +34,7 @@ int main(){
  for(auto action:{Action::Pass,Action::Lob}){
      fresh();tick(1);tick(36,{1,0,true});auto before=s.state().position;
      check(s.sandbox().controlled()&&magnitude(s.state().velocity)>2,"moving action precondition");
-     s.football_action(action);tick(1,{1,0,true});
+     s.football_action(action);tick(action==Action::Pass?11:15,{1,0,true});
      check(s.sandbox().passes==1&&!s.sandbox().controlled()&&s.state().position.x>before.x&&s.ball().velocity.x>8&&(action==Action::Pass||s.ball().velocity.y>8),action==Action::Pass?"sprint and pass":"sprint and lob");
  }
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;

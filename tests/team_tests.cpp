@@ -11,7 +11,7 @@ int main(){
  auto p=s.team().players[2].position;tick(120);check(magnitude(s.team().players[2].position-p)>.1,"off-ball movement");
  fresh();s.team_switch();check(s.team().active!=4&&s.team().switches==1,"manual switching");
  fresh();s.team().formation=Formation::Attacking;auto a=s.team().home(2,s.config());s.team().formation=Formation::Defensive;auto d=s.team().home(2,s.config());check(a.x>d.x,"formation shifts");s.team().formation=Formation::Balanced;
- fresh();tick(1);s.team().players[4].facing={-1,0};s.football_action(Action::Pass);tick(1);check(s.team().owner==-1&&s.team().receiver>=0&&s.team().receiver<5,"pass chooses teammate");
+ fresh();tick(1);s.team().players[4].facing={-1,0};s.football_action(Action::Pass);tick(11);check(s.team().owner==-1&&s.team().receiver>=0&&s.team().receiver<5,"pass chooses teammate");
  fresh();s.team().owner=-1;s.team().receiver=2;s.team().last_passer=4;auto q=s.team().players[2].position;s.ball().reset({q.x+.3,.11,q.z});tick(1);check(s.team().owner==2&&s.team().active==2&&s.team().completed==1,"reception and auto selection");
  fresh();s.team().auto_select=false;s.team().receiver=2;s.team().last_passer=4;q=s.team().players[2].position;s.ball().reset({q.x+.3,.11,q.z});tick(1);check(s.team().owner==2&&s.team().active==4,"manual selection option");s.team().auto_select=true;
  fresh();s.team().last_passer=4;q=s.team().players[7].position;s.ball().reset({q.x-.25,.11,q.z});tick(1);check(s.team().owner==7&&s.team().interceptions==1,"opponent interception");
@@ -27,13 +27,13 @@ int main(){
  for(auto action:{Action::Pass,Action::Lob}){
      fresh();tick(1);tick(20,{1,0,true});int active=s.team().active;auto before=s.team().players[active].position;
      check(s.team().owner==active&&magnitude(s.team().players[active].velocity)>2,"team moving action precondition");
-     s.football_action(action);tick(1,{1,0,true});
+     s.football_action(action);tick(action==Action::Pass?11:15,{1,0,true});
      check(s.team().passes_by_side[0]==1&&s.team().owner==-1&&s.team().players[active].position.x>before.x&&physics::length(s.ball().velocity)>5&&(action==Action::Pass||s.ball().velocity.y>5),action==Action::Pass?"team moving pass":"team moving lob");
  }
  // The passer may be between the ball and a backwards pass target.
  fresh();auto& t=s.team();t.owner=t.active=4;t.players[4].position={0,0};t.players[4].facing={-1,0};s.ball().reset({.2,.11,0});
  auto cfg=s.sandbox().config;cfg.pass_assist=0;s.sandbox().configure(cfg);
- t.kick(4,Action::Pass,s.sandbox(),s.ball(),s.config());tick(3);
+ t.kick(4,Action::Pass,s.sandbox(),s.ball(),s.config());tick(13);
  check(t.release_player==4&&t.release_ticks>0&&s.ball().velocity.x< -5,"pass clears own collision capsule");
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
 }

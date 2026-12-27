@@ -8,10 +8,68 @@ struct SandboxConfig {
     double control_radius=.95, control_speed=5.5, dribble_offset=.68, dribble_gain=10, sprint_offset=.28;
     double possession_speed=.88, pass_assist=.75, shot_max=29, lob_speed=17;
 };
+struct Physique {
+ double height=1.8,width=1,legs=1,strength=1,balance=1;
+ double mass()const{return 75*height/1.8*width*width;}
+ double radius()const{return PlayerController::radius*width;}
+ double resistance()const{return mass()*(.5+.25*strength+.25*balance);}
+};
+// Continuous closest approach in relative coordinates over one fixed tick.
+inline double sweep(physics::V3 a,physics::V3 b,double radius){
+ auto d=b-a;double v=dot(d,d),c=dot(a,a)-radius*radius;
+ if(c<=0)return 0;
+ if(v<1e-12)return 2;
+ double h=dot(a,d),disc=h*h-v*c;
+ if(h>=0||disc<0)return 2;
+ double root=disc>1?disc:1;
+ for(int i=0;i<20;i++)root=.5*(root+disc/root);
+ return (-h-root)/v;
+}
+struct Strike {
+ Action action=Action::None;
+ Vec2 aim{},offset{};
+ unsigned age=0,delay=0;
+ bool aerial=false;
+ double power=0,jump=0;
+ physics::V3 previous{};
+ bool busy()const{return action!=Action::None;}
+ physics::V3 center(const State& p,const Physique& body)const{
+  double phase=double(age)/delay;
+  double y=aerial?body.height-.11+jump*phase*(2-phase):.14;
+  double extension=aerial?1:clamp_value(phase,0,1);
+  auto q=p.position+offset*extension;
+  return {q.x,y,q.z};
+ }
+ bool begin(State& p,const physics::Ball& b,const Physique& body,Action a,Vec2 dir,double force,bool high){
+  if(busy()||a==Action::None)return false;
+  Vec2 delta={b.position.x-p.position.x,b.position.z-p.position.z};
+  unsigned wait=a==Action::Pass?10:14;
+  if(high){
+   wait=20;double t=wait/120.;
+   double lift=b.position.y+t*(b.velocity.y-.5*b.config.gravity*t)-(body.height-.11);
+   Vec2 prediction=delta+(Vec2{b.velocity.x,b.velocity.z}-p.velocity)*t;
+   if(lift<-.13||lift>.54||magnitude(prediction)>.46)return false;
+   jump=clamp_value(lift,0,.44);delta=prediction;
+  }
+  aerial=high;age=0;delay=wait;aim=dir;power=force;action=a;
+  offset=control::limited(delta,high?.19:.82*body.legs);
+  previous=b.position-center(p,body);
+  auto motion=high?(a==Action::ShootRelease?BallMotion::HeaderShot:BallMotion::HeaderPass):
+   a==Action::Pass?BallMotion::Pass:a==Action::Lob?BallMotion::Lob:force>=.75?BallMotion::PowerShot:BallMotion::Shot;
+  mark_ball_motion(p,motion,{b.position.x,b.position.z});p.ball_motion_ticks+=delay;p.jump=high?jump:0;
+  return true;
+ }
+ double advance(const State& p,const physics::Ball& b,const Physique& body){
+  ++age;auto next=b.position-center(p,body);
+  double hit=age>=delay?sweep(previous,next,aerial?.25:.31):2;
+  previous=next;return hit;
+ }
+};
 class Sandbox {
 public:
     bool enabled=false;
     SandboxConfig config{};
+    Strike strike{};
     Possession possession=Possession::Free;
     Event event=Event::None;
     unsigned goals=0,outs=0,passes=0,shots=0,controls=0,losses=0;
@@ -30,7 +88,7 @@ public:
     bool controlled()const{return possession==Possession::Controlled;}
     bool terminal()const{return possession==Possession::Goal||possession==Possession::Out;}
     void clear_pending(){pending=Action::None;buffer=0;aim_ready=false;pending_aim={};command_ticks=0;}
-    void cancel(){charging=false;charge_ticks=0;power=0;clear_pending();}
+    void cancel(){strike={};charging=false;charge_ticks=0;power=0;clear_pending();}
     void reset(physics::Ball& ball,bool keep_score=false){
         possession=Possession::Free;event=Event::None;lock=0;cancel();last_power=0;last_latency=0;
         if(!keep_score)goals=outs=passes=shots=controls=losses=0;
@@ -82,7 +140,7 @@ public:
         possession=Possession::Free;event=Event::Lost;++losses;lock=48;
         if(magnitude(away)>.1)b.velocity=b.velocity+xyz(unit(away)*2);
     }
-    void before(const State& p,physics::Ball& b,const Config& field,Input in,double dt=1./120){
+    void before(State& p,physics::Ball& b,const Config& field,Input in,double dt=1./120){
         if(!enabled||terminal())return;
         if(lock)--lock;
         sample_aim(in,p.facing);charge_tick();
@@ -98,7 +156,18 @@ public:
                 }
             }
         }
-        if(controlled()&&pending!=Action::None){kick(p,b,field,pending);return;}
+        if(pending!=Action::None&&!strike.busy()&&(controlled()||b.position.y>1.1)){
+            if(strike.begin(p,b,{},pending,action_aim(p.facing),last_power,!controlled()))finish_action();
+        }else if(strike.busy()){
+            bool hit=strike.advance(p,b,{})<=1;
+            if(hit&&(controlled()||strike.aerial)){
+                auto action=strike;strike={};pending_aim=action.aim;aim_ready=true;last_power=action.power;
+                kick(p,b,field,action.action);
+                if(action.aerial)b.velocity=b.velocity*.72;
+                return;
+            }
+            if(strike.age>strike.delay+3||(!controlled()&&!strike.aerial)){strike={};event=Event::Miss;}
+        }
         age_pending();
         if(controlled()){
             double pace=magnitude(p.velocity);

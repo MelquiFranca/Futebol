@@ -48,3 +48,48 @@ extern "C" {
 float game_animation_control(unsigned command,float value){auto& p=web_animation_player();switch(command){case 1:p.play();break;case 2:p.pause();break;case 3:p.stop();break;case 4:p.seek(value);break;case 5:p.set_speed(value);break;case 6:p.loop=value!=0;break;case 7:p.step(value<0?-1:1);break;case 8:p.advance(value);break;case 9:p.transition(futebol::render::characters::lab_clip(value>=0&&value<float(futebol::render::characters::lab_clip_count)?unsigned(value):0),.3f);break;}return p.time;}
 unsigned game_animation_state(){return unsigned(web_animation_player().state);}
 }
+
+// Fixed integer interchange with the embedded profile editor. No struct
+// layout or pointers to the live roster are exposed to JavaScript.
+extern "C" unsigned* game_roster(unsigned id,int write){
+ using namespace futebol::render::characters;
+ static unsigned data[59];
+ if(id>=10)return nullptr;
+ auto p=roster.players[id];auto s=roster.teams[id/5];
+ unsigned i=0;
+ auto field=[&](unsigned& value,unsigned hi,unsigned lo=0){
+  if(write){if(data[i]<lo||data[i]>hi)return false;value=data[i];}
+  else data[i]=value;
+  ++i;return true;
+ };
+ auto percent=[&](float& x,unsigned lo,unsigned hi){
+  unsigned a=unsigned(x*100+.5f);if(!field(a,hi,lo))return false;x=a*.01f;return true;
+ };
+ auto& b=p.body;auto& f=p.face;auto& k=p.cut;auto& g=p.gear;
+ if(!percent(b.height,155,210)||!percent(b.shoulders,90,110)||!percent(b.chest,88,112)||
+    !percent(b.waist,88,112)||!percent(b.arms,85,115)||!percent(b.thighs,85,112)||
+    !percent(b.calves,85,115)||!percent(b.legs,92,108)||!percent(b.reach,92,108))return nullptr;
+ float* features[]={&f.skull,&f.jaw,&f.chin,&f.eyes,&f.spacing,&f.nose,&f.mouth,&f.ears};
+ for(auto x:features)if(!percent(*x,90,110))return nullptr;
+ if(!field(f.hair,3)||!field(f.beard,3)||!field(f.brow,3))return nullptr;
+ for(auto& color:p.pigment)if(!field(color,0xffffff))return nullptr;
+ if(!field(k.shirt,1)||!field(k.base,2)||!field(k.shorts,3)||!field(k.socks,3)||
+    !field(k.sleeves,2)||!field(k.hem,2)||!field(k.fit,2)||!field(k.shortFit,2))return nullptr;
+ for(auto& color:s.color)if(!field(color,0xffffff))return nullptr;
+ unsigned studs=g.studs-1;
+ if(!field(s.pattern,2)||!field(s.badge,2)||!field(g.boot,2)||!field(studs,1)||
+    !field(g.laces,1)||!field(g.arm,2)||!field(g.width,2)||!field(g.position,2)||!field(p.style,2))return nullptr;
+ g.studs=studs+1;
+ for(auto& color:p.equipment)if(!field(color,0xffffff))return nullptr;
+ if(!percent(g.breadth,94,110)||!field(s.captain,99,1)||!field(p.number,99,1))return nullptr;
+ auto& body=game_simulation().team().bodies[id];
+ unsigned strength=unsigned(body.strength*100+.5),balance=unsigned(body.balance*100+.5);
+ if(!field(strength,130,70)||!field(balance,130,70)||i!=59)return nullptr;
+ if(write){
+  roster.assign(id,p,s);
+  body.strength=strength*.01;body.balance=balance*.01;
+  body.height=b.height;body.width=b.shoulders;body.legs=b.legs*b.height/1.8;
+ }
+ return data;
+}
+extern "C" unsigned game_roster_revision(){return futebol::render::characters::roster.revision;}

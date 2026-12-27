@@ -10,10 +10,10 @@ inline double magnitude(Vec2 a){return physics::length({a.x,0,a.z});}
 inline Vec2 unit(Vec2 a){double m=magnitude(a);return m>1e-10?a*(1/m):Vec2{};}
 inline double clamp_value(double v,double lo,double hi){return physics::bound(v,lo,hi);}
 struct Input { double x{},z{}; bool sprint{}; };
-enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive, Shield, Shoulder, Absorb, Stagger, Stumble, Fall };
+enum class BallMotion : unsigned { None, Pass, Shot, PowerShot, Lob, Receive, StandingTackle, SlidingTackle, KeeperLow, KeeperHigh, KeeperDive, Shield, Shoulder, Absorb, Stagger, Stumble, Fall, HeaderPass, HeaderShot };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
-    unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;
+    unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;double jump=0;
     double stride{},previous_stride{};
 };
 inline bool tackling_motion(const State& s){return s.ball_motion_ticks&&(s.ball_motion==BallMotion::StandingTackle||s.ball_motion==BallMotion::SlidingTackle);}

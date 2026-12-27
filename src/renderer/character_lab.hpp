@@ -2,6 +2,7 @@
 #include "renderer/characters/silhouette.hpp"
 #include "renderer/characters/skinning.hpp"
 #include "renderer/characters/animation_player.hpp"
+#include "renderer/characters/roster.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
 inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
@@ -38,7 +39,7 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
  // Both participants use the same elapsed collision clock and authored seconds.
  if(match_body_action(m.ballMotion))return clamp(m.ballElapsed,0,c.duration);
  float contact=keeper_catch(c)?c.duration*.5f:m.ballMotion==BallMotion::StandingTackle?standing_tackle_contact_time:m.ballMotion==BallMotion::SlidingTackle?sliding_tackle_contact_time:m.ballMotion==BallMotion::Pass?pass_contact_time:m.ballMotion==BallMotion::Receive?reception_contact_time:m.ballMotion==BallMotion::Shot?shot_contact_time:power_shot_contact_time;
- return clamp(contact+m.ballElapsed,contact,c.duration);
+ return clamp(contact+m.ballElapsed,0,c.duration);
 }
 inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
  using namespace characters;
@@ -52,7 +53,7 @@ inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper
 }
 struct MatchPoseCache {const characters::AnimationClip* clip=nullptr;float time=-1;characters::RigPose pose{};unsigned evaluations=0;};
 inline characters::RigPose match_sample(const characters::AnimationClip& clip,float time,characters::AnimationLOD lod,MatchPoseCache* cache=nullptr){using namespace characters;float at=animation_sample_time(time,clip.duration,lod);if(!cache||lod==AnimationLOD::Full)return sample_clip(clip,at);if(cache->clip!=&clip||cache->time!=at){cache->clip=&clip;cache->time=at;cache->pose=sample_clip(clip,at);++cache->evaluations;}return cache->pose;}
-inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority,MatchPoseCache* cache=nullptr){
+inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool priority,MatchPoseCache* cache=nullptr,characters::BindShape shape={}){
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
  float phase=motion.phase;
@@ -61,6 +62,7 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
  if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
  auto pose=match_sample(*clip,at,lod,cache);
+ pose.bind=shape;pose.evaluate();
  if(keeper&&keeper_catch(*clip)&&lod==AnimationLOD::Full){auto b=keeper_ball_target(*clip,at);float weight=0;if(motion.hasBallTarget){auto delta=motion.ballTarget-pose.position(unsigned(Joint::Chest));float reach=1-clamp((dot(delta,delta)-.64f)/.80f,0,1);weight=reach*(1-clamp((motion.ballElapsed-.18f)/.42f,0,1));}b=b*(1-weight)+motion.ballTarget*weight;for(unsigned side=0;side<2;++side){bool left=side==0;reach_keeper_hand(pose,left,b+V3{-.035f,0,left?.095f:-.095f},1);}}
  if(motion.hasBallTarget&&lod==AnimationLOD::Full&&motion.ballElapsed<.12f&&(motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Shot||motion.ballMotion==BallMotion::PowerShot||motion.ballMotion==BallMotion::Receive||motion.ballMotion==BallMotion::Lob||motion.ballMotion==BallMotion::StandingTackle||motion.ballMotion==BallMotion::SlidingTackle)){
   bool left=motion.ballLeft;auto leg=leg_chain(left);bool medial=motion.ballMotion==BallMotion::Pass||motion.ballMotion==BallMotion::Receive;V3 offset=medial?V3{.07f,-.035f,left?-.15f:.15f}:V3{.23f,-.035f,0};auto ankle=pose.position(leg.ankle);auto point=transform_point(pose.global[leg.ankle],offset);auto delta=motion.ballTarget-point;float error=dot(delta,delta);if(error<.16f){auto candidate=pose;float weight=1-clamp(motion.ballElapsed/.12f,0,1);if(solve_foot(candidate,left,ankle+delta,weight,false)&&leg_error(transform_point(candidate.global[leg.ankle],offset),motion.ballTarget)<error&&foot_clearance(candidate,left)>=-.025f)pose=candidate;}
@@ -78,7 +80,7 @@ struct MatchMotionState {
  Pose action{};
  MatchPoseCache cache{};
 };
-inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing){
+inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool keeper,float depth,bool priority,float x,float z,Vec2 facing,characters::BindShape shape={}){
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
  
@@ -90,7 +92,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  if(auto action=match_ball_clip(motion)){if(motion.ballMotion!=BallMotion::Shield){state.action=motion;state.actionStart=motion.clock-motion.ballElapsed;}}else if(state.action.ballMotion!=BallMotion::None){auto saved=match_ball_clip(state.action);float elapsed=motion.clock-state.actionStart;state.action.ballElapsed=elapsed;if(saved&&match_ball_time(state.action,*saved)<saved->duration&&motion.strike<=0){motion.ballMotion=state.action.ballMotion;motion.ballLeft=state.action.ballLeft;motion.ballElapsed=elapsed;clip=saved;}else state.action=Pose{};}
  if(state.brake>=0&&motion.ballMotion==BallMotion::None)clip=&brake_clip();
  if(state.clip!=clip){state.source=state.previous;state.fade=match_ball_clip(motion)&&motion.ballMotion!=BallMotion::Shield&&motion.ballMotion!=BallMotion::Shoulder&&motion.ballMotion!=BallMotion::Absorb&&motion.ballMotion!=BallMotion::Stagger&&motion.ballMotion!=BallMotion::Stumble&&motion.ballMotion!=BallMotion::Fall?0:.18f;state.clip=clip;if(motion.ballMotion!=BallMotion::None||motion.strike>0)for(auto& f:state.feet)f.reset();}
- auto target=match_pose(motion,keeper,depth,priority||state.fade>0,&state.cache);
+ auto target=match_pose(motion,keeper,depth,priority||state.fade>0,&state.cache,shape);
  if(clip==&brake_clip()){target=sample_clip(*clip,state.brake);target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();}
  else if(motion.speed<=.15f&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float phase=motion.clock/clip->duration;phase-=float(int(phase));
@@ -98,6 +100,21 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
   target.rootOffset.x=0;target.rootOffset.z=0;target.evaluate();
  }
  if(state.fade>0){state.fade=clamp(state.fade-dt,0,.18f);float w=1-state.fade/.18f;target=blend_poses(state.source,target,w*w*(3-2*w));}
+ target.bind=shape;target.rootOffset.y*=shape.scale;target.evaluate();
+ if(motion.ballMotion==BallMotion::HeaderPass||motion.ballMotion==BallMotion::HeaderShot){
+  float u=motion.ballElapsed*6;
+  float airborne=clamp(1-u*u,0,1),land=clamp(1-(u-1.25f)*(u-1.25f)*10,0,1);
+  float effort=motion.ballMotion==BallMotion::HeaderShot?1:.65f;
+  target.rootOffset.y+=motion.jump*airborne-.032f*land;
+  target.rotations[2]={0,0,-.16f*effort*airborne*(1+u),1};
+  target.rotations[4]={0,0,-.09f*effort*airborne,1};
+  for(unsigned side=0;side<2;side++){
+   target.rotations[5+3*side]={0,0,.39f*airborne,1};
+   target.rotations[11+3*side]={0,0,.14f*land,1};
+   target.rotations[12+3*side]={0,0,-.30f*land-.22f*airborne,1};
+  }
+  target.evaluate();
+ }
  if(animation_lod(depth,priority)==AnimationLOD::Full&&motion.strike<=0&&motion.ballMotion==BallMotion::None){
   float fx=float(facing.x),fz=float(facing.z);
   bool stationary=motion.speed<=.15f;
@@ -123,7 +140,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  state.previous=target;state.speed=motion.speed;state.clock=motion.clock;state.x=x;state.z=z;return target;
 }
 // Cached bind meshes, CPU skinning for the existing shared match vertex stream.
-using MatchActorMesh=MeshBuffer<340000>;
+using MatchActorMesh=MeshBuffer<500000>;
 inline Mat4 matchView{};
 struct MatchSkinBatch {unsigned first,count,key;const Vertex* vertices;characters::SkinPalette palette;};
 inline MatchSkinBatch matchSkinBatches[12]{};
@@ -137,23 +154,57 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  if(active)m.ring(x,z,.72f,.085f,.035f,{1,.85f,.24f});
  // Clip W is camera-space depth for the perspective projection.
  float depth=matchView.m[3]*x+matchView.m[7]*.9f+matchView.m[11]*z+matchView.m[15];
- auto lod=characters::character_lod(depth);
- static CharacterMesh cache[2][3];static CharacterMesh resident[12];
- auto& src=cache[keeper?1:0][unsigned(lod)];
- if(!src.count){characters::Identity id{};id.keeper=keeper?1:0;characters::build_silhouette(src,id,lod,characters::bind_region<32768>);unsigned start=src.count;characters::build_hair(src,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:characters::HairStyle::Classic,characters::hair_colors[0]);characters::tag_material(src,start,characters::CharacterMaterial::Hair);characters::bind_region(src,start,characters::SkinRegion::Head,0);}
- if(src.overflow||(!matchGpuSkin&&m.count+src.count>m.capacity)){m.overflow=true;return;}
- static MatchMotionState states[12];auto animated=motion.actorId<12?match_motion(states[motion.actorId],motion,keeper,depth,active,x,z,facing):match_pose(motion,keeper,depth,active);auto palette=characters::skin_palette(animated);
- bool gpu=matchGpuSkin&&matchSkinCount<12;
- if(gpu){Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,0,z,1}};auto& batch=matchSkinBatches[matchSkinCount++];batch.first=m.count;batch.count=src.count;batch.key=(keeper?6:0)+(blue?0:3)+unsigned(lod);for(unsigned k=0;k<characters::joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);}
- auto key=(keeper?6:0)+(blue?0:3)+unsigned(lod);auto& cached=resident[key];if(gpu){matchSkinBatches[matchSkinCount-1].vertices=cached.data;if(cached.count)return;}else if(m.count+src.count>m.capacity){m.overflow=true;return;}
- for(unsigned i=0;i<src.count;++i){auto v=src.data[i];if(!gpu){unsigned packed=unsigned(v.u+.5f);auto point=characters::skin_point({v.x,v.y,v.z},{packed/32,packed%32,v.v},palette);float dx=point.x,dz=point.z;v.y=point.y;v.u=0;v.v=0;
- v.x=x+dx*float(facing.x)-dz*float(facing.z);v.z=z+dx*float(facing.z)+dz*float(facing.x);}
- if(v.material==16.f||v.material==19.f){
- // Recolor jersey and its matching sock accents, retaining neutral shorts and prints.
- bool jersey=keeper?(v.g>v.r*1.5f&&v.g>v.b*1.3f):(v.b>v.r*2.f&&v.g>v.r*1.5f);
- if(jersey){float shade=keeper?v.g/.48f:v.b/.72f;RGB c=keeper?(blue?RGB{.95f,.67f,.15f}:RGB{.65f,.28f,.85f}):(blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f});v.r=clamp(c.r*shade,0,1);v.g=clamp(c.g*shade,0,1);v.b=clamp(c.b*shade,0,1);}
+ using namespace characters;
+ unsigned id=motion.actorId<12?motion.actorId:(blue?10:11);
+ static MatchMotionState states[12];
+ static MatchBuilder builder;
+ static MeshBuffer<Kit::limit> resident[12];
+ static unsigned versions[12];
+ static CharacterLOD detail[12];
+ auto lod=character_lod(depth);
+ auto& cached=resident[id];
+ if(versions[id]!=roster.revision){
+  states[id]={};cached.clear();versions[id]=roster.revision;
  }
- if(gpu)cached.data[cached.count++]=v;else m.data[m.count++]=v;
+ auto shape=roster.players[id].body.shape();
+ auto animated=match_motion(states[id],motion,keeper,depth,active,x,z,facing,shape);
+ // Correct moving shoulders on the controlled player and in high arm poses.
+ bool corrected=active||animated.position(6).y>animated.position(5).y||
+                animated.position(9).y>animated.position(8).y;
+ bool gpu=matchGpuSkin&&!corrected&&matchSkinCount<12;
+ if(gpu&&detail[id]!=lod){cached.clear();detail[id]=lod;}
+ if(gpu&&!cached.count){
+  builder.prepare(id,lod==CharacterLOD::Far);
+  RigPose rest{};rest.bind=shape;rest.evaluate();
+  builder.deform(rest,false);builder.emit(cached,blue,keeper,lod!=CharacterLOD::Full);
+ }
+ if(cached.overflow){m.overflow=true;return;}
+ if(gpu){
+  auto palette=skin_palette(animated);
+  float lift=0;
+  // Test the studs against the ground without skinning the entire mesh.
+  for(unsigned i=cached.count;i>0;i-=3){
+   auto v=cached.data[i-1];
+   if(v.material==17)break;
+   if(v.material!=18)continue;
+   unsigned w=unsigned(v.u);
+   float y=skin_point({v.x,v.y,v.z},{w/32,w%32,v.v},palette).y;
+   if(y< -lift)lift=-y;
+  }
+  Mat4 placement{{float(facing.x),0,float(facing.z),0,0,1,0,0,-float(facing.z),0,float(facing.x),0,x,lift,z,1}};
+  auto& batch=matchSkinBatches[matchSkinCount++];
+  batch.first=m.count;batch.count=cached.count;batch.key=id;batch.vertices=cached.data;
+  for(unsigned k=0;k<joint_count;++k)batch.palette.bones[k]=multiply(placement,palette.bones[k]);
+ }else{
+  builder.prepare(id);builder.deform(animated,true);
+  unsigned start=m.count;builder.emit(m,blue,keeper);
+  float lift=0;
+  for(unsigned i=start;i<m.count;i++)if(m.data[i].y< -lift)lift=-m.data[i].y;
+  for(unsigned i=start;i<m.count;i++){
+   auto& v=m.data[i];float dx=v.x,dz=v.z;
+   v.x=x+dx*float(facing.x)-dz*float(facing.z);
+   v.z=z+dx*float(facing.z)+dz*float(facing.x);v.y+=lift;
+  }
  }
 }
 // UV is unused by the cartoon material branch; pack two joint indices and blend

@@ -9,11 +9,13 @@ int main(){
  Simulation s;auto tick=[&](int count,Input in=Input{}){for(int i=0;i<count;++i)s.advance(Simulation::step,in);};
  auto solo=[&](){s.set_sandbox(true);s.reset();};
  solo();tick(1);s.football_action(Action::Pass);tick(1,{0,1,false});
- check(s.ball().velocity.z>10&&std::abs(s.ball().velocity.x)<.1&&s.state().facing.x>.9,"instant lateral aim while body turns");
- solo();tick(1);s.football_action(Action::Lob);tick(1,{-1,0,false});
+ check(s.sandbox().strike.busy()&&s.sandbox().passes==0&&s.state().facing.x>.9,"wind-up starts while body turns");
+ tick(10);
+ check(s.ball().velocity.z>10&&std::abs(s.ball().velocity.x)<.1,"lateral aim survives wind-up");
+ solo();tick(1);s.football_action(Action::Lob);tick(1,{-1,0,false});tick(14);
  check(s.ball().velocity.x<-10&&s.ball().velocity.y>8,"reverse lob without waiting for rotation");
- solo();tick(1);s.football_action(Action::Pass);tick(1);
- check(s.ball().velocity.x>10&&std::abs(s.ball().velocity.z)<.1&&s.sandbox().last_latency==0,"neutral direction fallback and first-tick execution");
+ solo();tick(1);s.football_action(Action::Pass);tick(11);
+ check(s.ball().velocity.x>10&&std::abs(s.ball().velocity.z)<.1&&s.sandbox().last_latency==0,"neutral direction fallback and first-tick acceptance");
  Sandbox sb;sb.enabled=true;sb.command(Action::Pass);sb.sample_aim({0,1,false},{1,0});sb.age_pending();sb.sample_aim({-1,0,false},{1,0});
  check(near(sb.pending_aim.z,1)&&sb.command_ticks==1,"buffer latches original direction");
  sb.command(Action::Lob);sb.sample_aim({-1,0,false},{1,0});check(near(sb.pending_aim.x,-1)&&sb.command_ticks==0,"new command replaces intent");
@@ -31,6 +33,7 @@ int main(){
  check(t.pass_target(4,{1,0})==2,"pass prefers unobstructed lane");
  auto cfg=s.sandbox().config;cfg.pass_assist=0;s.sandbox().configure(cfg);t.owner=4;t.active=4;t.players[4].facing={1,0};s.ball().reset({.68,.11,0});
  s.sandbox().command(Action::Pass);s.sandbox().sample_aim({0,1,false},{1,0});t.kick(4,Action::Pass,s.sandbox(),s.ball(),s.config());
+ for(int i=0;i<10;i++)t.contacts(s.sandbox(),s.ball(),s.config());
  check(t.receiver==-1&&s.ball().velocity.z>7&&std::abs(s.ball().velocity.x)<1e-6,"manual pass has no assisted receiver");
  s.reset();t.receiver=2;t.last_passer=4;t.pass_ticks=1;t.lock=30;tick(1);check(t.receiver==-1&&t.last_passer==-1,"stale receiver expires");
  solo();tick(1);s.football_action(Action::Pass);s.pause(true);s.pause(false);tick(1,{0,1,false});check(s.sandbox().passes==0&&!s.sandbox().aim_ready,"pause cancels command");
