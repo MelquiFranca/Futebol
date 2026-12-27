@@ -44,7 +44,6 @@ inline float match_ball_time(Pose m,const characters::AnimationClip& c){
 inline const characters::AnimationClip& match_locomotion(Pose motion,bool keeper){
  using namespace characters;
  if(motion.speed<=.15f)return keeper?lab_clip(23):idle_clip();
- if(motion.carrying&&!keeper)return dribble_clip();
  float lateral=motion.lateralSpeed<0?-motion.lateralSpeed:motion.lateralSpeed;
  float forward=motion.forwardSpeed<0?-motion.forwardSpeed:motion.forwardSpeed;
  if(lateral>.2f&&lateral>forward)return keeper?lab_clip(motion.lateralSpeed>0?24:25):strafe_clip(motion.lateralSpeed>0);
@@ -59,7 +58,7 @@ inline characters::RigPose match_pose(Pose motion,bool keeper,float depth,bool p
  float phase=motion.phase;
  
  float at=clamp(phase,0,1)*clip->duration;
- if(motion.carrying&&!keeper&&motion.speed>.15f){clip=&dribble_clip();at=phase*clip->duration;}if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
+ if(auto action=match_ball_clip(motion)){clip=action;at=match_ball_time(motion,*clip);}else if(motion.strike>0){clip=&strike_clip(false,true);at=shot_contact_time+motion.strike*(clip->duration-shot_contact_time);}
  auto lod=animation_lod(depth,priority);
  auto pose=match_sample(*clip,at,lod,cache);
  pose.bind=shape;pose.evaluate();
@@ -73,11 +72,11 @@ struct MatchMotionState {
  const characters::AnimationClip* clip=nullptr;
  characters::RigPose previous{},source{};
  struct StepFoot {
-  V3 world{}, takeoff{};
+  V3 anchor{};
   bool ready=false, planted=false;
  } feet[2];
  Vec2 facing{1,0};
- float gaitPhase=0, strideLength=.86f, pivotTime=0;
+ float gaitPhase=0, strideLength=.86f, stance=.55f, pivotTime=0;
  bool inAction=false, recoveringAction=false;
  float clock=-1,fade=0,x=0,z=0,speed=0,brake=-1,actionStart=0;
  Pose action{};
@@ -87,13 +86,15 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  using namespace characters;
  const AnimationClip* clip=&match_locomotion(motion,keeper);
  
- if(motion.carrying&&!keeper&&motion.speed>.15f)clip=&dribble_clip();if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
+ if(auto action=match_ball_clip(motion))clip=action;else if(motion.strike>0)clip=&strike_clip(false,true);
  float dt=motion.clock-state.clock,dx=x-state.x,dz=z-state.z;
  bool reset=!state.clip||dt<0||dt>.25f||dx*dx+dz*dz>2.25f;
  if(reset){state=MatchMotionState{};state.clip=clip;dt=0;}
  if(!reset&&dt>0){if(!keeper&&motion.ballMotion==BallMotion::None&&motion.strike<=0&&state.speed>2.5f&&motion.speed<state.speed-.12f&&state.brake<0)state.brake=0;else if(state.brake>=0)state.brake+=dt;if(state.brake>=brake_clip().duration||motion.speed>state.speed+.12f||motion.ballMotion!=BallMotion::None||motion.strike>0)state.brake=-1;}
  if(dt>0){
-  const float desired=(.73f+.18f*motion.speed)*shape.scale;
+  const float desired=(.79f+.23f*motion.speed)*shape.scale;
+  const float run=clamp((motion.speed-2.2f)/4.2f,0,1);
+  state.stance+=(.55f-.16f*run-state.stance)*clamp(dt*8,0,1);
   state.strideLength+=(desired-state.strideLength)*clamp(dt*7,0,1);
   const float distance=root(dx*dx+dz*dz);
   const float headingChange=float(magnitude(facing-state.facing));
@@ -177,14 +178,16 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
  state.inAction=!locomoting;
  if(locomoting){
   const float speed=motion.speed;
-  constexpr float stance=.54f;
+  const float stance=state.stance;
   const float scale=shape.scale;
   const float ankleHeight=.09f*scale;
   const float moving=clamp(speed/.65f,0,1);
   const float fx=float(facing.x),fz=float(facing.z);
   const Vec2 direction=unit(Vec2{motion.forwardSpeed,motion.lateralSpeed});
   // Give the knees room to bend while the player moves over a planted foot.
-  target.rootOffset.y=-(.031f+.027f*moving)*scale;
+  const float run=clamp((speed-2.f)/5.f,0,1);
+  const float bob=wave(state.gaitPhase*2+.25f)*.018f*run;
+  target.rootOffset.y=(-.024f-.039f*moving+bob)*scale;
   for(unsigned j=11;j<=16;++j)target.rotations[j]={};
   target.rotations[23]=target.rotations[24]={};
   target.rotations[0]=nlerp({},target.rotations[0],.25f);
@@ -200,46 +203,43 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
    auto& foot=state.feet[i];
    const V3 rest=shape.joint(leg_chain(left).ankle);
    const V3 home{x+rest.x*fx-rest.z*fz,ankleHeight,z+rest.x*fz+rest.z*fx};
-   if(!foot.ready){foot={home,home,true,true};}
-   V3 desired=foot.world;
-   if(planted)desired.y=ankleHeight;
-   else {
-    if(foot.planted)foot.takeoff=foot.world;
-    // Aim ahead of the character at touchdown. The takeoff point stays
-    // in world space while the player changes heading under the swing.
-    const float lead=state.strideLength*(stance*.47f+(1-u))*moving;
-    V3 landing=home+V3{float(direction.x)*fx-float(direction.z)*fz,0,
-                       float(direction.x)*fz+float(direction.z)*fx}*lead;
-    desired=foot.takeoff*(1-ease)+landing*ease;
-    desired.y=ankleHeight+(.068f+.06f*clamp(speed/8,0,1))*4*swing*(1-swing)*moving;
+   const V3 travel{float(direction.x)*fx-float(direction.z)*fz,0,
+                   float(direction.x)*fz+float(direction.z)*fx};
+   const float reach=clamp(state.strideLength*stance*.5f,0,.41f*scale)*moving;
+   const float offset=planted?reach*(1-2*clamp(u/stance,0,1)):reach*(2*ease-1);
+   V3 desired=home+travel*offset;
+   if(planted){
+    if(!foot.ready||!foot.planted)foot.anchor=desired;
+    const V3 difference=foot.anchor-desired;
+    // Let the support yield only if the player moves outside the reach of
+    // the nominal stride. During a turn, allow the ankle to follow the hip.
+    const float tolerance=(.085f+.035f*run)*scale;
+    const float distance=root(dot(difference,difference));
+    if(distance>tolerance)foot.anchor=desired+difference*(tolerance/distance);
+    const float support=clamp((stance-u)/.14f,0,1);
+    desired=desired+(foot.anchor-desired)*support;
+   }else{
+    // Swing is defined relative to the moving body. Limiting swing by a
+    // world speed let the pelvis outrun the boot in a sprint.
+    desired.y+=scale*(.082f+.145f*run)*4*swing*(1-swing)*moving;
    }
-   V3 reach=desired-home;reach.y=0;
-   const float reachLimit=.34f*scale;
-   const float radius=root(dot(reach,reach));
-   if(radius>reachLimit)desired=desired-reach*(1-reachLimit/radius);
-   if(dt>0){
-    V3 delta=desired-foot.world;
-    const float distance=root(dot(delta,delta));
-    const float limit=(3.4f+speed*.64f)*dt;
-    foot.world=foot.world+delta*(distance>limit?limit/distance:1);
-   }
-   foot.planted=planted;
-   const V3 delta=foot.world-V3{x,0,z};
+   foot.ready=true;foot.planted=planted;
+   const V3 delta=desired-V3{x,0,z};
    // During a pivot release the outside edge of the plant before the
    // ankles cross. Keep the foot under its own hip as the body turns.
    const float sign=left?1.f:-1.f;
    const float across=sign*clamp((-delta.x*fz+delta.z*fx)*sign,.048f*scale,.28f*scale);
-   const V3 local{clamp(delta.x*fx+delta.z*fz,-.32f*scale,.32f*scale),foot.world.y,across};
+   const V3 local{clamp(delta.x*fx+delta.z*fz,-.44f*scale,.44f*scale),desired.y,across};
    const bool solved=solve_foot(target,left,local,1,true,true);
    const auto chain=leg_chain(left);
-   if(!reset&&dt>0&&(!solved||recovering||state.pivotTime>0)){
+   if(!reset&&dt>0){
     for(unsigned joint=chain.hip;joint<=chain.ankle;++joint){
      const Quat previous=state.previous.rotations[joint];
      const Quat desired=target.rotations[joint];
      float agreement=quat_dot(previous,desired);
      if(agreement<0)agreement=-agreement;
      const float distance=root(clamp(2*(1-agreement),0,2));
-     const float maxChange=(solved?8.f:3.f)*dt;
+     const float maxChange=(state.pivotTime>0?7.f:solved?22.f:6.f)*dt;
      const float blend=clamp(maxChange/(distance+.00001f),0,1);
      const float recovery=recovering?1-state.fade/.18f:1;
      target.rotations[joint]=nlerp(previous,desired,blend*recovery);

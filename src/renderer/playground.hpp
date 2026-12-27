@@ -230,7 +230,15 @@ template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,
         m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
         if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
         if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
-    }else for(int i=0;i<9;++i){auto a=static_actor(i,f.half_length,f.half_width);actor(m,float(a.position.x),float(a.position.z),a.blue,false,a.blue?Vec2{1,0}:Vec2{-1,0});}
+    }else for(int i=0;i<9;++i){
+        auto a=static_actor(i,f.half_length,f.half_width);
+        Pose idle{};
+        // Reserve slot 10 for the controlled player and 11 for the duel
+        // opponent. Static actors must never overwrite their gait history.
+        idle.actorId=unsigned(i<4?i:i+1);
+        actor(m,float(a.position.x),float(a.position.z),a.blue,false,
+              a.blue?Vec2{1,0}:Vec2{-1,0},idle);
+    }
     float fx=float(facing.x),fz=float(facing.z);
     m.tri({x+fx*1.02f,.04f,z+fz*1.02f},{x+fx*.72f-fz*.17f,.04f,z+fz*.72f+fx*.17f},{x+fx*.72f+fz*.17f,.04f,z+fz*.72f-fx*.17f},{1,.85f,.24f});
     if(debug){
