@@ -10,6 +10,11 @@ struct Athlete {
 struct BodyPoint {V3 p; SkinWeight w;};
 struct BodyRing {unsigned short id[24];};
 struct Mannequin {
+ // Indexed spans let garments reuse the anatomical seams without
+ // relying on vertex numbers or inferring body regions from colour.
+ struct Band { unsigned begin,end; };
+ Band trunkBands[25],armBands[2][20],legBands[2][15];
+ unsigned footEnd[2];
  BodyPoint vertices[4096];
  unsigned short indices[32768];
  unsigned count=0,size=0;
@@ -143,7 +148,9 @@ struct Mannequin {
    }
    bool socket=i>shoulderRow&&i<shoulderRow+4;
    body[i]=ring(24,{t.x,t.y,0},t.d,t.w,w,0,1,0,0,socket);
+   unsigned begin=size;
    if(i)strip(body[i-1],body[i],24,false,socket||i==shoulderRow+4);
+   trunkBands[i]={begin,size};
   }
   cap(body[0],24,true);
   // Each thigh uses half the pelvic perimeter and the SAME four
@@ -167,6 +174,7 @@ struct Mannequin {
     {.241f,-.014f,.054f*c,.047f*c},{.146f,-.006f,.040f,.037f},
     {.095f,0,.041f,.037f},{.069f,.029f,.093f,.046f},
     {.042f,.063f,.138f,.054f},{.012f,.065f,.143f,.055f},{0,.065f,.135f,.050f}};
+   unsigned legRow=0;
    for(auto l:leg){
     auto w=region_weight({0,l.y,0},SkinRegion::Leg,side);
     if(l.y>.78f)w={0,h,.87f};
@@ -174,9 +182,12 @@ struct Mannequin {
     if(l.y<.095f)for(int j=0;j<16;j++){
      auto& v=vertices[r.id[j]];v.w=region_weight(v.p*(1/shape.scale),SkinRegion::Foot,side);
     }
+    unsigned begin=size;
     strip(prev,r,16,side<0);prev=r;
+    legBands[side<0][legRow++]={begin,size};
    }
    cap(prev,16,side<0);
+   footEnd[side<0]=size;
    // Four edges on each side of the socket form a sixteen point loop.
    unsigned sh=side>0?5:8;
    for(int j=0;j<4;j++){
@@ -219,8 +230,9 @@ struct Mannequin {
      loop.center=shape.point({.003f,l.y,side*l.z},sh);
      loop.normal=unit(V3{0,-l.w,side*l.tilt});
     }
-    row++;
+    unsigned begin=size;
     strip(prev,r,16,side<0);prev=r;
+    armBands[side<0][row++]={begin,size};
    }
    cap(prev,16,side<0);
    for(int j=0;j<5;j++){

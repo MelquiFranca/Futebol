@@ -1,11 +1,13 @@
 #include "renderer/characters/identity_mesh.hpp"
+#include "renderer/characters/kit.hpp"
 using namespace futebol::render;
 using namespace futebol::render::characters;
 namespace {
  Mannequin body;
  Portrait portrait{body,{}};
  struct Point {V3 xyz;float a,b,t;};
- Point points[4096];
+ Point points[Kit::capacity];
+ Kit kit; KitFit fit;
  V3 bones[joint_count*2];
 }
 extern "C" {
@@ -13,13 +15,20 @@ const Pigment* face(float skull,float jaw,float chin,float eyes,float spacing,fl
  portrait.f={skull,jaw,chin,eyes,spacing,nose,mouth,ears,hair,beard,brow};
  return portrait.color;
 }
+void clothing(unsigned shirt,unsigned base,unsigned shorts,unsigned socks,unsigned sleeves,unsigned hem,unsigned cut,unsigned width,unsigned reveal){
+ fit={shirt,base,shorts,socks,sleeves,hem,cut,width,reveal!=0};
+}
+const Kit::Graphic* graphics(){return kit.graphics;}
+const unsigned char* panels(){return kit.panels;}
 unsigned build(float height,float shoulders,float chest,float waist,float arms,float thighs,float calves,float legs,float reach){
  body.build({height,shoulders,chest,waist,arms,thighs,calves,legs,reach});
  portrait.start=0;portrait.build();
- return body.overflow?0:body.count;
+ kit.build(body,fit);
+ return kit.overflow?0:kit.count;
 }
-unsigned index_count(){return body.size;}
-const unsigned short* indices(){return body.indices;}
+unsigned body_count(){return body.count;}
+unsigned index_count(){return kit.size;}
+const unsigned short* indices(){return kit.indices;}
 const V3* skeleton(){return bones;}
 float duration(unsigned i){return i==45?4.f:i<lab_clip_count?lab_clip(i).duration:2.f;}
 const Point* pose(unsigned clip,float phase){
@@ -40,6 +49,7 @@ const Point* pose(unsigned clip,float phase){
   bones[2*j]=p.position(j)+V3{0,lift,0};
   bones[2*j+1]=bones[2*(j?rest_rig[j].parent:0)];
  }
+ kit.dress(body,points);
  return points;
 }
 }

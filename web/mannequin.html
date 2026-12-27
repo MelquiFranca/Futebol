@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Futebol 2.0 · Identidade facial</title>
+<title>Futebol 2.0 · Uniformes</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#ebf0f6;font:14px system-ui;--lime:#c5f678;accent-color:var(--lime)}
 header,footer,nav,.row,label{display:flex;align-items:center;gap:8px}header{height:64px;padding:0 24px;background:#11181e;border-bottom:1px solid #34404b}
@@ -16,26 +16,40 @@ aside input[type=range],aside select{width:100%}hr{border:none;border-top:1px so
 #msg{color:var(--lime);font-size:12px;margin:9px 0}#frame{width:48px}#zoom{width:78px}#joint{margin-top:8px}
 @media(max-width:800px){main{display:block}section{height:80dvh}aside{padding-bottom:40px}header small{display:none}nav,footer{padding:8px}button,select{font-size:12px;padding:7px}}
 details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{width:59%}#colors input{width:72px;background:none;border:0}#traits label{margin-top:5px}aside{padding-bottom:50px}
+#teamColors{margin:12px 0;justify-content:space-between}#teamColors input{padding:0;border:0;width:36px;height:29px;background:transparent;cursor:pointer}
+#pieces select,#pattern,#badge{width:55%;padding:6px}#surname,#number{font:inherit;background:#212d36;border:1px solid #42515c;color:white;padding:8px;border-radius:7px;width:68%}#number{width:30%}.actions{margin-top:16px}.actions button{flex:1}#save{background:#c5f678;color:#14202a}summary{cursor:pointer}
 </style>
-<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　02</small><span style="flex:1"></span>Identidade facial</header>
+<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　03</small><span style="flex:1"></span>Uniformes</header>
 <main><section>
-<nav id="views"><button id="focus" class="on" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
+<nav id="views"><button id="focus" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
 <div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
-<h3>Identidade</h3>
+<h3>Uniforme da equipe</h3>
+<select id="team" aria-label="Uniforme"><option>Titular · Rubi</option><option>Reserva · Celeste</option><option>Alternativo · Eclipse</option><option disabled>Personalizado</option></select>
+<div class="row" id="teamColors"></div>
+<details><summary>Desenho e escudo</summary>
+<label>Estampa<select id="pattern"><option>Lisa</option><option>Listras</option><option>Faixa diagonal</option></select></label>
+<label>Escudo<select id="badge"><option>Estrela</option><option>Barras</option><option>Sem escudo</option></select></label>
+<div class="row actions"><button id="saveTeam">Salvar uniforme</button><button id="loadTeam">Importar</button></div><input id="uniformFile" type="file" hidden accept=".json">
+</details>
+<h3>Atleta</h3>
+<div class="row"><input aria-label="Nome" id="surname" value="SILVA" maxlength="14"><input aria-label="Número" type="number" id="number" min="1" max="99" value="7"></div>
+<div id="pieces"></div>
+<label style="justify-content:flex-start"><input id="reveal" type="checkbox">Inspecionar pele sob o tecido</label>
+<div class="row actions"><button id="save">Salvar perfil</button><button id="load">Abrir perfil</button></div><input type="file" hidden id="file" accept=".json"><div id="msg" role="status"></div>
+<hr><details><summary>Identidade facial</summary>
 <select id="look" aria-label="Identidade"><option>01 · Clássico</option><option>02 · Barba cheia</option><option>03 · Ondulado</option><option disabled>Personalizado</option></select>
 <div id="styles"></div>
-<details open><summary>Traços do rosto</summary><div id="traits"></div></details>
+<details><summary>Traços do rosto</summary><div id="traits"></div></details>
 <details><summary>Paleta</summary><div id="colors"></div></details>
-<h3>Inspeção</h3>
+</details><h3>Inspeção</h3>
 <div class="row"><button id="wire">Malha</button><button id="bones">Rig</button><button id="weights">Pesos</button></div>
 <select id="joint" aria-label="Articulação"></select>
 <div id="legend" hidden><div style="background:linear-gradient(90deg,#152d69,#25bacc,#f6cc5e);height:5px;margin-top:10px"></div><small>0%　　　　　　　　　100%</small></div>
 <details><summary>Perfil corporal</summary>
 <select id="preset" aria-label="Perfil"><option>Atlético</option><option>Baixo · delgado</option><option>Alto · robusto</option><option disabled>Personalizado</option></select>
 <div id="sliders"></div></details><hr>
-<div class="row"><button id="save">Salvar perfil</button><button id="load">Abrir perfil</button></div><input type="file" hidden id="file" accept=".json"><div id="msg" role="status"></div>
 <small>Arraste para girar. Use a roda para aproximar.</small>
 </aside></main>
 <script>
@@ -78,7 +92,7 @@ function setIdentity([a,b,c]){
 setIdentity(looks[0]);
 $('look').onchange=()=>{setIdentity(looks[$('look').selectedIndex]);rebuild()};
 for(const x of [...measures,...controls,...paints])x.oninput=()=>{$('look').selectedIndex=3;rebuild()};
-let pigments,colors,focused=true,shoulderView=false;
+let pigments,colors,focused=false,shoulderView=false;
 $('shoulders').onclick=()=>{
  shoulderView=!shoulderView;focused=false;
  $('shoulders').classList.toggle('on',shoulderView);
@@ -86,8 +100,49 @@ $('shoulders').onclick=()=>{
  $('shadow').hidden=shoulderView;$('zoom').value=100;dirty=true;
 };
 $('focus').onclick=()=>{shoulderView=false;$('shoulders').classList.remove('on');focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
-$('shadow').hidden=true;
+$('shadow').hidden=false;
+const kits=[
+ ['#c82a37','#154739','#ffd576','#b71e32','#124837','#9f1b29',0,0],
+ ['#f5f7f9','#77c5ef','#17283b','#152438','#f1f5ff','#f7faff',1,1],
+ ['#152740','#17ac98','#fff1b7','#13253c','#152740','#102035',2,0]
+];
+const chips=['Camisa','Contraste','Número','Calção','Meião','Segunda pele'].map(name=>{
+ const x=document.createElement('input');x.type='color';x.title=name;x.setAttribute('aria-label',name);
+ $('teamColors').append(x);return x;
+});
+const options=[
+ ['Camisa','Sem camisa','Com camisa'],['Segunda pele','Sem','Manga curta','Manga longa'],
+ ['Calção','Sem','Curto','Regular','Longo'],['Meião','Sem','Baixo','Médio','Alto'],
+ ['Mangas','Curtas','Regulares','Longas'],['Barra da camisa','Curta','Regular','Longa'],
+ ['Caimento','Justo','Regular','Solto'],['Largura do calção','Justo','Regular','Solto']
+];
+const cuts=options.map(([title,...choices],i)=>{
+ const label=document.createElement('label');label.textContent=title;
+ const sel=document.createElement('select');sel.id='cut'+i;
+ choices.forEach(t=>sel.add(new Option(t)));sel.selectedIndex=[1,2,2,2,1,1,1,1][i];
+ label.append(sel);$('pieces').append(label);sel.onchange=()=>rebuild();return sel;
+});
+const teamData=()=>[...chips.map(x=>x.value),$('pattern').selectedIndex,$('badge').selectedIndex];
+const outfit=()=>({team:teamData(),cut:cuts.map(x=>x.selectedIndex),name:$('surname').value,number:Math.max(1,Math.min(99,Math.round(+$('number').value)||1))});
+function selectTeam(t){
+ chips.forEach((x,i)=>x.value=t[i]);$('pattern').selectedIndex=t[6];$('badge').selectedIndex=t[7]
+}
+function restoreKit(k,teamOnly=false){
+ if(!k||!Array.isArray(k.team)||k.team.length!==8||k.team.some((x,i)=>i<6?(typeof x!=='string'||!/^#[0-9a-f]{6}$/i.test(x)):!Number.isInteger(x)||x<0||x>2)||
+ !Array.isArray(k.cut)||k.cut.length!==8||k.cut.some((x,i)=>!Number.isInteger(x)||x<0||x>=cuts[i].length)||
+ typeof k.name!=='string'||k.name.length>14||!Number.isInteger(k.number)||k.number<1||k.number>99)throw Error();
+ selectTeam(k.team);$('team').selectedIndex=3;if(teamOnly)return;cuts.forEach((x,i)=>x.selectedIndex=k.cut[i]);
+ $('surname').value=k.name;$('number').value=k.number;
+}
+selectTeam(kits[0]);
+$('team').onchange=()=>{selectTeam(kits[$('team').selectedIndex]);updatePrint()};
+for(const x of [...chips,$('pattern'),$('badge')])x.oninput=()=>{$('team').selectedIndex=3;updatePrint()};
+$('surname').oninput=$('number').oninput=()=>updatePrint();
+$('number').onchange=()=>$('number').value=outfit().number;
+$('reveal').onchange=()=>rebuild();
+let fabric,panels;
 function rebuild(){
+ api.clothing(...cuts.map(x=>x.selectedIndex),+$('reveal').checked);
  const [params,styles,hex]=identity();
  params.forEach((v,i)=>$('perc'+i).value=v+'%');
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -97,30 +152,44 @@ function rebuild(){
 
  const v=values();v.forEach((x,i)=>$('v'+i).value=x+(i?'%':' cm'));
  n=api.build(...v.map(x=>x/100));if(!n)throw Error('Capacidade excedida');
- pigments=new Uint8Array(api.memory.buffer,ptr,n);
+ fabric=new Float32Array(api.memory.buffer,api.graphics(),n*4);panels=new Uint8Array(api.memory.buffer,api.panels(),api.index_count()/3);
+ pigments=new Uint8Array(api.memory.buffer,ptr,api.body_count());
  ids=new Uint16Array(api.memory.buffer,api.indices(),api.index_count());
- coords=new Float32Array(3*n);normals=new Float32Array(3*n);data=new Float32Array(11*ids.length);
+ coords=new Float32Array(3*n);normals=new Float32Array(3*n);data=new Float32Array(16*ids.length);
  $('meta').textContent=n+' vértices  ·  '+ids.length/3+' triângulos';dirty=true;
 }
 function apply(v){sliders.forEach((x,i)=>x.value=v[i]);rebuild()}
 $('preset').onchange=()=>apply(presets[$('preset').selectedIndex]);
-$('save').onclick=()=>{
- const a=document.createElement('a');a.download='atleta.json';
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,values:values(),identity:identity()})],{type:'application/json'}));
+function downloadProfile(filename,profile){
+ const a=document.createElement('a');a.download=filename;
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(profile)],{type:'application/json'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('save').onclick=()=>downloadProfile('atleta.json',{version:3,kit:outfit(),values:values(),identity:identity()});
+$('saveTeam').onclick=()=>downloadProfile('uniforme.json',{version:1,team:teamData()});
+$('loadTeam').onclick=()=>$('uniformFile').click();
+$('uniformFile').onchange=async e=>{
+ try{
+  const data=JSON.parse(await e.target.files[0].text());
+  if(data.version!==1)throw Error();
+  restoreKit({...outfit(),team:data.team},true);updatePrint();$('msg').textContent='Uniforme aplicado.'
+ }catch{$('msg').textContent='Uniforme inválido.'}
+ e.target.value=''
 };
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  try{const p=JSON.parse(await e.target.files[0].text());
- if(![1,2].includes(p.version)||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
- if(p.version===2){
+ if(![1,2,3].includes(p.version)||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
+ if(p.version>=2){
+  if(!Array.isArray(p.identity)||p.identity.length!==3)throw Error();
   const [a,b,c]=p.identity;
   if(![a,b,c].every(Array.isArray)||a.length!==8||b.length!==3||c.length!==5||
    a.some(v=>!Number.isInteger(v)||v<90||v>110)||b.some(v=>!Number.isInteger(v)||v<0||v>3)||
    c.some(v=>typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))throw Error();
+  if(p.version===3)restoreKit(p.kit);
   setIdentity(p.identity);$('look').selectedIndex=3;
  }
- apply(p.values);$('preset').selectedIndex=3;$('msg').textContent='Perfil restaurado.'
+ apply(p.values);updatePrint();$('preset').selectedIndex=3;$('msg').textContent='Perfil restaurado.'
  }catch{$('msg').textContent='Arquivo inválido. Perfil mantido.'}e.target.value=''
 };
 const names=['Pelve','Coluna','Tórax','Pescoço','Cabeça','Ombro E','Cotovelo E','Pulso E','Ombro D','Cotovelo D','Pulso D','Quadril E','Joelho E','Tornozelo E','Quadril D','Joelho D','Tornozelo D','Palma E','Palma D','Polegar E','Polegar D','Dedos E','Dedos D','Ponta E','Ponta D'];
@@ -143,24 +212,83 @@ layout(location=0) in vec3 p;
 layout(location=1) in vec3 normal;
 layout(location=2) in float weight;
 layout(location=3) in float corner;
+layout(location=5) in vec4 rest;layout(location=6) in float panel;
+out vec4 surface;flat out int part;
 layout(location=4) in vec3 pigment;out vec3 tint;out vec3 N;out vec3 tri;out float w;
-void main(){gl_Position=vec4(p,1);tint=pigment;N=normal;w=weight;tri=vec3(corner==0.,corner==1.,corner==2.);}`);
+void main(){gl_Position=vec4(p,1);part=int(panel);surface=rest;tint=pigment;N=normal;w=weight;tri=vec3(corner==0.,corner==1.,corner==2.);}`);
 shader(gl.FRAGMENT_SHADER,`
 precision highp float;
 in vec3 tint;in vec3 N;in vec3 tri;in float w;out vec4 color;
+in vec4 surface;flat in int part;
+uniform vec3 kit[6];uniform int pattern;uniform sampler2D printMap;
+vec3 cloth(){
+ float z=surface.z,y=surface.y;
+ bool front=surface.x>0.;
+ if(part==1){
+  vec3 base=kit[0];
+  if(pattern==1&&fract((z+.032)/.128)<.5)base=kit[1];
+  if(pattern==2&&abs(y-1.255+z*.8)<.048)base=kit[1];
+  float u=(front?z:-z)/.36+.5;
+  float v=(1.448-y)/.4;
+  if(abs(surface.x)>.054&&u>0.&&u<1.&&v>0.&&v<1.){
+   vec4 ink=texture(printMap,vec2((u+(front?0.:1.))*.5,v));base=mix(base,ink.rgb,ink.a);
+  }
+  return base;
+ }
+ if(part==2)return kit[0];
+ if(part==3)return kit[5];
+ if(part==4){
+  if(surface.w>.77)return kit[1];
+  if(surface.x>.063&&z<-.065&&z>-.155&&y>.745&&y<.835){
+   vec4 badgeInk=texture(printMap,vec2((136.+(z+.11)*1250.)/1024.,(118.+(.79-y)*1250.)/512.));
+   vec3 contrast=dot(kit[3],vec3(.21,.72,.07))<.45?vec3(.96):vec3(.07);
+   vec3 digits=length(kit[2]-kit[3])<.46?contrast:badgeInk.rgb;
+   return mix(kit[3],digits,badgeInk.a);
+  }
+  return kit[3];
+ }
+ if(part==5)return surface.w>.68&&surface.w<.87?kit[2]:surface.w>.48&&surface.w<.61?kit[1]:kit[4];
+ if(part==6)return kit[1];
+ return kit[1]*.92;
+}
 uniform bool wire;uniform bool heat;
 void main(){
  vec3 n=normalize(N);
  float key=max(0.,dot(n,normalize(vec3(-.65,.82,.6))));
  float edge=pow(1.-abs(n.z),3.);
- vec3 base=tint*(.62+.52*key+.10*n.y)+vec3(.085,.10,.12)*edge;
+ vec3 base=(part==0?tint:cloth())*(.62+.52*key+.10*n.y)+vec3(.085,.10,.12)*edge;
  if(heat)base=mix(mix(vec3(.08,.17,.41),vec3(.14,.73,.8),min(1.,w*2.)),vec3(.97,.8,.37),max(0.,w*2.-1.))*(.8+.25*key);
  if(wire){vec3 d=smoothstep(vec3(0.),fwidth(tri)*1.1,tri);base=mix(vec3(.04,.1,.13),base,min(d.x,min(d.y,d.z)));}
  color=vec4(base,1);
 }`);
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-[0,3,6,7,8].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,(i<2||i===4)?3:1,gl.FLOAT,false,44,o*4)});
+[0,3,6,7,8,11,15].forEach((o,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===5?4:(i<2||i===4)?3:1,gl.FLOAT,false,64,o*4)});
+const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;
+const ink=atlas.getContext('2d'),tex=gl.createTexture();
+function updatePrint(){
+ const {name,number,team:t}=outfit();
+ ink.clearRect(0,0,1024,512);ink.textAlign='center';ink.textBaseline='middle';
+ function text(s,x,y,size,w){
+  ink.font='900 '+size+'px Arial';ink.lineWidth=Math.max(2,size*.025);ink.strokeStyle=t[3];ink.fillStyle=t[2];
+  ink.strokeText(s,x,y,w);ink.fillText(s,x,y,w)
+ }
+ text(name.toUpperCase(),768,103,45,322);text(number,768,262,250,295);
+ text(number,136,118,62,90);
+ if(t[7]!==2){
+  ink.save();ink.translate(379,110);
+  ink.beginPath();ink.moveTo(-35,-31);ink.lineTo(35,-31);ink.lineTo(32,12);ink.lineTo(0,38);ink.lineTo(-32,12);ink.closePath();
+  ink.fillStyle=t[1];ink.fill();ink.lineWidth=5;ink.strokeStyle=t[2];ink.stroke();
+  if(!t[7])text('★',0,0,44,50);
+  else{ink.fillStyle=t[2];for(let i=-1;i<=1;i++)ink.fillRect(i*14-4,-20,8,34)}
+  ink.restore();
+ }
+ gl.uniform3fv(gl.getUniformLocation(program,'kit[0]'),new Float32Array(t.slice(0,6).flatMap(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255))));
+ gl.uniform1i(gl.getUniformLocation(program,'pattern'),t[6]);
+ gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+ gl.generateMipmap(gl.TEXTURE_2D);dirty=true;
+}
+updatePrint();
 const overlay=$('overlay'),ctx=overlay.getContext('2d');
 function draw(){
  dirty=false;
@@ -185,12 +313,12 @@ function draw(){
   const l=Math.hypot(X,Y,Z)||1;X/=l;Y/=l;Z/=l;
   for(let j=0;j<3;j++){
    const o=ids[i+j]*3;normals[o]+=X;normals[o+1]+=Y;normals[o+2]+=Z;
-   const f=(i+j)*11;data[f+3]=X;data[f+4]=Y;data[f+5]=Z;
+   const f=(i+j)*16;data[f+3]=X;data[f+4]=Y;data[f+5]=Z;
   }
  }
  const joint=+$('joint').value;
  for(let i=0;i<ids.length;i++){
-  const j=ids[i],o=j*3,f=i*11,r=j*6;
+  const j=ids[i],o=j*3,f=i*16,r=j*6;
   data[f]=p[o]*k/ratio;data[f+1]=p[o+1]*k;data[f+2]=-p[o+2]*.42;
   const len=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;
   const cervical=verts[r+3]===3||verts[r+4]===3;
@@ -198,7 +326,9 @@ function draw(){
   const facet=cervical?.035:deltoid?.075:.32;
   for(let a=0;a<3;a++)data[f+3+a]=facet*data[f+3+a]+(1-facet)*normals[o+a]/len;
   data[f+6]=(verts[r+3]===joint?1-verts[r+5]:0)+(verts[r+4]===joint?verts[r+5]:0);
-  data[f+7]=i%3;data.set(colors[pigments[j]],f+8);
+  data[f+7]=i%3;data.set(colors[pigments[j]]||colors[0],f+8);
+  for(let b=0;b<4;b++)data[f+11+b]=fabric[4*j+b];
+  data[f+15]=panels[Math.floor(i/3)];
  }
  gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniform1i(gl.getUniformLocation(program,'wire'),+on('wire'));gl.uniform1i(gl.getUniformLocation(program,'heat'),+on('weights'));
