@@ -19,8 +19,8 @@ select{display:block;width:100%;padding:8px;background:#293d3e;color:inherit;bor
 <label>Direção <output id="azimuthout">0</output>°<input type="range" id="azimuth" min="-180" max="180" value="0" step="5"></label>
 <label>Efeito <output id="spinout">0</output> rad/s<input type="range" id="spin" min="-80" max="80" value="0" step="5"></label>
 <label>Gravidade <output id="gravityout">9.81</output> m/s²<input type="range" id="gravity" min="0" max="20" value="9.81" step=".01"></label>
-<label>Restituição <output id="bounceout">0.55</output><input type="range" id="bounce" min="0" max=".95" value=".55" step=".05"></label>
-<label>Resistência ao rolamento <output id="rollingout">0.45</output> m/s²<input type="range" id="rolling" min="0" max="3" value=".45" step=".05"></label>
+<label>Restituição <output id="bounceout">0.50</output><input type="range" id="bounce" min="0" max=".95" value=".50" step=".01"></label>
+<label>Resistência ao rolamento <output id="rollingout">0.90</output> m/s²<input type="range" id="rolling" min="0" max="3" value=".90" step=".01"></label>
 <label>Arrasto <output id="dragout">0.015</output> m⁻¹<input type="range" id="drag" min="0" max=".05" value=".015" step=".001"></label>
 <label>Coeficiente Magnus <output id="magnusout">0.002</output><input type="range" id="magnus" min="0" max=".01" value=".002" step=".001"></label></div><p><label><input type="checkbox" id="trail"> Mostrar trajetória real</label></p><button class="primary" id="shoot">Lançar bola</button> <button id="ballDefaults">Restaurar parâmetros</button><p id="ballDetail" aria-live="off">Bola: —</p><p>Estes botões ativam o modo de laboratório isolado. No treino, K/Espaço carrega o chute, J passa, L lança e B reinicia o lance.</p><button id="balltests">Testar física C++</button><pre id="ballResults" aria-live="polite">Testes executados em uma instância independente do WASM.</pre></section><section class="panel"><h2>Validação automatizada</h2><button id="tests" class="primary">Executar testes C++</button> <button id="stall">Simular travamento de 1 s</button><pre id="results" aria-live="polite">Os testes usam o mesmo binário WebAssembly da demonstração, em uma instância independente.</pre><p>*Ticks descartados após limitar o tempo de frame; o tempo total descartado inclui também o corte inicial. Os jogadores não selecionados ainda são estáticos. Os lançamentos de diagnóstico permanecem independentes do treino.</p></section></main><script>
 'use strict';const $=id=>document.getElementById(id), bytes=Uint8Array.from(atob('__WASM_BASE64__'),c=>c.charCodeAt(0));let api,mod,paused=false,hidden=document.hidden,last=0,frameStart=0,frames=0;const keys=new Set(),touch=new Map();let renderer;
@@ -261,10 +261,16 @@ async function footballTests(){
 }
 $('footballtests').onclick=()=>footballTests().catch(e=>{$('footballResults').textContent=String(e);$('footballResults').dataset.passed='false'});
 
-const ballValues={power:22,elevation:25,azimuth:0,spin:0,gravity:9.81,bounce:.55,rolling:.45,drag:.015,magnus:.002};
+const ballValues={power:22,elevation:25,azimuth:0,spin:0,gravity:9.81,bounce:.50,rolling:.90,drag:.015,magnus:.002};
 function ballConfig(){for(const k in ballValues)$(k+'out').value=$(k).value;api?.game_ball_config(+$('gravity').value,+$('bounce').value,+$('rolling').value,+$('drag').value,+$('magnus').value)}
 for(const k in ballValues)$(k).addEventListener('input',ballConfig);
-$('ballDefaults').onclick=()=>{for(const k in ballValues)$(k).value=ballValues[k];ballConfig()};
+function surfaceConfig(){
+ api.game_surface_set(+$('surfaceKind').value);
+ $('rolling').value=api.game_ball_rolling();
+ $('bounce').value=api.game_ball_restitution();
+ ballConfig();
+}
+$('ballDefaults').onclick=()=>{for(const k in ballValues)$(k).value=ballValues[k];if(api)surfaceConfig()};
 function ballLaunch(preset){
  if(!api||paused||hidden||menuOpen)return;if(practiceActive())footballMode(false);ballConfig();
  let p=[2,.11,0],v,spin=0;
@@ -421,7 +427,7 @@ function setupMenu(){
  for(let i=0;i<8;i++)$("labIdentity"+i).onchange=()=>api.game_character_identity(i,+$("labIdentity"+i).value);$("labHair").onchange=()=>api.game_character_hair(+$("labHair").value);$("labFront").onclick=()=>$("labOrbit").value=0;$("labSide").onclick=()=>$("labOrbit").value=.25;$("labBack").onclick=()=>$("labOrbit").value=.5;$("labExit").onclick=()=>setMenu(true);
  const c=$("field");let drag=null;c.addEventListener("pointerdown",e=>{if(characterLab){drag=e.pointerId;c.setPointerCapture(e.pointerId)}});c.addEventListener("pointermove",e=>{if(characterLab&&drag===e.pointerId){$("labOrbit").value=((+$("labOrbit").value+e.movementX*.003)%1+1)%1;$("labElevation").value=Math.max(-.35,Math.min(.85,+$("labElevation").value+e.movementY*.006))}});for(const event of ["pointerup","pointercancel","lostpointercapture"])c.addEventListener(event,()=>drag=null);c.addEventListener("wheel",e=>{if(characterLab){e.preventDefault();$("labZoom").value=Math.max(.65,Math.min(2.2,+$("labZoom").value-e.deltaY*.001))}},{passive:false});
 
- $('surfaceKind').onchange=()=>api.game_surface_set(+$('surfaceKind').value);
+ $('surfaceKind').onchange=surfaceConfig;
  $('materialToggle').onclick=()=>{materialEnabled=!materialEnabled;$('materialToggle').setAttribute('aria-pressed',String(materialEnabled));$('materialToggle').textContent=materialEnabled?'Texturas: ligadas':'Texturas: desligadas'};
  $('playerCamera').onclick=()=>{
   const c=$('camera');c.value=c.value==='5'?'6':c.value==='6'?'3':'5';

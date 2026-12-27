@@ -12,9 +12,16 @@ void Simulation::configure(Config v) noexcept {
     state_.previous=state_.position;
 }
 void Simulation::pause(bool value) noexcept { if(paused_!=value){paused_=value;if(value){sandbox_.cancel();duel_.cancel();team_.cancel();} accumulator_=0; state_.previous=state_.position; state_.previous_facing=state_.facing; ball_.previous=ball_.position;ball_.previous_rotation=ball_.rotation;duel_.rival.previous=duel_.rival.position;duel_.rival.previous_facing=duel_.rival.facing;for(auto& p:team_.players){p.previous=p.position;p.previous_facing=p.facing;}} }
-void Simulation::set_surface(surface::Kind kind) noexcept {surface_=kind;particles_.reset();auto p=surface::profile(kind);auto b=ball_.config;b.rolling=p.rolling;b.restitution=p.bounce;ball_.configure(b);}
+void Simulation::set_surface(surface::Kind kind) noexcept {surface_=kind;particles_.reset();auto p=surface::profile(kind);auto b=ball_.config;b.rolling=p.rolling;b.restitution=p.bounce;b.ground_friction=p.ball_friction;ball_.configure(b);}
 void Simulation::effects(unsigned ground,bool moving) noexcept {auto p=surface::profile(surface_);particles_.advance(step,p);if(!moving)return;if(team_.enabled){for(unsigned i=0;i<10;++i)particles_.player(i,team_.players[i],surface_,config_);}else{particles_.player(0,state_,surface_,config_);if(duel_.enabled)particles_.player(1,duel_.rival,surface_,config_);}particles_.ball(ball_,ground,surface_,config_);}
 void Simulation::tick(Input in) noexcept {
+    if(surface_==surface::Kind::Mixed){
+        const auto base=surface::profile(surface_);
+        const auto patch=surface::profile(surface::at(surface_,ball_.position,config_));
+        ball_.rolling_scale=patch.rolling/base.rolling;
+        ball_.bounce_scale=patch.bounce/base.bounce;
+        ball_.friction_scale=patch.ball_friction/base.ball_friction;
+    }else ball_.rolling_scale=ball_.bounce_scale=ball_.friction_scale=1;
     unsigned ground=ball_.ground_serial;bool moving=!match_.enabled||match_.playing();
     if(match_.enabled){match_.tick(team_,sandbox_,ball_,config_,in,step);sync_team_state();effects(ground,moving&&(!match_.enabled||match_.playing()));++state_.ticks;return;}
     if(team_.enabled){team_.tick(sandbox_,ball_,config_,in,step);sync_team_state();effects(ground,!sandbox_.terminal());++state_.ticks;return;}

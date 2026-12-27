@@ -15,11 +15,14 @@ struct ScaleLab {
   TurningTouch turn;
   physics::BallRotation ballRotation;
   bool cutting;
+  float ballSpeed;
+  bool grounded;
+  unsigned collisions;
  };
  Sample samples[duration+1];
  characters::MatchBuilder builder;
  unsigned clip=99,cm=0,hit=0,turnImpact=0;
- float report[41]{};
+ float report[44]{};
  float shadows[44]{};
  void prepare(unsigned action,unsigned height){
   using namespace characters;
@@ -46,8 +49,15 @@ struct ScaleLab {
   }
   if(action>=17){
    sim.ball().reset({.85,physics::Ball::radius,0});
-   if(action==17)sim.ball().launch({2.8,0,0},{});
-   else sim.ball().launch({3.5,3,0},{0,17,8});
+   if(action==17)sim.ball().launch({1.75,0,0},{});
+   else if(action==18)sim.ball().launch({3.5,3,0},{0,17,8});
+   else if(action==19){
+    sim.ball().reset({.85,.60,0});
+    sim.ball().launch({1.65,0,0},{});
+   }else{
+    sim.ball().reset({51.3,.4,3.28});
+    sim.ball().launch({7,0,2.48},{});
+   }
   }
   MatchMotionState state{};
   unsigned lastTap=0,turnHit=0;
@@ -95,7 +105,8 @@ struct ScaleLab {
    auto measured=ball;
    if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
 
-   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch,sim.ball().rotation,p.carrying&&p.turnTouch.remaining&&p.ballMotion==BallMotion::None};
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed,sim.ball().dribble_serial,lastTap,turnHit,s.turn_touch,sim.ball().rotation,p.carrying&&p.turnTouch.remaining&&p.ballMotion==BallMotion::None,
+               float(physics::length(sim.ball().velocity)),sim.ball().grounded,sim.ball().contacts};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -174,6 +185,7 @@ struct ScaleLab {
    report[38]=root(leg_error(boot.closest(gear,center,s.turn.left),center))-visual.radius;
   }
   report[39]=visual.radius;report[40]=visual.center.y;
+  report[41]=s.ballSpeed;report[42]=s.grounded?1:0;report[43]=s.collisions;
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
   out.sphere(visual.center,visual.radius,{1,.99f,.93f},true,false,&s.ballRotation);

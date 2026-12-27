@@ -5,7 +5,7 @@
 <header><div><small>FUTEBOL　 /　 CICLO 11 × 11　 /　 03</small><h1>Escala e movimento</h1></div><label><input type=checkbox id=lines checked> Medidas e pontos de apoio</label></header>
 <main><article><section id=views></section><figure><canvas id=field></canvas><canvas id=marks></canvas></figure>
 <footer><input type=range id=time min=0 max=240 value=0><button id=play>Reproduzir</button><button onclick="seek(t-1)">−1</button><button onclick="seek(t+1)">+1</button><select id=rate><option value=".25">0,25×</option><option value=".5" selected>0,5×</option><option value="1">1×</option></select><span id=stamp>Carregando…</span></footer></article>
-<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option><option>Puxada com a sola · 180°</option><option>Corte à esquerda · externo</option><option>Corte à direita · externo</option><option>Corte à esquerda · interno</option><option>Corte à direita · interno</option><option>Recepção em movimento</option><option>Passe em movimento</option><option>Chute após sprint</option><option>Bola rolando</option><option>Bola com giro no ar</option></select></label>
+<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option><option>Puxada com a sola · 180°</option><option>Corte à esquerda · externo</option><option>Corte à direita · externo</option><option>Corte à esquerda · interno</option><option>Corte à direita · interno</option><option>Recepção em movimento</option><option>Passe em movimento</option><option>Chute após sprint</option><option>Bola rolando</option><option>Bola com giro no ar</option><option>Quiques até o repouso</option><option>Colisão com a trave</option></select></label>
 <label>Altura do atleta<select id=height><option value=155>1,55 m</option><option selected value=180>1,80 m</option><option value=210>2,10 m</option></select></label>
 <div id=metrics></div><button id=impact hidden>Ir ao impulso</button><p>Em cada pé, leia a altura da trava mais baixa e o deslocamento horizontal dessa trava em 1/120 s. Até 20 mm de altura, investigue possível deslizamento.</p><p>No impulso, a folga usa a posição da bola antes de ela sair. Nos demais passos, usa a posição exibida. Valor negativo indica sobreposição.</p></aside></main>
 <script>
@@ -18,7 +18,7 @@ function draw(){
  const c=$('marks'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,g=c.getContext('2d')
  const ptr=api.game_inspect($('clip').selectedIndex,+$('height').value,t,mode,w/h)
  if(!ptr)throw Error('Falha na geração da malha')
- r=new Float32Array(api.memory.buffer,ptr,41)
+ r=new Float32Array(api.memory.buffer,ptr,44)
  renderer.draw(0,0,mode,1,false,false,0,'auto',true)
  const m=new Float32Array(api.memory.buffer,api.game_camera(),16)
  function point(x,y,z){let a=i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12];return [(1+a(0)/a(3))*w/2,(1-a(1)/a(3))*h/2]}
@@ -58,6 +58,11 @@ function draw(){
  }}
  $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt((r[31]?r[38]:r[9])*100)+' cm</b>'
  if($('clip').selectedIndex>=17||mode<=1)$('metrics').innerHTML='<div>Diâmetro físico <b>22 cm</b></div>'
+ if($('clip').selectedIndex>=17){
+  const state=r[42]?(r[41]<.025?'Em repouso':'Rolando'):'No ar';
+  $('metrics').innerHTML+='<div>Velocidade da bola <b>'+fmt(r[41])+' m/s</b></div>'+
+   '<div>Estado <b>'+state+'</b></div><div>Colisões <b>'+r[43]+'</b></div>';
+ }
  if($('clip').selectedIndex>=17||mode<=1||r[39]>r[24]+.00001)
   $('metrics').innerHTML+='<div>Diâmetro na câmera <b>'+fmt(r[39]*200)+' cm</b></div>'
  if($('clip').selectedIndex===4||($('clip').selectedIndex>=7&&$('clip').selectedIndex<17))$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'

@@ -6,12 +6,13 @@ struct Profile {
  double rolling, bounce, player_grip;
  float red,green,blue, rate, ball_rate, impact, life, size, gravity, drag;
  bool vegetation=false;
+ double ball_friction=.23;
 };
 inline constexpr Profile profile(Kind k){
  switch(k){
- case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassCircular:case Kind::GrassUniform:case Kind::Grass:return {.45,.55,1,.43f,.58f,.24f,4.5f,2.0f,3.0f,.32f,.065f,3.8f,4.5f,true};
- case Kind::Synthetic:return {.40,.58,1,.23f,.28f,.22f,1.4f,.35f,1,.25f,.038f,4.5f,4.5f};
- default:return {.45,.55,.96,.70f,.49f,.30f,5,1.8f,2.5f,.28f,.17f,1.2f,5.0f};
+ case Kind::Mixed:case Kind::GrassCross:case Kind::GrassDiagonal:case Kind::GrassChecker:case Kind::GrassCircular:case Kind::GrassUniform:case Kind::Grass:return {1.10,.48,1,.43f,.58f,.24f,4.5f,2.0f,3.0f,.32f,.065f,3.8f,4.5f,true,.29};
+ case Kind::Synthetic:return {.76,.58,1,.23f,.28f,.22f,1.4f,.35f,1,.25f,.038f,4.5f,4.5f,false,.20};
+ default:return {.90,.50,.96,.70f,.49f,.30f,5,1.8f,2.5f,.28f,.17f,1.2f,5.0f};
  }
 }
 inline bool contains(physics::V3 p,const futebol::Config& c){return physics::absolute(p.x)<=c.half_length+.4&&physics::absolute(p.z)<=c.half_width+.4;}

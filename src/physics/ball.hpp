@@ -18,8 +18,9 @@ inline double length(V3 a){
 }
 inline V3 normalized(V3 a){double n=length(a);return n>1e-12?a*(1/n):V3{};}
 struct BallConfig {
-    double gravity=9.81, restitution=.55, rolling=.45, drag=.015, magnus=.002, spin_decay=.45;
+    double gravity=9.81, restitution=.50, rolling=.90, drag=.015, magnus=.002, spin_decay=.45;
     double post_restitution=.72;
+    double ground_friction=.23;
 };
 struct Capsule { V3 a,b; double radius; };
 // Presentation orientation. It never changes collision size, spin forces
@@ -63,6 +64,8 @@ struct Ball {
     static constexpr unsigned trail_capacity=48;
     V3 position{2,radius,0}, previous{2,radius,0},velocity{},spin{};
     BallConfig config{};
+    // Ratios for local patches, applied independently of laboratory sliders.
+    double rolling_scale=1,bounce_scale=1,friction_scale=1;
     BallRotation rotation{},previous_rotation{};
     V3 trail[trail_capacity]{{2,radius,0}};
     unsigned trail_count=1,trail_head=1,trail_tick=0,contacts=0;
@@ -72,7 +75,7 @@ struct Ball {
     unsigned launch_serial=0,impact_serial=0,ground_serial=0;
     V3 ground_point{};double ground_speed=0;
     void configure(BallConfig c){
-        config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95)};
+        config={bound(c.gravity,0,20),bound(c.restitution,0,.95),bound(c.rolling,0,5),bound(c.drag,0,.1),bound(c.magnus,0,.02),bound(c.spin_decay,0,5),bound(c.post_restitution,0,.95),bound(c.ground_friction,0,1)};
     }
     void reset(V3 p={2,radius,0}){
         position={bound(p.x,-80,80),bound(p.y,radius,50),bound(p.z,-80,80)};previous=position;velocity={};spin={};rotation=previous_rotation={};last_body_hit=-1;
@@ -112,22 +115,44 @@ struct Ball {
         }
         return false;
     }
+    static V3 after_contact(V3 incoming,V3 normal,double restitution,double friction){
+        const double normalSpeed=dot(incoming,normal);
+        if(normalSpeed>=0)return incoming;
+        const V3 tangent=incoming-normal*normalSpeed;
+        const double tangentSpeed=length(tangent);
+        // Coulomb friction is limited by the normal impulse. Grazing
+        // contacts lose less sideways speed than head-on impacts.
+        const double loss=friction*(1+restitution)*(-normalSpeed);
+        const double retained=tangentSpeed>1e-9?bound(1-loss/tangentSpeed,0,1):0;
+        return tangent*retained-normal*(normalSpeed*restitution);
+    }
     void step(double dt,double half_length=pitch::halfLength,double half_width=pitch::halfWidth,const Capsule* bodies=nullptr,int body_count=0){
         if(!(dt>0&&dt<=.05))return;
         previous=position;previous_rotation=rotation;last_body_hit=-1;
+        const bool onGround=grounded&&position.y<=radius+1e-6&&velocity.y<=.05;
+        if(onGround){
+            position.y=radius;
+            velocity.y=0;
+            const double speed=length(velocity);
+            // Rolling resistance is dissipative and clamps to rest.
+            const double removed=config.rolling*rolling_scale*dt;
+            velocity=velocity*(speed>.025?bound(1-removed/speed,0,1):0);
+        }else grounded=false;
+
+        // Integrate quadratic drag along the velocity. The rational form
+        // cannot reverse the ball or add kinetic energy on a large step.
         double speed=length(velocity);
-        V3 aero=velocity*(-config.drag*speed)+cross(spin,velocity)*config.magnus;
-        if(grounded&&position.y<=radius+1e-6&&velocity.y<=.05){
-            position.y=radius;velocity.y=0;
-            // Rolling resistance is a constant deceleration in the horizontal plane.
-            double h=length({velocity.x,0,velocity.z});
-            double factor=h>1e-8?bound(1-config.rolling*dt/h,0,1):0;
-            velocity.x*=factor;velocity.z*=factor;
-            aero.y=0;
-            if(h<.015){velocity.x=velocity.z=0;}
-        }else{grounded=false;aero.y-=config.gravity;}
-        velocity=velocity+aero*dt;speed=length(velocity);if(speed>50)velocity=velocity*(50/speed);
-        spin=spin*bound(1-config.spin_decay*dt,0,1);
+        velocity=velocity*(1/(1+config.drag*speed*dt));
+        if(!onGround){
+            speed=length(velocity);
+            const auto curved=velocity+cross(spin,velocity)*(config.magnus*dt);
+            const double curvedSpeed=length(curved);
+            if(curvedSpeed>1e-9)velocity=curved*(speed/curvedSpeed);
+            velocity.y-=config.gravity*dt;
+        }
+        speed=length(velocity);
+        if(speed>50){velocity=velocity*(50/speed);speed=50;}
+        spin=spin*bound(1-(config.spin_decay+(onGround?1.6:0))*dt,0,1);
         // Match the visible goal: two posts and one crossbar per end.
         const double half_goal=pitch::postZ, height=pitch::barY, post_radius=pitch::postRadius;
         Capsule goals[6]{};
@@ -155,19 +180,20 @@ struct Ball {
             if(collider==6){
                 if(vn<-.8){++ground_serial;ground_point=position;ground_speed=-vn;}
                 position.y=radius;
-                if(vn<0){velocity.y=-vn*config.restitution;velocity.x*=.90;velocity.z*=.90;}
+                velocity=after_contact(velocity,normal,bound(config.restitution*bounce_scale,0,.95),
+                                       bound(config.ground_friction*friction_scale,0,1));
                 if(velocity.y<.30){velocity.y=0;grounded=true;}else grounded=false;
             }else{
                 // Resolve penetration, then reflect only the approaching normal component.
                 const Capsule c=collider>6?bodies[collider-7]:goals[collider];
                 V3 q=closest(position,c);position=q+normal*(radius+c.radius+.0001);
-                if(vn<0)velocity=velocity-normal*((1+(collider>6?.35:config.post_restitution))*vn);
+                velocity=after_contact(velocity,normal,collider>6?.35:config.post_restitution,collider>6?.36:.19);
                 if(velocity.y>.05)grounded=false;
             }
         }
         if(position.y<radius){position.y=radius;if(velocity.y<0)velocity.y=0;grounded=true;}
         if(absolute(position.x)>80||absolute(position.z)>80||position.y>50){reset();return;}
-        if(grounded&&length({velocity.x,0,velocity.z})<.015){velocity.x=velocity.z=0;}
+        if(grounded&&length({velocity.x,0,velocity.z})<.025){velocity={};spin={};}
         const auto travel=position-previous;
         const V3 angular=grounded?V3{travel.z/radius,0,-travel.x/radius}:spin*dt;
         rotation=(BallRotation::from_step(angular)*rotation).normalized();

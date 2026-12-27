@@ -98,7 +98,7 @@ inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,
         const double touchAdvance=(.30+.024*pace)*rollTime;
         const double lead=clamp_value((offset+.025-ahead)*.70+touchAdvance,-.32,.30);
         const Vec2 target=inside(ball+direction*(pace*rollTime+lead),field,physics::Ball::radius+.04);
-        const double friction=b.config.rolling+b.config.drag*pace*pace;
+        const double friction=b.config.rolling*b.rolling_scale+b.config.drag*pace*pace;
         velocity=limited((target-ball)*(1/rollTime)+direction*(friction*rollTime*.5),
                          pace+clamp_value(gain*.30,1.6,3.8));
     }

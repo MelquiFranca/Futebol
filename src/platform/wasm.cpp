@@ -27,6 +27,8 @@ void game_ball_config(double gravity,double restitution,double rolling,double dr
 double game_ball_x(){return sim.ball().position.x;}
 double game_ball_y(){return sim.ball().position.y;}
 double game_ball_z(){return sim.ball().position.z;}
+double game_ball_rolling(){return sim.ball().config.rolling;}
+double game_ball_restitution(){return sim.ball().config.restitution;}
 double game_ball_speed(){return futebol::physics::length(sim.ball().velocity);}
 double game_ball_vx(){return sim.ball().velocity.x;}
 double game_ball_vy(){return sim.ball().velocity.y;}

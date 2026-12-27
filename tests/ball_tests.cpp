@@ -20,6 +20,31 @@ int main(){
  b.reset({52.1,1,0});b.launch({40,0,0},{});for(int i=0;i<4;++i)b.step(dt);check(b.contacts==0&&b.position.x>52.5,"open goal mouth");
  b.reset();b.launch({10,0,0},{});for(int i=0;i<60;++i)b.step(dt);check(b.trail_count>2&&b.trail_count<=Ball::trail_capacity,"trajectory sampling");
  b.reset();check(b.trail_count==1&&close(b.position.x,2)&&close(length(b.velocity),0),"reset");
+ // Compare oblique contact with and without tangential friction.
+ const V3 incoming{8,-4,0};
+ const auto smooth=Ball::after_contact(incoming,{0,1,0},.5,0);
+ const auto rough=Ball::after_contact(incoming,{0,1,0},.5,.30);
+ check(close(smooth.x,8)&&close(rough.x,6.2)&&close(rough.y,2),
+       "impact friction removes tangential speed without altering restitution");
+ const auto glancing=Ball::after_contact({10,0,5},{-1,0,0},.72,.19);
+ check(glancing.x<0&&glancing.z<5&&length(glancing)<length({10,0,5}),
+       "post impact dissipates normal and tangential motion");
+ b.configure({0,.55,0,0,.004,0,.72});b.reset({0,2,0});
+ b.launch({10,0,0},{0,25,0});for(int i=0;i<120;++i)b.step(dt);
+ check(close(length(b.velocity),10,1e-5)&&b.position.z<-.1,"Magnus redirects without adding speed");
+ double stop[2]{};
+ for(int i=0;i<2;++i){
+  futebol::Simulation sim;
+  sim.set_surface(i?futebol::surface::Kind::Synthetic:futebol::surface::Kind::Grass);
+  sim.ball().reset({0,Ball::radius,0});sim.ball().launch({8,0,0},{});
+  for(int j=0;j<1440;++j)sim.advance(dt,{});
+  stop[i]=sim.ball().position.x;
+  check(sim.ball().grounded&&close(length(sim.ball().velocity),0)&&stop[i]>10&&stop[i]<40,
+        "a free ball comes to rest under the pitch profile");
+  for(int j=0;j<120;++j)sim.advance(dt,{});
+  check(close(sim.ball().position.x,stop[i]),"resting ball does not creep");
+ }
+ check(stop[1]>stop[0]+3,"synthetic turf rolls farther than natural grass");
  // A quarter turn advances the panels by one quarter of the circumference.
  b.configure({0,.55,0,0,0,0,.72});b.reset({0,Ball::radius,0});
  b.launch({3.141592653589793*Ball::radius/(2*dt),0,0},{});
