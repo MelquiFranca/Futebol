@@ -2,7 +2,7 @@
 #include "renderer/characters/silhouette.hpp"
 #include "renderer/characters/skinning.hpp"
 #include "renderer/characters/animation_player.hpp"
-#include "renderer/characters/roster.hpp"
+#include "renderer/characters/match_lod.hpp"
 namespace futebol::render {
 using CharacterMesh=MeshBuffer<32768>;
 inline void build_character_model(CharacterMesh& m,characters::HairStyle hair=characters::HairStyle::Classic,characters::Identity id={},characters::CharacterLOD lod=characters::CharacterLOD::Full){unsigned playerStart=m.count;characters::build_silhouette(m,id,lod);unsigned start=m.count;characters::build_hair(m,lod==characters::CharacterLOD::Far?characters::HairStyle::Buzz:hair,characters::hair_colors[id.hair<5?id.hair:0]);characters::tag_material(m,start,characters::CharacterMaterial::Hair);
@@ -158,18 +158,23 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  unsigned id=motion.actorId<12?motion.actorId:(blue?10:11);
  static MatchMotionState states[12];
  static MatchBuilder builder;
+ static MatchClusters clusters;
  static MeshBuffer<Kit::limit> resident[12];
  static unsigned versions[12];
  static CharacterLOD detail[12];
  auto lod=character_lod(depth);
  auto& cached=resident[id];
+ // Keep the finer mesh slightly longer while moving away. Never defer
+ // restoring full detail on the way back toward the camera.
+ if(cached.count&&detail[id]==CharacterLOD::Full&&depth<12.65f)lod=CharacterLOD::Full;
+ if(cached.count&&detail[id]==CharacterLOD::Medium&&depth>=25&&depth<26)lod=CharacterLOD::Medium;
  if(versions[id]!=roster.revision){
   states[id]={};cached.clear();versions[id]=roster.revision;
  }
  auto shape=roster.players[id].body.shape();
  auto animated=match_motion(states[id],motion,keeper,depth,active,x,z,facing,shape);
  // Correct moving shoulders on the controlled player and in high arm poses.
- bool corrected=active||animated.position(6).y>animated.position(5).y||
+ bool corrected=(active&&lod==CharacterLOD::Full)||animated.position(6).y>animated.position(5).y||
                 animated.position(9).y>animated.position(8).y;
  bool gpu=matchGpuSkin&&!corrected&&matchSkinCount<12;
  if(gpu&&detail[id]!=lod){cached.clear();detail[id]=lod;}
@@ -177,6 +182,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
   builder.prepare(id,lod==CharacterLOD::Far);
   RigPose rest{};rest.bind=shape;rest.evaluate();
   builder.deform(rest,false);builder.emit(cached,blue,keeper,lod!=CharacterLOD::Full);
+  if(lod!=CharacterLOD::Full)clusters.reduce(builder,cached);
  }
  if(cached.overflow){m.overflow=true;return;}
  if(gpu){
@@ -185,7 +191,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
   // Test the studs against the ground without skinning the entire mesh.
   for(unsigned i=cached.count;i>0;i-=3){
    auto v=cached.data[i-1];
-   if(v.material==17)break;
+   if(v.material==17||!roster.players[id].gear.boot)break;
    if(v.material!=18)continue;
    unsigned w=unsigned(v.u);
    float y=skin_point({v.x,v.y,v.z},{w/32,w%32,v.v},palette).y;

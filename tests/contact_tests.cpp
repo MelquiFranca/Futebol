@@ -73,15 +73,20 @@ int main(){
  REQUIRE(roster.captain(4)&&!roster.captain(2)&&roster.captain(7));
  REQUIRE(roster.players[2].number==10);
  static MatchActorMesh actors;
- unsigned counts[3]{};
- for(int i=0;i<3;i++){
-  matchView={};matchView.m[15]=i==0?11.99f:i==1?12.01f:25.01f;
+ unsigned counts[7]{};
+ constexpr float distances[]={11.99f,12.01f,13,25.01f,26.1f,24.99f,11.99f};
+ for(int i=0;i<7;i++){
+  matchView={};matchView.m[15]=distances[i];
   Pose p{};p.actorId=2;actors.clear();begin_match_skin();
   match_actor(actors,0,0,true,false,{1,0},p,false);
   end_match_skin();REQUIRE(matchSkinCount==1);
   counts[i]=matchSkinBatches[0].count;
  }
- REQUIRE(counts[0]>counts[1]&&counts[1]>counts[2]);
+ REQUIRE(counts[0]==counts[1]&&counts[2]==counts[3]);
+ REQUIRE(counts[0]>counts[2]&&counts[2]>counts[4]);
+ REQUIRE(counts[4]*2<counts[0]);
+ REQUIRE(counts[5]==counts[2]&&counts[6]==counts[0]);
+ std::cout<<"Full, medium, far "<<counts[0]<<" "<<counts[2]<<" "<<counts[4]<<"\n";
  sim.reset();tick(1);
  auto start=std::chrono::steady_clock::now();
  for(unsigned i=0;i<121;i++){
@@ -89,10 +94,18 @@ int main(){
   begin_match_skin();
   build_dynamic(actors,0,0,{},&b,1,false,{1,0},{},false,false,nullptr,&t,&sim.state(),match_actor);
   end_match_skin();
-  REQUIRE(matchSkinCount==9&&!actors.overflow);
+  REQUIRE(matchSkinCount>=9&&matchSkinCount<=10&&!actors.overflow);
+  bool seen[10]{};
   for(unsigned j=0;j<matchSkinCount;j++){
    auto& batch=matchSkinBatches[j];
-   REQUIRE(batch.key!=4&&batch.count>10000&&batch.vertices!=nullptr);
+   REQUIRE(batch.key<10&&!seen[batch.key]&&batch.vertices!=nullptr);
+   seen[batch.key]=true;
+   REQUIRE(batch.count>5000&&batch.count%3==0&&batch.count<=characters::Kit::limit);
+   if(i<7)for(unsigned k=0;k<batch.count;k++){
+    auto& v=batch.vertices[k];
+    REQUIRE(std::isfinite(v.x+v.y+v.z)&&v.u>=0&&v.u<32*characters::joint_count);
+    REQUIRE(v.v>=0&&v.v<=1);
+   }
   }
   if(i==0)start=std::chrono::steady_clock::now();
  }
