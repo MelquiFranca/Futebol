@@ -165,7 +165,7 @@ function draw(){
  $('frame').value=(phase*api.duration(clip)).toFixed(2)+' s';
  const head=new Float32Array(api.memory.buffer,api.skeleton()+8*12,3);
  function project(v,i,out,o){
-  const x=v[i]-(focused?head[0]:0),y=v[i+1]-(focused?head[1]+.018:sliders[0].value/200),z=v[i+2]-(focused?head[2]:0),dep=x*ca+z*sa;
+  const x=v[i]-(focused?head[0]:0),y=v[i+1]-(focused?head[1]+.049:sliders[0].value/200),z=v[i+2]-(focused?head[2]:0),dep=x*ca+z*sa;
   out[o]=z*ca-x*sa;out[o+1]=y*cp-dep*sp;out[o+2]=dep*cp+y*sp
  }
  for(let i=0;i<n;i++)project(verts,i*6,coords,i*3);
@@ -187,7 +187,9 @@ function draw(){
   const j=ids[i],o=j*3,f=i*11,r=j*6;
   data[f]=p[o]*k/ratio;data[f+1]=p[o+1]*k;data[f+2]=-p[o+2]*.42;
   const len=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;
-  for(let a=0;a<3;a++)data[f+3+a]=.32*data[f+3+a]+.68*normals[o+a]/len;
+  const cervical=verts[r+3]===3||verts[r+4]===3;
+  const facet=cervical?.035:.32;
+  for(let a=0;a<3;a++)data[f+3+a]=facet*data[f+3+a]+(1-facet)*normals[o+a]/len;
   data[f+6]=(verts[r+3]===joint?1-verts[r+5]:0)+(verts[r+4]===joint?verts[r+5]:0);
   data[f+7]=i%3;data.set(colors[pigments[j]],f+8);
  }

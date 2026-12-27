@@ -41,15 +41,33 @@ int main(){
    bottom=std::min(bottom,v.p.y);top=std::max(top,v.p.y);
   }
   REQUIRE(bottom==0 && std::abs(top-a.height)<1e-5f);
-  for(unsigned clip=0;clip<=lab_clip_count;clip++)for(int frame=0;frame<=20;frame++){
+  for(unsigned clip=0;clip<=lab_clip_count+1;clip++)for(int frame=0;frame<=20;frame++){
    auto p=body_pose(m.shape,clip,frame/20.f);
    if(clip==44)for(int j:{13,16,23,24})REQUIRE(leg_error(p.position(j),m.shape.joint(j))<1e-6f);
    auto palette=skin_palette(p);
+   if(clip==45){
+    // Monitor the diameters across the throat during a complete turn.
+    auto point=[&](unsigned i){auto v=m.vertices[i];return skin_point(v.p,v.w,palette);};
+    for(unsigned row=6;row<=14;row++){
+     for(unsigned j=0;j<12;j++){
+      unsigned a=24*row+j,b=a+12;
+      float restWidth=leg_error(m.vertices[a].p,m.vertices[b].p);
+      float width=leg_error(point(a),point(b));
+      REQUIRE(width>.90f*restWidth && width<1.10f*restWidth);
+      if(row>6){
+       auto lower=unit(point(a)-point(b));
+       auto upper=unit(point(a-24)-point(b-24));
+       REQUIRE(dot(lower,upper)>.97f);
+      }
+     }
+    }
+    if(frame==0 || frame==20)REQUIRE(leg_error(p.position(4),m.shape.joint(4))<1e-8f);
+   }
    for(unsigned i=0;i<m.count;i++){
     auto v=m.vertices[i];auto q=skin_point(v.p,v.w,palette);
     REQUIRE(std::isfinite(dot(q,q)) && dot(q,q)<64.f);
    }
   }
-  std::cout<<"PASS "<<a.height<<" m / "<<m.count<<" vertices / "<<m.size/3<<" triangles / 945 poses\n";
+  std::cout<<"PASS "<<a.height<<" m / "<<m.count<<" vertices / "<<m.size/3<<" triangles / 966 poses\n";
  }
 }

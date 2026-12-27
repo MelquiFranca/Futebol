@@ -52,7 +52,7 @@ struct Portrait {
   for(unsigned i=0;i<144;i++){
    auto& v=mesh.vertices[i].p;
    auto r=i/24;
-   V3 p=(v-mesh.shape.joint(4))*(1000/mesh.shape.scale);
+   V3 p=(v-mesh.shape.skullCenter())*(1000/mesh.shape.scale);
    if(r==4){p.z*=f.jaw;p.y-=3;p.x-=20*clamp(-p.x/55,0,1);}
    if(r==3)p.x-=4*clamp(p.x/60,0,1);
    if(r==5){p.z*=.9f*f.chin;p.y-=8*(f.chin-1);
@@ -64,7 +64,7 @@ struct Portrait {
     p.x+=.0024f*p.z*p.z*clamp(p.x/55,0,1);
    }
    p.z*=f.skull;
-   v=mesh.shape.joint(4)+p*(mesh.shape.scale*.001f);
+   v=mesh.shape.skullCenter()+p*(mesh.shape.scale*.001f);
   }
   paint(P::Skin);
  }
@@ -167,7 +167,7 @@ struct Portrait {
    BodyRing r{};
    for(int j=0;j<24;j++){
     int k=j<12?j:24-j;
-    auto point=[&](int ring){return (mesh.vertices[ring*24+j].p-mesh.shape.joint(4))*(1000/mesh.shape.scale);};
+    auto point=[&](int ring){return (mesh.vertices[ring*24+j].p-mesh.shape.skullCenter())*(1000/mesh.shape.scale);};
     V3 a=point(3),b=point(4),c=point(5);
     float v=clamp((k-1)/4.f,0,1);
     V3 p=row==0?b+(a-b)*v:row==1?b:row==2?c:c*.78f;

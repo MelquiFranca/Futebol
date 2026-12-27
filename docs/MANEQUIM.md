@@ -36,3 +36,9 @@ O formato JSON v2 mantém os nove parâmetros de corpo da etapa anterior. O novo
 Ao abrir um arquivo v1, o editor aplica somente as medidas do corpo e conserva o rosto atual. Ao abrir um arquivo v2 inválido, conserva a configuração anterior.
 
 A malha facial usa os seis primeiros anéis de 24 vértices da cabeça base. Os parâmetros são aplicados em coordenadas locais da cabeça antes da escala do atleta. A função de construção do corpo deve ser chamada antes de reconstruir o rosto. A suíte CTest `identity` cobre 64 combinações de seletores em três configurações de medidas e verifica índices, áreas, orientação de arestas, capacidade e distância das peças ao pivô da cabeça durante rotação.
+
+## Revisão cervical da Etapa 2
+
+A altura total e a posição de repouso do crânio foram preservadas. O manequim procedural eleva a cintura escapular em 4 cm no perfil de 1,80 m e aproxima o pivô da cabeça da base do crânio. O centro usado para gerar o rosto permanece separado do pivô de rotação. O modelo de referência mantém a configuração anterior de BindShape.
+
+No inspetor, selecione **Rotação da cabeça** e avance até 1 s ou 3 s. O ciclo de quatro segundos combina uma pequena rotação do tórax com giros de pescoço e cabeça. Os nove anéis entre mandíbula e ombros distribuem a influência entre pares de ossos vizinhos. O teste de regressão mede doze diâmetros por anel e verifica as transições em cinco perfis ao longo de todo o ciclo.

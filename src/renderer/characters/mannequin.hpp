@@ -5,7 +5,7 @@
 namespace futebol::render::characters {
 struct Athlete {
  float height=1.80f,shoulders=1,chest=1,waist=1,arms=1,thighs=1,calves=1,legs=1,reach=1;
- BindShape shape() const {return {height/(1.8f+.85f*(legs-1)),shoulders,legs,reach};}
+ BindShape shape() const {return {height/(1.8f+.85f*(legs-1)),shoulders,legs,reach,.040f};}
 };
 struct BodyPoint {V3 p; SkinWeight w;};
 struct BodyRing {unsigned short id[24];};
@@ -52,27 +52,38 @@ struct Mannequin {
  }
  void build(Athlete a){
   shape=a.shape();count=size=0;overflow=false;
-  // y, forward offset, depth and half breadth. Rows 10..14 form the armholes.
+  // y, forward offset, depth and half breadth. The socket starts at shoulderRow.
   struct Row{float y,x,d,w;};
   Row trunk[]={
    {1.80f,-.012f,.040f,.035f},{1.777f,-.01f,.089f,.074f},{1.72f,-.003f,.109f,.092f},
    {1.66f,.003f,.109f,.092f},{1.604f,.021f,.086f,.078f},{1.561f,.041f,.063f,.055f},
-   {1.548f,.012f,.062f,.053f},{1.51f,0,.059f,.055f},{1.459f,0,.070f,.067f},
-   {1.427f,0,.088f,.130f*a.shoulders},{1.398f,0,.108f,.218f*a.shoulders},
+   {1.554f,.003f,.065f,.055f},{1.544f,.001f,.064f,.055f},
+   {1.534f,0,.064f,.056f},{1.524f,-.001f,.065f,.057f},
+   {1.514f,-.002f,.066f,.059f},{1.504f,-.003f,.068f,.063f},
+   {1.494f,-.004f,.071f,.073f},{1.482f,-.004f,.077f,.095f*(.35f+.65f*a.shoulders)},
+   {1.465f,-.003f,.091f,.137f*a.shoulders},{1.398f,0,.108f,.218f*a.shoulders},
    {1.36f,.006f,.124f*a.chest,.235f*a.shoulders},{1.314f,.009f,.131f*a.chest,.225f*a.shoulders},
    {1.266f,.006f,.121f*a.chest,.205f*a.shoulders},{1.222f,0,.107f*a.chest,.181f*a.shoulders},
    {1.16f,0,.099f*a.waist,.157f*a.waist},{1.09f,0,.101f*a.waist,.146f*a.waist},
    {1.024f,-.005f,.111f,.166f*a.waist},{.967f,-.012f,.126f,.189f},
    {.915f,-.012f,.121f,.202f}};
-  BodyRing body[20];
-  for(int i=0;i<20;i++){
+  constexpr int shoulderRow=15;
+  // Neck motion shares the turn with the chest at its base and skull at its top.
+  constexpr float influence[]={.88f,.72f,.54f,.35f,.16f,0,.78f,.48f,.19f};
+  constexpr int rows=sizeof(trunk)/sizeof(Row);
+  BodyRing body[rows];
+  for(int i=0;i<rows;i++){
    auto t=trunk[i];
    SkinWeight w=region_weight({0,t.y,0},SkinRegion::Torso);
    if(i<=5)w=rigid(Joint::Head);
-   else if(i<=8)w=transition(Joint::Neck,Joint::Head,(t.y-1.50f)/.065f);
-   else if(i==9)w=transition(Joint::Chest,Joint::Neck,.32f);
-   body[i]=ring(24,{t.x,t.y,0},t.d,t.w,w,0,1,0,0,i>10&&i<14);
-   if(i)strip(body[i-1],body[i],24,false,i>10&&i<=14);
+   else if(i<shoulderRow){
+    w=i<=11?SkinWeight{3,4,influence[i-6]}:SkinWeight{2,3,influence[i-6]};
+   }else{
+    t.y+=shape.shoulderLift*skin_smooth((t.y-1.024f)/.242f);
+   }
+   bool socket=i>shoulderRow&&i<shoulderRow+4;
+   body[i]=ring(24,{t.x,t.y,0},t.d,t.w,w,0,1,0,0,socket);
+   if(i)strip(body[i-1],body[i],24,false,socket||i==shoulderRow+4);
   }
   cap(body[0],24,true);
   // Each thigh uses half the pelvic perimeter and the SAME four
@@ -83,7 +94,7 @@ struct Mannequin {
    unsigned h=side>0?11:14;
    BodyRing prev{};
    for(int j=0;j<=12;j++){
-    prev.id[j]=body[19].id[(24+side*j)%24];
+    prev.id[j]=body[rows-1].id[(24+side*j)%24];
     auto& v=vertices[prev.id[j]];
     if(j>0&&j<12)v.w={0,h,.36f*skin_smooth(side*v.p.z/(.14f*shape.scale))};
    }
@@ -110,8 +121,8 @@ struct Mannequin {
    unsigned sh=side>0?5:8;
    for(int j=0;j<4;j++){
     auto at=[&](int i,int k){return body[i].id[(24+side*k)%24];};
-    prev.id[j]=at(10,4+j);prev.id[4+j]=at(10+j,8);
-    prev.id[8+j]=at(14,8-j);prev.id[12+j]=at(14-j,4);
+    prev.id[j]=at(shoulderRow,4+j);prev.id[4+j]=at(shoulderRow+j,8);
+    prev.id[8+j]=at(shoulderRow+4,8-j);prev.id[12+j]=at(shoulderRow+4-j,4);
    }
    for(int j=0;j<16;j++)vertices[prev.id[j]].w={2,sh,j>=9&&j<=11?.14f:.34f};
    struct Arm{float y,z,d,w,tilt;};
@@ -161,6 +172,15 @@ inline RigPose body_pose(BindShape shape,unsigned clip,float phase){
   p.rotations[1]={0,0,-.25f*f,1};
   // Move the pelvis back so the ankle can level within its rotation limit.
   p.rootOffset={-.19f*f*shape.scale*shape.legScale,-.33f*f*shape.scale*shape.legScale,0};
+ }
+ if(clip==45){
+  // Ease into each glance and pause briefly. Quaternions use half-angle tangents.
+  float t=clamp(phase,0,1)*4;
+  float f=t<1?skin_smooth(t):t<2?skin_smooth(2-t):t<3?-skin_smooth(t-2):-skin_smooth(4-t);
+  float nod=skin_smooth(1-f*f)*skin_smooth(phase*5)*skin_smooth((1-phase)*5);
+  p.rotations[2]={0,.045f*f,0,1};
+  p.rotations[3]={.012f*f,.191f*f,-.024f*nod,1};
+  p.rotations[4]={-.018f*f,.252f*f,-.054f*nod+.021f*f*f,1};
  }
  p.evaluate();
  if(clip==44){

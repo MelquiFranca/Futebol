@@ -51,18 +51,27 @@ inline Quat constrain_rotation(unsigned i,Quat q){
 // A value type so copying a pose never borrows an editor profile.
 struct BindShape {
  float scale=1, shoulders=1, legScale=1, armScale=1;
+ // A shorter cervical span on the procedural model only.
+ float shoulderLift=0;
  V3 point(V3 p,unsigned i) const {
   bool arm=(i>=5&&i<=10)||(i>=17&&i<=22);
   if(arm){
    float side=p.z>0?1.f:-1.f;
    p.z=side*.256f*shoulders+(p.z-side*.256f)*armScale;
-   p.y=1.32f+(p.y-1.32f)*armScale;
+   p.y=1.32f+(p.y-1.32f)*armScale+shoulderLift;
   }
   if((i>=11&&i<=16)||i>=23) p.y+=(p.y>.09f?p.y-.09f:0)*(legScale-1);
   else p.y+=.85f*(legScale-1);
   return p*scale;
  }
- V3 joint(unsigned i)const{return point(rest_rig[i].position,i);}
+ V3 skullCenter()const{return point(rest_rig[4].position,4);}
+ V3 joint(unsigned i)const{
+  auto p=rest_rig[i].position;
+  if(i==2)p.y+=shoulderLift;
+  // Rotate the skull near its base, below the cranial centre.
+  if(i==4)p.y-=shoulderLift;
+  return point(p,i);
+ }
 };
 struct RigPose {
  BindShape bind{};

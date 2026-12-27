@@ -21,16 +21,9 @@ unsigned build(float height,float shoulders,float chest,float waist,float arms,f
 unsigned index_count(){return body.size;}
 const unsigned short* indices(){return body.indices;}
 const V3* skeleton(){return bones;}
-float duration(unsigned i){return i<lab_clip_count?lab_clip(i).duration:2.f;}
+float duration(unsigned i){return i==45?4.f:i<lab_clip_count?lab_clip(i).duration:2.f;}
 const Point* pose(unsigned clip,float phase){
  auto p=body_pose(body.shape,clip,phase);
- if(clip==45){
-  float x=phase*2-1;
-  float turn=3.1f*x*(1-x*x);
-  p.rotations[3]={0,.14f*turn,0,1};
-  p.rotations[4]={.09f*turn,.43f*turn,.17f*(1-x*x)*(1-5*x*x),1};
-  p.evaluate();
- }
  auto palette=skin_palette(p);
  float floor=100;
  for(unsigned i=0;i<body.count;i++){
