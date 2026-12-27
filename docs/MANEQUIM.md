@@ -48,3 +48,13 @@ No inspetor, selecione **Rotação da cabeça** e avance até 1 s ou 3 s. O cicl
 No inspetor, use **Ombros** e **Reproduzir** a partir de Repouso para ver a defesa alta. Compare Frente e Costas com a linha do tempo no meio do movimento. O controle de largura continua disponível, com a distância padrão entre os pivôs reduzida em 16%.
 
 A correção específica do manequim roda após a deformação pelos ossos. A função shoulders aplica a rotação progressivamente nas seções do braço e suaviza a linha central na elevação. A orientação muda sem contrair cada seção. O mapa de pesos exibe as influências originais, antes dessa correção. Ao integrar o manequim à partida, aplicar também essa correção ao caminho de renderização escolhido.
+
+## Etapa 4 — Chuteiras e braçadeira
+
+Abra **Equipamento · Etapa 4** no menu web ou use dist/mannequin.html. Em repouso, selecione **Chuteiras** e reproduza **Elevação dos calcanhares**. Na vista lateral confira a curvatura da sola, o contato das travas e a transição entre cano e meião. Compare a vista inferior com 10 travas longas e 14 curtas. A largura varia de 94% a 110%. Cano, cadarços e quatro cores são independentes.
+
+A malha da chuteira substitui a superfície visível do pé e usa os pesos do tornozelo e dos dedos. O laboratório eleva a pose quando uma trava atravessa o plano do chão. A correção é visual e preserva as poses aéreas. A braçadeira acompanha os anéis do braço após a correção dos ombros e o ajuste da manga. Com manga curta, a posição fica limitada pela barra.
+
+Em **Faixa**, selecione o braço, a posição, a largura, as cores e a estampa. Para conferir a transferência, altere o número do capitão de 7 para 10. A faixa desaparece do atleta 7 e aparece quando o número do atleta é 10. A regra compara os números no perfil aberto e pressupõe numeração única na equipe. A integração com a escalação da partida fica para a próxima etapa.
+
+O perfil de atleta v4 inclui o bloco gear. O editor aceita perfis v1 a v3. O arquivo separado de desenho do uniforme continua independente do equipamento individual. O teste CTest player_equipment cobre 405 configurações, cada uma em seis poses, incluindo elevação do calcanhar, fechamento da faixa e limites dos buffers.

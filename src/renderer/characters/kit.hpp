@@ -13,15 +13,16 @@ enum Fabric:unsigned { Bare,Jersey,Compression,Shorts,Stocking };
 enum Panel:unsigned { Plain,Chest,Sleeve,Undershirt,Trunks,Sock,Collar,Trim };
 struct ClothVertex {unsigned source;float allowance;};
 struct Kit {
- static constexpr unsigned capacity=8192,limit=32768;
+ static constexpr unsigned capacity=8192,limit=49152;
  unsigned short indices[limit];
  unsigned char panels[limit/3+1];
  // The xyz position in bind space is a separate graphics attribute.
  struct Graphic {float x,y,z,band;};
  Graphic graphics[capacity];
  ClothVertex cloth[capacity];
- unsigned count,size;
+ unsigned count,size,garmentEnd;
  bool overflow;
+ friend struct Equipment;
  private:
  unsigned short layers[5][4096];
  unsigned char owner[limit/3+1],panel[limit/3+1];
@@ -67,7 +68,7 @@ struct Kit {
   return id;
  }
  public:
- void build(const Mannequin& m,KitFit f){
+ void build(const Mannequin& m,KitFit f,bool boots=false){
   count=m.count;size=edgeCount=0;overflow=m.overflow;
   for(unsigned i=0;i<m.size/3;i++)owner[i]=panel[i]=0;
   for(unsigned i=0;i<m.count;i++){
@@ -116,6 +117,9 @@ struct Kit {
   }
   for(unsigned i=0;i<m.count;i++)graphics[i].band=band[i];
   for(unsigned i=0;i<m.size;i+=3){
+   // The boot covers everything distal to the ankle loop.
+   if(boots && ((i>=m.legBands[0][11].begin&&i<m.footEnd[0])||
+                (i>=m.legBands[1][11].begin&&i<m.footEnd[1])))continue;
    unsigned layer=owner[i/3];
    const auto* tri=m.indices+i;
    unsigned ids[3];
@@ -138,10 +142,11 @@ struct Kit {
     }
    }
   }
+  garmentEnd=count;
  }
  // Apply offsets to the corrected surface, including the moving shoulder.
  template<class Point> void dress(const Mannequin& m,Point* p){
-  if(count==m.count)return;
+  if(garmentEnd==m.count)return;
   for(unsigned i=0;i<m.count;i++)normals[i]={};
   for(unsigned i=0;i<m.size;i+=3){
    const auto* t=m.indices+i;
@@ -149,7 +154,7 @@ struct Kit {
    V3 n=unit(cross(p[t[1]].xyz-a,p[t[2]].xyz-a));
    for(unsigned j=0;j<3;j++)normals[t[j]]=normals[t[j]]+n;
   }
-  for(unsigned i=m.count;i<count;i++){
+  for(unsigned i=m.count;i<garmentEnd;i++){
    auto v=cloth[i];p[i]=p[v.source];
    auto q=p[i].xyz+unit(normals[v.source])*v.allowance;
    if(q.y<0)q.y=0;

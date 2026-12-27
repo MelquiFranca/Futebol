@@ -278,6 +278,13 @@ inline RigPose body_pose(BindShape shape,unsigned clip,float phase){
   p.rotations[3]={.012f*f,.191f*f,-.024f*nod,1};
   p.rotations[4]={-.018f*f,.252f*f,-.054f*nod+.021f*f*f,1};
  }
+ if(clip==46){
+  float t=.21f*skin_smooth(1-(phase*2-1)*(phase*2-1));
+  p.rotations[13]=p.rotations[16]={0,0,-t,1};
+  p.rotations[23]=p.rotations[24]={0,0,t,1};
+  p.evaluate();
+  p.rootOffset=p.rootOffset+shape.joint(23)-p.position(23);
+ }
  p.evaluate();
  if(clip==44){
   for(int side=0;side<2;side++)solve_foot(p,side==0,shape.joint(side?16:13));

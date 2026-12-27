@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Futebol 2.0 · Uniformes</title>
+<title>Futebol 2.0 · Chuteiras e braçadeira</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#ebf0f6;font:14px system-ui;--lime:#c5f678;accent-color:var(--lime)}
 header,footer,nav,.row,label{display:flex;align-items:center;gap:8px}header{height:64px;padding:0 24px;background:#11181e;border-bottom:1px solid #34404b}
@@ -18,14 +18,28 @@ aside input[type=range],aside select{width:100%}hr{border:none;border-top:1px so
 details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{width:59%}#colors input{width:72px;background:none;border:0}#traits label{margin-top:5px}aside{padding-bottom:50px}
 #teamColors{margin:12px 0;justify-content:space-between}#teamColors input{padding:0;border:0;width:36px;height:29px;background:transparent;cursor:pointer}
 #pieces select,#pattern,#badge{width:55%;padding:6px}#surname,#number{font:inherit;background:#212d36;border:1px solid #42515c;color:white;padding:8px;border-radius:7px;width:68%}#number{width:30%}.actions{margin-top:16px}.actions button{flex:1}#save{background:#c5f678;color:#14202a}summary{cursor:pointer}
+#boots select,#bandOptions select,#captain{width:55%;padding:6px}#captain{background:#212d36;border:1px solid #42515c;border-radius:7px;color:white}
+#bootColors,#bandColors{margin-top:12px}#bootColors label,#bandColors label{display:grid;font-size:11px;text-align:center;flex:1;margin:0;justify-content:stretch}
+#bootColors input,#bandColors input{width:100%;height:27px;background:none;padding:0;border:0;cursor:pointer}
+#status{font-size:12px;color:#c5f678}#views{gap:5px}#views button{padding:8px}
 </style>
-<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　03</small><span style="flex:1"></span>Uniformes</header>
+<header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　04</small><span style="flex:1"></span>Chuteiras e braçadeira</header>
 <main><section>
-<nav id="views"><button id="focus" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
+<nav id="views"><button id="feet">Chuteiras</button><button id="captainView">Faixa</button><button id="focus" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
 <div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
-<h3>Uniforme da equipe</h3>
+<h3>Chuteiras</h3>
+<div id="boots"></div>
+<label for="breadth">Largura <output id="sizeLabel"></output></label>
+<input type="range" min="94" max="110" value="100" id="breadth">
+<div id="bootColors" class="row"></div>
+<h3>Braçadeira de capitão</h3>
+<label>Nº do capitão<input type="number" min="1" max="99" value="7" id="captain"></label>
+<div id="bandOptions"></div>
+<div class="row" id="bandColors"></div>
+<p id="status"></p>
+<details><summary>Uniforme da equipe</summary>
 <select id="team" aria-label="Uniforme"><option>Titular · Rubi</option><option>Reserva · Celeste</option><option>Alternativo · Eclipse</option><option disabled>Personalizado</option></select>
 <div class="row" id="teamColors"></div>
 <details><summary>Desenho e escudo</summary>
@@ -33,9 +47,9 @@ details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{widt
 <label>Escudo<select id="badge"><option>Estrela</option><option>Barras</option><option>Sem escudo</option></select></label>
 <div class="row actions"><button id="saveTeam">Salvar uniforme</button><button id="loadTeam">Importar</button></div><input id="uniformFile" type="file" hidden accept=".json">
 </details>
-<h3>Atleta</h3>
+</details><h3>Atleta</h3>
 <div class="row"><input aria-label="Nome" id="surname" value="SILVA" maxlength="14"><input aria-label="Número" type="number" id="number" min="1" max="99" value="7"></div>
-<div id="pieces"></div>
+<details><summary>Vestimentas</summary><div id="pieces"></div></details>
 <label style="justify-content:flex-start"><input id="reveal" type="checkbox">Inspecionar pele sob o tecido</label>
 <div class="row actions"><button id="save">Salvar perfil</button><button id="load">Abrir perfil</button></div><input type="file" hidden id="file" accept=".json"><div id="msg" role="status"></div>
 <hr><details><summary>Identidade facial</summary>
@@ -94,13 +108,58 @@ $('look').onchange=()=>{setIdentity(looks[$('look').selectedIndex]);rebuild()};
 for(const x of [...measures,...controls,...paints])x.oninput=()=>{$('look').selectedIndex=3;rebuild()};
 let pigments,colors,focused=false,shoulderView=false;
 $('shoulders').onclick=()=>{
- shoulderView=!shoulderView;focused=false;
+ leaveGear();shoulderView=!shoulderView;focused=false;
  $('shoulders').classList.toggle('on',shoulderView);
  $('focus').classList.remove('on');$('focus').textContent='Rosto';
  $('shadow').hidden=shoulderView;$('zoom').value=100;dirty=true;
 };
-$('focus').onclick=()=>{shoulderView=false;$('shoulders').classList.remove('on');focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
+$('focus').onclick=()=>{leaveGear();shoulderView=false;$('shoulders').classList.remove('on');focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
 $('shadow').hidden=false;
+let extraView=0;
+function leaveGear(){
+ extraView=0;for(const id of ['feet','captainView'])$(id).classList.remove('on');
+}
+function gearCamera(mode){
+ const next=extraView===mode?0:mode;
+ leaveGear();focused=shoulderView=false;extraView=next;
+ for(const id of ['focus','shoulders'])$(id).classList.remove('on');
+ $('focus').textContent='Rosto';$('zoom').value=100;$('shadow').hidden=!!next;
+ if(next)$(next===1?'feet':'captainView').classList.add('on');
+ angle=next===1?1.02:next===2?(gearInputs[3].selectedIndex===2?-1.25:1.25):0;
+ pitch=next===1?.24:0;views.forEach(x=>x.classList.remove('on'));dirty=true;
+}
+$('feet').onclick=()=>gearCamera(1);
+$('captainView').onclick=()=>gearCamera(2);
+const gearInputs=[
+ ['Cano','Sem chuteiras','Baixo','Alto'],['Travas','10 · longas','14 · curtas'],
+ ['Cadarços','Sem','Com'],['Braço','Sem faixa','Esquerdo','Direito'],
+ ['Largura','Estreita','Regular','Larga'],['Posição','Alta','Central','Baixa'],['Estampa','C','C e listras','Lisa']
+].map(([title,...opts],i)=>{
+ const label=document.createElement('label'),sel=document.createElement('select');
+ label.textContent=title;label.append(sel);sel.id='gear'+i;
+ for(const opt of opts)sel.add(new Option(opt));
+ sel.selectedIndex=[1,0,1,1,1,1,1][i];$(i<3?'boots':'bandOptions').append(label);
+ sel.onchange=()=>{if(extraView===2&&i===3)angle=sel.selectedIndex===2?-1.25:1.25;rebuild();updatePrint()};
+ return sel;
+});
+const gearColors=['Cabedal','Detalhes','Sola','Cadarço','Faixa','Marca'].map((name,i)=>{
+ const label=document.createElement('label'),x=document.createElement('input');
+ x.type='color';x.id='gearColor'+i;x.value=['#168c91','#72e8cf','#152332','#f4f7ee','#154597','#fdf5da'][i];
+ label.textContent=name;label.append(x);$(i<4?'bootColors':'bandColors').append(label);
+ x.oninput=()=>updatePrint();return x;
+});
+const gearData=()=>({choices:gearInputs.map(x=>x.selectedIndex),colors:gearColors.map(x=>x.value),captain:Math.round(Math.min(99,Math.max(1,+$('captain').value||1))),breadth:+$('breadth').value});
+function checkGear(g){
+ if(!g||!Array.isArray(g.choices)||g.choices.length!==7||g.choices.some((v,i)=>!Number.isInteger(v)||v<0||v>=gearInputs[i].length)||
+ !Array.isArray(g.colors)||g.colors.length!==6||g.colors.some(h=>typeof h!=='string'||!/^#[a-f0-9]{6}$/i.test(h))||
+ !Number.isInteger(g.captain)||g.captain<1||g.captain>99||!Number.isInteger(g.breadth)||g.breadth<94||g.breadth>110)throw Error()
+}
+function applyGear(g){
+ gearInputs.forEach((x,i)=>x.selectedIndex=g.choices[i]);gearColors.forEach((x,i)=>x.value=g.colors[i]);
+ $('captain').value=g.captain;$('breadth').value=g.breadth;
+}
+$('breadth').oninput=$('captain').oninput=()=>rebuild();
+$('captain').onchange=()=>$('captain').value=gearData().captain;
 const kits=[
  ['#c82a37','#154739','#ffd576','#b71e32','#124837','#9f1b29',0,0],
  ['#f5f7f9','#77c5ef','#17283b','#152438','#f1f5ff','#f7faff',1,1],
@@ -137,11 +196,16 @@ function restoreKit(k,teamOnly=false){
 selectTeam(kits[0]);
 $('team').onchange=()=>{selectTeam(kits[$('team').selectedIndex]);updatePrint()};
 for(const x of [...chips,$('pattern'),$('badge')])x.oninput=()=>{$('team').selectedIndex=3;updatePrint()};
-$('surname').oninput=$('number').oninput=()=>updatePrint();
+$('surname').oninput=()=>updatePrint();$('number').oninput=()=>{rebuild();updatePrint()};
 $('number').onchange=()=>$('number').value=outfit().number;
 $('reveal').onchange=()=>rebuild();
 let fabric,panels;
 function rebuild(){
+ const g=gearData(),[boot,studs,laces,arm,width,pos]=g.choices;
+ const active=outfit().number===g.captain&&arm!==0;
+ $('status').textContent=active?'Faixa ativa · nº '+g.captain:arm?'Faixa reservada ao nº '+g.captain:'Faixa desativada';
+ $('sizeLabel').value=g.breadth+'%';
+ api.equipment(boot,studs+1,laces,active?arm:0,width,pos,g.breadth/100);
  api.clothing(...cuts.map(x=>x.selectedIndex),+$('reveal').checked);
  const [params,styles,hex]=identity();
  params.forEach((v,i)=>$('perc'+i).value=v+'%');
@@ -165,7 +229,7 @@ function downloadProfile(filename,profile){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(profile)],{type:'application/json'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
-$('save').onclick=()=>downloadProfile('atleta.json',{version:3,kit:outfit(),values:values(),identity:identity()});
+$('save').onclick=()=>downloadProfile('atleta.json',{version:4,gear:gearData(),kit:outfit(),values:values(),identity:identity()});
 $('saveTeam').onclick=()=>downloadProfile('uniforme.json',{version:1,team:teamData()});
 $('loadTeam').onclick=()=>$('uniformFile').click();
 $('uniformFile').onchange=async e=>{
@@ -179,14 +243,16 @@ $('uniformFile').onchange=async e=>{
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  try{const p=JSON.parse(await e.target.files[0].text());
- if(![1,2,3].includes(p.version)||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
+ if(![1,2,3,4].includes(p.version)||!Array.isArray(p.values)||p.values.length!==limits.length||p.values.some((x,i)=>!Number.isInteger(x)||x<limits[i][0]||x>limits[i][1]))throw Error();
  if(p.version>=2){
   if(!Array.isArray(p.identity)||p.identity.length!==3)throw Error();
   const [a,b,c]=p.identity;
   if(![a,b,c].every(Array.isArray)||a.length!==8||b.length!==3||c.length!==5||
    a.some(v=>!Number.isInteger(v)||v<90||v>110)||b.some(v=>!Number.isInteger(v)||v<0||v>3)||
    c.some(v=>typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))throw Error();
-  if(p.version===3)restoreKit(p.kit);
+  if(p.version===4)checkGear(p.gear);
+  if(p.version>=3)restoreKit(p.kit);
+  if(p.version===4)applyGear(p.gear);
   setIdentity(p.identity);$('look').selectedIndex=3;
  }
  apply(p.values);updatePrint();$('preset').selectedIndex=3;$('msg').textContent='Perfil restaurado.'
@@ -194,7 +260,7 @@ $('file').onchange=async e=>{
 };
 const names=['Pelve','Coluna','Tórax','Pescoço','Cabeça','Ombro E','Cotovelo E','Pulso E','Ombro D','Cotovelo D','Pulso D','Quadril E','Joelho E','Tornozelo E','Quadril D','Joelho D','Tornozelo D','Palma E','Palma D','Polegar E','Polegar D','Dedos E','Dedos D','Ponta E','Ponta D'];
 names.forEach((x,i)=>$('joint').add(new Option(x,i)));$('joint').value=4;
-const clips=['Diagnóstico','Repouso','Respiração','Caminhada','Corrida','Arrancada','Frenagem','Lateral E','Lateral D','Recuo','Condução','Recepção E','Recepção D','Chute E','Chute D','Passe E','Passe D','Chute forte E','Chute forte D','Carrinho E','Carrinho D','Desarme E','Desarme D','Goleiro','Deslocamento E','Deslocamento D','Defesa baixa','Defesa alta','Mergulho E','Mergulho D','Proteção E','Proteção D','Ombro E','Ombro D','Impacto E','Impacto D','Giro E','Giro D','Reação E','Reação D','Tropeço E','Tropeço D','Queda E','Queda D','Flexão extrema','Rotação da cabeça'];
+const clips=['Diagnóstico','Repouso','Respiração','Caminhada','Corrida','Arrancada','Frenagem','Lateral E','Lateral D','Recuo','Condução','Recepção E','Recepção D','Chute E','Chute D','Passe E','Passe D','Chute forte E','Chute forte D','Carrinho E','Carrinho D','Desarme E','Desarme D','Goleiro','Deslocamento E','Deslocamento D','Defesa baixa','Defesa alta','Mergulho E','Mergulho D','Proteção E','Proteção D','Ombro E','Ombro D','Impacto E','Impacto D','Giro E','Giro D','Reação E','Reação D','Tropeço E','Tropeço D','Queda E','Queda D','Flexão extrema','Rotação da cabeça','Elevação dos calcanhares'];
 clips.forEach((x,i)=>$('clip').add(new Option(x,i)));$('clip').value=1;
 const on=id=>$(id).classList.contains('on');
 for(const id of ['wire','bones','weights'])$(id).onclick=()=>{$(id).classList.toggle('on');$('legend').hidden=!on('weights');dirty=true};
@@ -220,10 +286,29 @@ shader(gl.FRAGMENT_SHADER,`
 precision highp float;
 in vec3 tint;in vec3 N;in vec3 tri;in float w;out vec4 color;
 in vec4 surface;flat in int part;
-uniform vec3 kit[6];uniform int pattern;uniform sampler2D printMap;
+uniform vec3 equipment[6];uniform int bandStyle;uniform vec3 kit[6];uniform int pattern;uniform sampler2D printMap;
 vec3 cloth(){
  float z=surface.z,y=surface.y;
  bool front=surface.x>0.;
+ if(part==8){
+  float x=surface.x,h=surface.y;
+  if(x< -52.|| (h>69. && x<63.))return equipment[2];
+  float dash=x-.64*h;
+  if(abs(surface.z)>28. && h<65. && (abs(dash-41.)<5.||abs(dash-58.)<5.))return equipment[1];
+  if(x>143. && abs(h-22.-.08*(x-143.))<1.25)return equipment[1];
+  return equipment[0];
+ }
+ if(part==9)return surface.y>5.?equipment[1]:equipment[2];
+ if(part==10)return surface.y< -7.?equipment[1]:equipment[2];
+ if(part==11)return equipment[2];
+ if(part==12)return equipment[3];
+ if(part==13||part==14){
+  vec2 p=vec2((surface.x-.5)*8.*(surface.z>1.5?-1.:1.),surface.y-.5);
+  float r=length(p);
+  if(bandStyle!=2&&r<.315&&r>.18&&(p.x<.0||abs(p.y)>.105))return equipment[5];
+  if(bandStyle==1&&abs(p.y)>.39&&abs(p.y)<.46)return equipment[5];
+  return equipment[4];
+ }
  if(part==1){
   vec3 base=kit[0];
   if(pattern==1&&fract((z+.032)/.128)<.5)base=kit[1];
@@ -284,6 +369,8 @@ function updatePrint(){
   ink.restore();
  }
  gl.uniform3fv(gl.getUniformLocation(program,'kit[0]'),new Float32Array(t.slice(0,6).flatMap(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255))));
+ gl.uniform3fv(gl.getUniformLocation(program,'equipment[0]'),new Float32Array(gearData().colors.flatMap(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255))));
+ gl.uniform1i(gl.getUniformLocation(program,'bandStyle'),gearInputs[6].selectedIndex);
  gl.uniform1i(gl.getUniformLocation(program,'pattern'),t[6]);
  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
  gl.generateMipmap(gl.TEXTURE_2D);dirty=true;
@@ -292,14 +379,22 @@ updatePrint();
 const overlay=$('overlay'),ctx=overlay.getContext('2d');
 function draw(){
  dirty=false;
- const W=canvas.width,H=canvas.height,ratio=W/H,k=(shoulderView?4.65:focused?8.35:1.77)/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
+ const W=canvas.width,H=canvas.height,ratio=W/H,k=(extraView===1?6.45:extraView===2?7.4:shoulderView?4.65:focused?8.35:1.77)/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
  const ca=Math.cos(angle),sa=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const phase=+$('time').value/1000,clip=+$('clip').value;
  const verts=new Float32Array(api.memory.buffer,api.pose(clip,phase),n*6);
  $('frame').value=(phase*api.duration(clip)).toFixed(2)+' s';
  const head=new Float32Array(api.memory.buffer,api.skeleton()+(shoulderView?4:8)*12,3);
+ const skel=new Float32Array(api.memory.buffer,api.skeleton(),150);
+ const target=Array.from(head);
+ if(extraView){
+  let joint=extraView===1?13:gearInputs[3].selectedIndex===2?8:5;
+  for(let h=0;h<3;h++)target[h]=extraView===1?(skel[6*joint+h]+skel[6*(joint+3)+h])/2:skel[6*joint+h]*.65+skel[6*(joint+1)+h]*.35;
+  if(extraView===1){target[0]+=.067;target[1]-=.012}
+ }else if(!focused&&!shoulderView){target[0]=target[2]=0;target[1]=sliders[0].value/200}
+ else if(focused)target[1]+=.049;
  function project(v,i,out,o){
-  const x=v[i]-(focused||shoulderView?head[0]:0),y=v[i+1]-(shoulderView?head[1]:focused?head[1]+.049:sliders[0].value/200),z=v[i+2]-(focused||shoulderView?head[2]:0),dep=x*ca+z*sa;
+  const x=v[i]-target[0],y=v[i+1]-target[1],z=v[i+2]-target[2],dep=x*ca+z*sa;
   out[o]=z*ca-x*sa;out[o+1]=y*cp-dep*sp;out[o+2]=dep*cp+y*sp
  }
  for(let i=0;i<n;i++)project(verts,i*6,coords,i*3);
@@ -346,14 +441,14 @@ function draw(){
   }
  }
 }
-const views=[...$('views').querySelectorAll('button:not(#focus):not(#shoulders)')];
+const views=[...$('views').querySelectorAll('button:not([id])')];
 views.forEach((b,i)=>b.onclick=()=>{angle=[0,Math.PI/2,Math.PI,.65][i];pitch=i===3?.12:0;views.forEach(x=>x.classList.toggle('on',x===b));dirty=true});
 canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
-canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.012;pitch=Math.max(-1,Math.min(1,pitch+e.movementY*.01));views.forEach(x=>x.classList.remove('on'));dirty=true}};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.012;pitch=Math.max(-1.57,Math.min(1.57,pitch+e.movementY*.01));views.forEach(x=>x.classList.remove('on'));dirty=true}};
 canvas.onwheel=e=>{e.preventDefault();$('zoom').value=+$('zoom').value-e.deltaY*.09;dirty=true};
 $('zoom').oninput=()=>dirty=true;
 function play(p){playing=p;last=performance.now();$('play').textContent=p?'Pausar':'Reproduzir';dirty=true}
-$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=shoulderView?27:focused?45:4;play(!playing)};
+$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=extraView===1?46:extraView===2?27:shoulderView?27:focused?45:4;play(!playing)};
 $('clip').onchange=()=>{$('time').value=0;play(false)};
 $('time').oninput=()=>play(false);
 for(const id of ['prev','next'])$(id).onclick=()=>{play(false);$('time').value=+$('time').value+(id==='prev'?-1:1)*1000/(60*api.duration(+$('clip').value))};
