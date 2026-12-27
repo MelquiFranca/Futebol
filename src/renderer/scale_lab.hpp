@@ -9,7 +9,7 @@ struct ScaleLab {
  static constexpr unsigned duration=240;
  struct Sample {
   characters::RigPose rig;
-  V3 origin,ball;
+  V3 origin,ball,measurementBall;
   float fx,fz,speed;
  };
  Sample samples[duration+1];
@@ -49,7 +49,10 @@ struct ScaleLab {
    p.ballTarget={float((q.x-x)*fx+(q.z-z)*fz),float(q.y),float((q.z-z)*fx-(q.x-x)*fz)};
    auto rig=match_motion(state,p,false,4,true,x,z,s.facing,builder.body.shape);
    if(!action){x=float(pitch::halfLength)-1.25f;fx=-1;q.x=x-.68;}
-   samples[i]={rig,{x,0,z},{float(q.x),float(q.y),float(q.z)},fx,fz,p.speed};
+   const V3 ball{float(q.x),float(q.y),float(q.z)};
+   auto measured=ball;
+   if(i&&hit==i&&p.hasKickContact)measured=p.contactWorld;
+   samples[i]={rig,{x,0,z},ball,measured,fx,fz,p.speed};
   }
  }
  static V3 world(const Sample& s,V3 p){
@@ -86,7 +89,7 @@ struct ScaleLab {
   for(unsigned i=gear.start;i<gear.bandStart;i++){
    auto v=gear.bootPoints[i-gear.start];
    auto p=world(s,builder.points[i].xyz);p.y+=lift;
-   auto d=p-s.ball;
+   auto d=p-s.measurementBall;
    gap=clamp(dot(d,d),0,gap);
    unsigned foot=v.p.z>0?0:1;
    if(p.y<low[foot]){
@@ -103,6 +106,7 @@ struct ScaleLab {
   report[19]=lift;
   report[20]=pitch::halfLength;report[21]=pitch::halfWidth;
   report[22]=pitch::goalWidth;report[23]=pitch::goalHeight;report[24]=pitch::ballRadius;
+  report[25]=s.measurementBall.x;report[26]=s.measurementBall.y;report[27]=s.measurementBall.z;
   shadows[0]=s.origin.x;shadows[1]=s.origin.z;shadows[2]=cm*.01f;shadows[3]=.27f;
   shadows[4]=s.ball.x;shadows[5]=s.ball.z;shadows[6]=s.ball.y;shadows[7]=.11f;
   out.sphere(s.ball,float(pitch::ballRadius),{1,.99f,.93f},true);

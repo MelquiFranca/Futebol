@@ -162,6 +162,7 @@ public:
             bool hit=strike.advance(p,b,{})<=1;
             if(hit&&(controlled()||strike.aerial)){
                 auto action=strike;strike={};pending_aim=action.aim;aim_ready=true;last_power=action.power;
+                mark_kick_contact(p,b.position.x,b.position.y,b.position.z);
                 kick(p,b,field,action.action);
                 if(action.aerial)b.velocity=b.velocity*.72;
                 return;

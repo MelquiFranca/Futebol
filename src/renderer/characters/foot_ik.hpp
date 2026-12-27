@@ -19,14 +19,30 @@ inline void aim_joint(RigPose& p,unsigned joint,unsigned child,V3 direction){
  p.rotations[joint]=constrain_rotation(joint,aim_rotation(rest,local));p.evaluate();
 }
 // Preserve the authored knee plane where possible; never accept a worse target.
-inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1,bool level=true){
+inline bool solve_foot(RigPose& p,bool left,V3 target,float weight=1,bool level=true,bool forwardKnee=false){
  auto l=leg_chain(left);RigPose candidate=p;
  V3 hip=p.position(l.hip),knee=p.position(l.knee),ankle=p.position(l.ankle);
  V3 axis=unit(target-hip),pole=knee-hip;pole=pole-axis*dot(pole,axis);
- if(dot(pole,pole)<1e-6f)pole={1,0,0};
+ if(forwardKnee||dot(pole,pole)<1e-6f)pole={1,0,0};
  auto s=solve_two_bone(hip,target,hip+pole,root(leg_error(p.bind.joint(l.hip),p.bind.joint(l.knee))),root(leg_error(p.bind.joint(l.knee),p.bind.joint(l.ankle))));if(!s.valid)return false;
- aim_joint(candidate,l.hip,l.knee,s.middle-hip);
- aim_joint(candidate,l.knee,l.ankle,s.end-candidate.position(l.knee));
+ if(forwardKnee){
+  // Orient the thigh's hinge axis to the solved knee plane. A shortest
+  // arc alone leaves arbitrary twist and makes lateral steps discontinuous.
+  const V3 thigh=unit(s.middle-hip),shin=unit(s.end-s.middle);
+  const auto& parent=candidate.global[unsigned(rest_rig[l.hip].parent)];
+  V3 normal=unit(cross(shin,thigh));
+  if(dot(normal,normal)<.5f)normal={0,0,1};
+  const Quat swing=aim_rotation({0,-1,0},inverse_direction(parent,thigh));
+  const auto swungNormal=transform_point(joint_matrix({},swing),{0,0,1});
+  const Quat twist=aim_rotation(swungNormal,inverse_direction(parent,normal));
+  candidate.rotations[l.hip]=constrain_rotation(l.hip,compose(twist,swing));
+  const float cosine=clamp(dot(thigh,shin),-1,1);
+  candidate.rotations[l.knee]=constrain_rotation(l.knee,{0,0,-root((1-cosine)*.5f),root((1+cosine)*.5f)});
+  candidate.evaluate();
+ }else{
+  aim_joint(candidate,l.hip,l.knee,s.middle-hip);
+  aim_joint(candidate,l.knee,l.ankle,s.end-candidate.position(l.knee));
+ }
  // Level the foot in the model frame, respecting ankle limits.
  V3 forward=inverse_direction(candidate.global[l.knee],{1,0,0});
  V3 up=inverse_direction(candidate.global[l.knee],{0,1,0});
@@ -54,8 +70,8 @@ inline float foot_clearance(const RigPose& p,bool left){
  auto l=leg_chain(left);
  // Conservative sole samples in ankle-local coordinates, including toe tip.
  const V3 points[]={{-.065f,-.09f,0},{.15f,-.09f,0},{.20f,-.065f,0}};
- float y=p.position(l.toe).y-.035f;
- for(auto v:points){float h=transform_point(p.global[l.ankle],v).y;if(h<y)y=h;}
+ float y=p.position(l.toe).y-.035f*p.bind.scale;
+ for(auto v:points){float h=transform_point(p.global[l.ankle],v*p.bind.scale).y;if(h<y)y=h;}
  return y;
 }
 // Bounded vertical compensation before leg IK. Only lower for a planted

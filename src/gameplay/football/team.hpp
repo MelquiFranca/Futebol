@@ -123,6 +123,7 @@ public:
         ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
     if(strike.aerial){speed*=.72;vertical=action==Action::ShootRelease?-1:1.25;}
+    mark_kick_contact(players[from],b.position.x,b.position.y,b.position.z);
     b.launch(Sandbox::xyz(aim*speed,vertical),{});last_touch=from;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;
  }
  void contacts(Sandbox& s,physics::Ball& b,const Config& c){

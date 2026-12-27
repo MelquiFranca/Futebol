@@ -27,7 +27,10 @@ void Simulation::tick(Input in) noexcept {
             auto rival_shots=duel_.rival_shots,controls=sandbox_.controls;auto contact=gameplay::Sandbox::flat(ball_.position);
             duel_.before(state_,sandbox_,ball_,config_,in,step);
             if(sandbox_.controls!=controls&&!sandbox_.strike.busy()&&!tackling_motion(state_))mark_ball_motion(state_,BallMotion::Receive,contact);
-            if(duel_.rival_shots!=rival_shots)mark_ball_motion(duel_.rival,BallMotion::Shot,contact);
+            if(duel_.rival_shots!=rival_shots){
+                mark_ball_motion(duel_.rival,BallMotion::Shot,contact);
+                mark_kick_contact(duel_.rival,ball_.position.x,ball_.position.y,ball_.position.z);
+            }
             auto r=duel_.rival.position;
             physics::Capsule body{{r.x,.30,r.z},{r.x,1.15,r.z},.29};
             ball_.step(step,config_.half_length,config_.half_width,&body,config_.collisions&&!duel_.rival_has_ball?1:0);
