@@ -28,6 +28,10 @@ struct ScaleLab {
   Config cfg{};cfg.static_roster=false;cfg.response_curve=0;
   sim.configure(cfg);sim.set_surface(surface::Kind::Grass);sim.reset();
   if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
+  // Compare gaits with possession already established. Receiving an
+  // incoming ball is a separate action from dribbling.
+  if(action==4||action==7||action==8)
+   sim.sandbox().possession=gameplay::Possession::Controlled;
   MatchMotionState state{};
   unsigned lastTap=0;
   for(unsigned i=0;i<=duration;i++){
