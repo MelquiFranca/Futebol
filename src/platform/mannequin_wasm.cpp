@@ -32,6 +32,7 @@ const Point* pose(unsigned clip,float phase){
   points[i]={q,float(v.w.a),float(v.w.b),v.w.blend};
   if(q.y<floor)floor=q.y;
  }
+ body.shoulders(p,[](unsigned i,V3 q){points[i].xyz=q;});
  // Compensate for sole penetration only. Preserve airborne poses.
  float lift=floor<0?-floor:0;
  for(unsigned i=0;i<body.count;i++)points[i].xyz.y+=lift;

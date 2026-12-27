@@ -19,7 +19,7 @@ details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{widt
 </style>
 <header><b><strong>◢</strong> FUTEBOL 2.0</b>　<small>LABORATÓRIO　/　02</small><span style="flex:1"></span>Identidade facial</header>
 <main><section>
-<nav id="views"><button id="focus" class="on" title="Alternar entre rosto e corpo">Rosto</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
+<nav id="views"><button id="focus" class="on" title="Alternar entre rosto e corpo">Rosto</button><button id="shoulders">Ombros</button><button>Frente</button><button>Perfil</button><button>Costas</button><button>Perspectiva</button><span style="flex:1"></span>−<input aria-label="Zoom" id="zoom" type="range" min="50" max="240" value="100">+</nav>
 <div id="stage"><div id="shadow"></div><canvas id="model"></canvas><canvas id="overlay"></canvas><small id="meta"></small></div>
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
@@ -78,8 +78,14 @@ function setIdentity([a,b,c]){
 setIdentity(looks[0]);
 $('look').onchange=()=>{setIdentity(looks[$('look').selectedIndex]);rebuild()};
 for(const x of [...measures,...controls,...paints])x.oninput=()=>{$('look').selectedIndex=3;rebuild()};
-let pigments,colors,focused=true;
-$('focus').onclick=()=>{focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
+let pigments,colors,focused=true,shoulderView=false;
+$('shoulders').onclick=()=>{
+ shoulderView=!shoulderView;focused=false;
+ $('shoulders').classList.toggle('on',shoulderView);
+ $('focus').classList.remove('on');$('focus').textContent='Rosto';
+ $('shadow').hidden=shoulderView;$('zoom').value=100;dirty=true;
+};
+$('focus').onclick=()=>{shoulderView=false;$('shoulders').classList.remove('on');focused=!focused;$('focus').classList.toggle('on',focused);$('focus').textContent=focused?'Rosto':'Corpo';$('shadow').hidden=focused;$('zoom').value=100;dirty=true};
 $('shadow').hidden=true;
 function rebuild(){
  const [params,styles,hex]=identity();
@@ -158,14 +164,14 @@ gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,gl
 const overlay=$('overlay'),ctx=overlay.getContext('2d');
 function draw(){
  dirty=false;
- const W=canvas.width,H=canvas.height,ratio=W/H,k=(focused?8.35:1.77)/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
+ const W=canvas.width,H=canvas.height,ratio=W/H,k=(shoulderView?4.65:focused?8.35:1.77)/(+sliders[0].value/100)*$('zoom').value/100*Math.min(1,ratio*1.44);
  const ca=Math.cos(angle),sa=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const phase=+$('time').value/1000,clip=+$('clip').value;
  const verts=new Float32Array(api.memory.buffer,api.pose(clip,phase),n*6);
  $('frame').value=(phase*api.duration(clip)).toFixed(2)+' s';
- const head=new Float32Array(api.memory.buffer,api.skeleton()+8*12,3);
+ const head=new Float32Array(api.memory.buffer,api.skeleton()+(shoulderView?4:8)*12,3);
  function project(v,i,out,o){
-  const x=v[i]-(focused?head[0]:0),y=v[i+1]-(focused?head[1]+.049:sliders[0].value/200),z=v[i+2]-(focused?head[2]:0),dep=x*ca+z*sa;
+  const x=v[i]-(focused||shoulderView?head[0]:0),y=v[i+1]-(shoulderView?head[1]:focused?head[1]+.049:sliders[0].value/200),z=v[i+2]-(focused||shoulderView?head[2]:0),dep=x*ca+z*sa;
   out[o]=z*ca-x*sa;out[o+1]=y*cp-dep*sp;out[o+2]=dep*cp+y*sp
  }
  for(let i=0;i<n;i++)project(verts,i*6,coords,i*3);
@@ -188,7 +194,8 @@ function draw(){
   data[f]=p[o]*k/ratio;data[f+1]=p[o+1]*k;data[f+2]=-p[o+2]*.42;
   const len=Math.hypot(normals[o],normals[o+1],normals[o+2])||1;
   const cervical=verts[r+3]===3||verts[r+4]===3;
-  const facet=cervical?.035:.32;
+  const deltoid=[5,8].includes(verts[r+4])||[5,8].includes(verts[r+3]);
+  const facet=cervical?.035:deltoid?.075:.32;
   for(let a=0;a<3;a++)data[f+3+a]=facet*data[f+3+a]+(1-facet)*normals[o+a]/len;
   data[f+6]=(verts[r+3]===joint?1-verts[r+5]:0)+(verts[r+4]===joint?verts[r+5]:0);
   data[f+7]=i%3;data.set(colors[pigments[j]],f+8);
@@ -209,14 +216,14 @@ function draw(){
   }
  }
 }
-const views=[...$('views').querySelectorAll('button:not(#focus)')];
+const views=[...$('views').querySelectorAll('button:not(#focus):not(#shoulders)')];
 views.forEach((b,i)=>b.onclick=()=>{angle=[0,Math.PI/2,Math.PI,.65][i];pitch=i===3?.12:0;views.forEach(x=>x.classList.toggle('on',x===b));dirty=true});
 canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.012;pitch=Math.max(-1,Math.min(1,pitch+e.movementY*.01));views.forEach(x=>x.classList.remove('on'));dirty=true}};
 canvas.onwheel=e=>{e.preventDefault();$('zoom').value=+$('zoom').value-e.deltaY*.09;dirty=true};
 $('zoom').oninput=()=>dirty=true;
 function play(p){playing=p;last=performance.now();$('play').textContent=p?'Pausar':'Reproduzir';dirty=true}
-$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=focused?45:4;play(!playing)};
+$('play').onclick=()=>{if($('clip').value==='1')$('clip').value=shoulderView?27:focused?45:4;play(!playing)};
 $('clip').onchange=()=>{$('time').value=0;play(false)};
 $('time').oninput=()=>play(false);
 for(const id of ['prev','next'])$(id).onclick=()=>{play(false);$('time').value=+$('time').value+(id==='prev'?-1:1)*1000/(60*api.duration(+$('clip').value))};

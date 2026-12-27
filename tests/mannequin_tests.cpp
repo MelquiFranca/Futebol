@@ -45,6 +45,25 @@ int main(){
    auto p=body_pose(m.shape,clip,frame/20.f);
    if(clip==44)for(int j:{13,16,23,24})REQUIRE(leg_error(p.position(j),m.shape.joint(j))<1e-6f);
    auto palette=skin_palette(p);
+   // Inspect the corrected geometry, including the keeper's overhead reach.
+   V3 posed[4096];
+   for(unsigned i=0;i<m.count;i++){
+    auto v=m.vertices[i];posed[i]=skin_point(v.p,v.w,palette);
+   }
+   m.shoulders(p,[&](unsigned i,V3 q){posed[i]=q;});
+   for(auto& arm:m.upperArms){
+    for(unsigned row=0;row<m.capRows;row++)for(unsigned j=0;j<8;j++){
+     unsigned idx=arm.first+16*row+j;
+     auto d=posed[idx]-posed[idx+8];
+     auto original=m.vertices[idx].p-m.vertices[idx+8].p;
+     REQUIRE(dot(d,d)>.70f*dot(original,original) && dot(d,d)<1.30f*dot(original,original));
+     if(clip==1)REQUIRE(leg_error(posed[idx],m.vertices[idx].p)<1e-9f);
+     if(row){
+      auto prev=posed[idx-16]-posed[idx-8];
+      REQUIRE(dot(unit(d),unit(prev))>.83f);
+     }
+    }
+   }
    if(clip==45){
     // Monitor the diameters across the throat during a complete turn.
     auto point=[&](unsigned i){auto v=m.vertices[i];return skin_point(v.p,v.w,palette);};
@@ -64,7 +83,7 @@ int main(){
     if(frame==0 || frame==20)REQUIRE(leg_error(p.position(4),m.shape.joint(4))<1e-8f);
    }
    for(unsigned i=0;i<m.count;i++){
-    auto v=m.vertices[i];auto q=skin_point(v.p,v.w,palette);
+    auto q=posed[i];
     REQUIRE(std::isfinite(dot(q,q)) && dot(q,q)<64.f);
    }
   }

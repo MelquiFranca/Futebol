@@ -42,3 +42,9 @@ A malha facial usa os seis primeiros anéis de 24 vértices da cabeça base. Os 
 A altura total e a posição de repouso do crânio foram preservadas. O manequim procedural eleva a cintura escapular em 4 cm no perfil de 1,80 m e aproxima o pivô da cabeça da base do crânio. O centro usado para gerar o rosto permanece separado do pivô de rotação. O modelo de referência mantém a configuração anterior de BindShape.
 
 No inspetor, selecione **Rotação da cabeça** e avance até 1 s ou 3 s. O ciclo de quatro segundos combina uma pequena rotação do tórax com giros de pescoço e cabeça. Os nove anéis entre mandíbula e ombros distribuem a influência entre pares de ossos vizinhos. O teste de regressão mede doze diâmetros por anel e verifica as transições em cinco perfis ao longo de todo o ciclo.
+
+## Revisão dos ombros
+
+No inspetor, use **Ombros** e **Reproduzir** a partir de Repouso para ver a defesa alta. Compare Frente e Costas com a linha do tempo no meio do movimento. O controle de largura continua disponível, com a distância padrão entre os pivôs reduzida em 16%.
+
+A correção específica do manequim roda após a deformação pelos ossos. A função shoulders aplica a rotação progressivamente nas seções do braço e suaviza a linha central na elevação. A orientação muda sem contrair cada seção. O mapa de pesos exibe as influências originais, antes dessa correção. Ao integrar o manequim à partida, aplicar também essa correção ao caminho de renderização escolhido.

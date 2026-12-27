@@ -5,7 +5,7 @@
 namespace futebol::render::characters {
 struct Athlete {
  float height=1.80f,shoulders=1,chest=1,waist=1,arms=1,thighs=1,calves=1,legs=1,reach=1;
- BindShape shape() const {return {height/(1.8f+.85f*(legs-1)),shoulders,legs,reach,.040f};}
+ BindShape shape() const {return {height/(1.8f+.85f*(legs-1)),.84f*shoulders,legs,reach,.040f};}
 };
 struct BodyPoint {V3 p; SkinWeight w;};
 struct BodyRing {unsigned short id[24];};
@@ -15,6 +15,66 @@ struct Mannequin {
  unsigned count=0,size=0;
  bool overflow=false;
  BindShape shape;
+ static constexpr unsigned capRows=13;
+ struct UpperArm {
+  BodyRing socket;
+  unsigned first;
+  struct Loop{V3 center,normal;} rows[capRows];
+ } upperArms[2];
+ // A rotating humerus must not wind the shoulder cap around its axis.
+ // Cancel the roll in the section plane at the socket, then return it
+ // gradually before the elbow. Rotating full sections preserves volume.
+ template<class Write> void shoulders(const RigPose& pose,Write write)const{
+  for(unsigned side=0;side<2;side++){
+   const unsigned sh=side?8:5;
+   const auto& s=upperArms[side];
+   auto q=constrain_rotation(sh,pose.rotations[sh]);
+   auto roll=normalized(Quat{0,0,q.z,q.w});
+   V3 pivot=shape.joint(sh);
+   V3 chest=pose.position(2);
+   float lift=shoulderRise(shape,q);
+   V3 cap[capRows+1][16];
+   if(lift>0){
+    for(int k=0;k<16;k++){
+     auto index=s.socket.id[k];
+     auto v=vertices[index];
+     auto local=v.p-shape.joint(2);
+     float amount=skin_smooth((v.p.y-pivot.y)/(.15f*shape.scale)+.52f);
+     float lateral=skin_smooth((v.p.z/pivot.z-.58f)/.29f);
+     local.y+=lift*(.12f+.55f*amount)*lateral;
+     cap[0][k]=transform_point(pose.global[2],local);
+     write(index,cap[0][k]);
+    }
+   }
+   for(unsigned i=0;i<capRows;i++){
+    auto row=s.rows[i];
+    float fraction=1-i/float(capRows);
+    auto correction=nlerp({},Quat{0,0,-roll.z,roll.w},fraction);
+    auto axis=row.normal*(side?-correction.z:correction.z);
+    auto orient=compose(q,{axis.x,axis.y,axis.z,correction.w});
+    auto center=transform_point(pose.global[sh],row.center-pivot);
+    auto local=joint_matrix({},orient);
+    for(int k=0;k<16;k++){
+     auto index=s.first+i*16+k;
+     auto radial=transform_point(local,vertices[index].p-row.center);
+     cap[i+1][k]=center+transform_point(pose.global[2],radial)-chest;
+    }
+   }
+   // Ease the centre line only: contracting the rings would pinch the axilla.
+   if(lift>0){
+    V3 centers[capRows+1]{};
+    for(unsigned j=0;j<=capRows;j++)
+     for(auto point:cap[j])centers[j]=centers[j]+point*(1.f/16);
+    float amount=.22f*lift/(shape.scale*shape.shoulderLift);
+    for(unsigned j=1;j<capRows;j++){
+     auto offset=(centers[j-1]+centers[j+1]-centers[j]*2)*amount;
+     for(auto& point:cap[j])point=point+offset;
+    }
+   }
+   for(unsigned i=0;i<capRows;i++)for(unsigned j=0;j<16;j++)
+    write(s.first+16*i+j,cap[i+1][j]);
+  }
+ }
  unsigned short add(V3 p,SkinWeight w,unsigned region){
   if(count>=4096){overflow=true;return 0;}
   vertices[count]={shape.point(p,region),w};
@@ -61,9 +121,9 @@ struct Mannequin {
    {1.534f,0,.064f,.056f},{1.524f,-.001f,.065f,.057f},
    {1.514f,-.002f,.066f,.059f},{1.504f,-.003f,.068f,.063f},
    {1.494f,-.004f,.071f,.073f},{1.482f,-.004f,.077f,.095f*(.35f+.65f*a.shoulders)},
-   {1.465f,-.003f,.091f,.137f*a.shoulders},{1.398f,0,.108f,.218f*a.shoulders},
-   {1.36f,.006f,.124f*a.chest,.235f*a.shoulders},{1.314f,.009f,.131f*a.chest,.225f*a.shoulders},
-   {1.266f,.006f,.121f*a.chest,.205f*a.shoulders},{1.222f,0,.107f*a.chest,.181f*a.shoulders},
+   {1.465f,-.003f,.091f,.137f*a.shoulders},{1.398f,0,.108f,.184f*a.shoulders},
+   {1.36f,.006f,.124f*a.chest,.205f*a.shoulders},{1.314f,.009f,.131f*a.chest,.204f*a.shoulders},
+   {1.266f,.006f,.121f*a.chest,.195f*a.shoulders},{1.222f,0,.107f*a.chest,.181f*a.shoulders},
    {1.16f,0,.099f*a.waist,.157f*a.waist},{1.09f,0,.101f*a.waist,.146f*a.waist},
    {1.024f,-.005f,.111f,.166f*a.waist},{.967f,-.012f,.126f,.189f},
    {.915f,-.012f,.121f,.202f}};
@@ -124,18 +184,42 @@ struct Mannequin {
     prev.id[j]=at(shoulderRow,4+j);prev.id[4+j]=at(shoulderRow+j,8);
     prev.id[8+j]=at(shoulderRow+4,8-j);prev.id[12+j]=at(shoulderRow+4-j,4);
    }
-   for(int j=0;j<16;j++)vertices[prev.id[j]].w={2,sh,j>=9&&j<=11?.14f:.34f};
+   // Anchor the socket on the chest before the pose-dependent correction.
+   for(int j=0;j<16;j++)vertices[prev.id[j]].w=rigid(Joint::Chest);
+   auto& armSection=upperArms[side>0?0:1];
+   armSection.socket=prev;
+   armSection.first=count;
    struct Arm{float y,z,d,w,tilt;};
    float m=a.arms;
-   Arm arm[]={{1.324f,.257f,.086f*m,.058f*m,.069f},{1.292f,.277f,.084f*m,.067f*m,.056f},{1.256f,.292f,.078f*m,.063f*m,.039f},
-    {1.204f,.318f,.067f*m,.056f*m,.027f},{1.15f,.34f,.052f,.047f,.019f},
+   Arm arm[]={
+    {1.318f,.253f,.074f*m,.009f,.076f},
+    {1.312f,.262f,.076f*m,.017f,.075f},
+    {1.304f,.271f,.078f*m,.026f,.073f},
+    {1.295f,.279f,.079f*m,.034f,.070f},
+    {1.286f,.285f,.079f*m,.042f,.065f},
+    {1.276f,.291f,.078f*m,.048f,.058f},
+    {1.265f,.296f,.076f*m,.053f,.049f},
+    {1.253f,.301f,.074f*m,.055f,.041f},
+    {1.241f,.305f,.071f*m,.056f,.034f},
+    {1.229f,.310f,.068f*m,.056f,.030f},
+    {1.216f,.316f,.066f*m,.055f,.026f},
+    {1.203f,.322f,.063f*m,.054f,.024f},
+    {1.189f,.328f,.060f*m,.051f,.022f},
+    {1.15f,.34f,.052f,.047f,.019f},
     {1.102f,.361f,.059f*m,.053f*m,.021f},{1.051f,.385f,.055f*m,.047f*m,.021f},
     {.954f,.43f,.039f,.035f,.014f},{.884f,.46f,.035f,.028f,.008f},
     {.836f,.473f,.046f,.026f,.004f},{.804f,.477f,.042f,.022f,0}};
+   unsigned row=0;
    for(auto l:arm){
     auto w=region_weight({0,l.y,0},SkinRegion::Arm,side);
-    if(l.y>=1.25f)w={2,sh,l.y>1.30f?.84f:1.f};
+    if(row<capRows)w={2,sh,.38f+.62f*skin_smooth(row/8.f)};
     auto r=ring(16,{.003f,l.y,side*l.z},l.d,l.w,w,sh,side,2,l.tilt);
+    if(row<capRows){
+     auto& loop=armSection.rows[row];
+     loop.center=shape.point({.003f,l.y,side*l.z},sh);
+     loop.normal=unit(V3{0,-l.w,side*l.tilt});
+    }
+    row++;
     strip(prev,r,16,side<0);prev=r;
    }
    cap(prev,16,side<0);
