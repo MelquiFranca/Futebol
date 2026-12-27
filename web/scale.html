@@ -5,7 +5,7 @@
 <header><div><small>FUTEBOL　 /　 CICLO 11 × 11　 /　 02</small><h1>Escala e movimento</h1></div><label><input type=checkbox id=lines checked> Medidas e pontos de apoio</label></header>
 <main><article><section id=views></section><figure><canvas id=field></canvas><canvas id=marks></canvas></figure>
 <footer><input type=range id=time min=0 max=240 value=0><button id=play>Reproduzir</button><button onclick="seek(t-1)">−1</button><button onclick="seek(t+1)">+1</button><select id=rate><option value=".25">0,25×</option><option value=".5" selected>0,5×</option><option value="1">1×</option></select><span id=stamp>Carregando…</span></footer></article>
-<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option></select></label>
+<aside><label>Movimento<select id=clip><option>Referência no gol</option><option>Caminhada</option><option>Arrancada e freada</option><option>Giro de 180°</option><option>Condução</option><option>Chute</option><option>Passe</option><option>Caminhada com bola</option><option>Sprint com bola</option><option>Giro e parada com bola</option></select></label>
 <label>Altura do atleta<select id=height><option value=155>1,55 m</option><option selected value=180>1,80 m</option><option value=210>2,10 m</option></select></label>
 <div id=metrics></div><button id=impact hidden>Ir ao impulso</button><p>Em cada pé, leia a altura da trava mais baixa e o deslocamento horizontal dessa trava em 1/120 s. Até 20 mm de altura, investigue possível deslizamento.</p><p>No impulso, a folga usa a posição da bola antes de ela sair. Nos demais passos, usa a posição exibida. Valor negativo indica sobreposição.</p></aside></main>
 <script>
@@ -52,7 +52,7 @@ function draw(){
  }
  }}
  $('metrics').innerHTML='Velocidade <b>'+fmt(r[8])+' m/s</b><p>Altura / deslocamento</p>'+[0,4].map(i=>'<div style="color:'+(i?right:left)+'">'+(i?'Direito':'Esquerdo')+'<b>'+Math.round(r[i+1]*1000)+' / '+Math.round(r[i+3]*1000)+' mm</b></div>').join('')+'Folga <b>'+fmt(r[9]*100)+' cm</b>'
- if([4,7,8].includes($('clip').selectedIndex))$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
+ if([4,7,8,9].includes($('clip').selectedIndex))$('metrics').innerHTML+='<div>Toques <b>'+r[28]+'</b></div>'
  $('impact').hidden=!r[15];$('impact').textContent='Ir ao impulso · '+r[15]
  $('stamp').textContent=t+' / 240　'+fmt(t/120)+' s';$('time').value=t
  Array.from($('views').children).forEach((b,i)=>b.classList.toggle('active',mode===i))

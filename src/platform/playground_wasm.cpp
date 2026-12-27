@@ -104,7 +104,7 @@ futebol::render::ScaleLab& scale_lab(){
 extern "C" {
 const float* game_inspect(unsigned action,unsigned cm,unsigned tick,unsigned mode,float aspect){
  auto& lab=scale_lab();
- if(action>8||cm<155||cm>210||tick>lab.duration||mode>5||!(aspect>.1f))return nullptr;
+ if(action>9||cm<155||cm>210||tick>lab.duration||mode>5||!(aspect>.1f))return nullptr;
  lab.prepare(action,cm);lab.draw(actors,tick);view=lab.cameraAt(tick,mode,aspect);
  return actors.overflow?nullptr:lab.report;
 }

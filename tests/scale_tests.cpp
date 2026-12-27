@@ -24,7 +24,7 @@ static void monitor_actor(MatchActorMesh& out,float x,float z,bool blue,bool act
  liveBootHeight=std::fmax(liveBootHeight,std::fmax(low[0],low[1]));
 }
 int main(){
- for(unsigned h:{155u,180u,210u})for(unsigned a=0;a<=8;a++){
+ for(unsigned h:{155u,180u,210u})for(unsigned a=0;a<=9;a++){
   lab.prepare(a,h);
   assert((lab.hit!=0)==(a==5||a==6));
   float peak=0,gap=0,leading[2]{};

@@ -23,14 +23,30 @@ inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,
     const Vec2 ball{b.position.x,b.position.z},delta=ball-p.position;
     const double pace=magnitude(p.velocity);
     const double reach=clamp_value(offset+.24,.84,1.16);
-    if((p.dribble_cooldown&&!stopping)||b.position.y>.22||magnitude(delta)>reach)return false;
+    constexpr double horizon=.22;
+    constexpr double controlLimit=1.22;
+    const double distance=magnitude(delta);
+    if(b.position.y>.22||distance>1.55)return false;
     const Vec2 old{b.velocity.x,b.velocity.z};
+    const Vec2 direction=pace>.18?unit(p.velocity+p.facing*(pace*.36)):p.facing;
+    // Cover the remaining stopping distance rather than assuming the runner
+    // instantly stops when the directional input is released.
+    const double movementTime=stopping?clamp_value(pace/(2*field.braking),0,horizon):horizon;
+    const Vec2 nextPlayer=inside(p.position+p.velocity*movementTime,field,PlayerController::radius);
+    const bool needsControl=magnitude(ball+old*horizon-nextPlayer)>controlLimit||
+        (!stopping&&distance>.78&&dot(delta,direction)<-.35);
     Vec2 velocity{};
-    if(stopping||pace<.18){
+    if(needsControl){
+        // Use a corrective touch before the ball leaves the control envelope.
+        // This works off either side of the runner and during the cooldown.
+        const Vec2 nextBall=inside(nextPlayer+direction*(stopping?.18:.57),
+                                   field,physics::Ball::radius+.04);
+        velocity=limited((nextBall-ball)*(1/horizon),pace+4.75);
+    }else if((p.dribble_cooldown&&!stopping)||distance>reach)return false;
+    else if(stopping||pace<.18){
         // A reachable rolling ball can be stopped with a single trap.
         if(magnitude(old)<.05)return false;
     }else{
-        const Vec2 direction=unit(p.velocity+p.facing*(pace*.36));
         const double ahead=dot(delta,direction);
         if(ahead<-.30)return false;
         const double along=dot(old,direction);

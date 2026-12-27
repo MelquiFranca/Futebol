@@ -30,7 +30,7 @@ struct ScaleLab {
   if(action<4)sim.ball().reset({action==0?.68:2.,physics::Ball::radius,action==0?0.:1.});
   // Compare gaits with possession already established. Receiving an
   // incoming ball is a separate action from dribbling.
-  if(action==4||action==7||action==8)
+  if(action==4||action==7||action==8||action==9)
    sim.sandbox().possession=gameplay::Possession::Controlled;
   MatchMotionState state{};
   unsigned lastTap=0;
@@ -41,7 +41,8 @@ struct ScaleLab {
    if(action==3)in={i<107?1.:-1.,0,false};
    if(action==4)in={.72,0,false};
    if(action==7)in={.31,0,false};
-   if(action==8)in={1,0,true};
+   if(action==8&&i<172)in={1,0,true};
+   if(action==9&&i<187)in={i<107?1.:-1.,0,false};
    if(action==5){
     if(i==25)sim.football_action(gameplay::Action::ShootBegin);
     if(i==101)sim.football_action(gameplay::Action::ShootRelease);

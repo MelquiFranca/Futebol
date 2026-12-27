@@ -30,6 +30,22 @@ int main(){
  fresh();s.ball().reset({52.3,3.0,1});s.ball().launch({18,0,0},{});tick(6);check(s.sandbox().possession==Possession::Out&&s.sandbox().goals==0,"over crossbar not goal");
  fresh();s.ball().reset({46.25,.11,0});s.ball().launch({18,0,0},{});tick(12);check(s.ball().contacts>0&&s.ball().velocity.x<0,"static keeper blocks shot");
  fresh();s.set_sandbox(false);tick(120,{1,0,false});check(!s.sandbox().enabled&&s.sandbox().controls==0&&s.state().position.x>4.3,"diagnostics isolated");
+ // Sustained sprint, alternating hard turns and a stop on each surface.
+ for(auto surface:{surface::Kind::Grass,surface::Kind::Dirt}){
+     fresh();s.set_surface(surface);auto movement=s.config();
+     movement.static_roster=false;movement.response_curve=0;s.configure(movement);
+     s.ball().reset({.68,.11,0});
+     bool retained=true;double farthest=0;
+     const Input sequence[]={{1,0,true},{-1,0,true},{0,1,true},{0,-1,true},{},{1,0,false},{}};
+     for(auto command:sequence)for(int i=0;i<140;++i){
+         tick(1,command);
+         retained=retained&&s.sandbox().controlled();
+         double gap=magnitude(Sandbox::flat(s.ball().position)-s.state().position);
+         if(gap>farthest)farthest=gap;
+     }
+     check(retained&&farthest<1.55&&s.ball().dribble_serial>10,
+           "keeps possession through sprints, reversals and stops");
+ }
  // Moving actions: keep input asserted on the same tick as the command.
  for(auto action:{Action::Pass,Action::Lob}){
      fresh();tick(1);tick(36,{1,0,true});auto before=s.state().position;
