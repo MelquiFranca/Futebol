@@ -1,4 +1,5 @@
 #include "core/simulation.hpp"
+#include "gameplay/football/formation11.hpp"
 #include <iostream>
 #include <cmath>
 using namespace futebol;
@@ -6,6 +7,14 @@ using namespace futebol::gameplay;
 int main(){
  int n=0,f=0;auto check=[&](bool ok,const char* name){++n;if(!ok)++f;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};
  Simulation s;auto fresh=[&](){s.set_team(true);s.reset();};auto tick=[&](int n,Input in=Input{}){for(int i=0;i<n;++i)s.advance(Simulation::step,in);};
+ bool validFormation=true;
+ for(int i=0;i<Formation11::per_side;++i){
+    auto home=Formation11::home(i,false,s.config()),away=Formation11::home(i,true,s.config());
+    validFormation &= home.x==-away.x && home.z==-away.z
+        && std::abs(home.x)<s.config().half_length && std::abs(home.z)<s.config().half_width;
+    for(int j=0;j<i;++j)validFormation &= magnitude(home-Formation11::home(j,false,s.config()))>1.;
+ }
+ check(validFormation,"11 distinct mirrored tactical slots inside pitch");
  fresh();check(s.team().active==4&&s.team().players[0].position.x< -15&&s.team().players[5].position.x>15,"roster and keepers");
  tick(1);check(s.team().owner==4&&s.sandbox().controlled(),"initial possession");
  auto p=s.team().players[2].position;tick(120);check(magnitude(s.team().players[2].position-p)>.1,"off-ball movement");
