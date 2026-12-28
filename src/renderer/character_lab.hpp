@@ -264,7 +264,7 @@ inline characters::RigPose match_motion(MatchMotionState& state,Pose motion,bool
 using MatchActorMesh=MeshBuffer<500000>;
 inline Mat4 matchView{};
 struct MatchSkinBatch {unsigned first,count,key;const Vertex* vertices;characters::SkinPalette palette;};
-inline MatchSkinBatch matchSkinBatches[12]{};
+inline MatchSkinBatch matchSkinBatches[24]{};
 inline unsigned matchSkinCount=0;
 inline bool matchGpuSkin=false;
 inline void begin_match_skin(){matchSkinCount=0;matchGpuSkin=true;}
@@ -276,13 +276,13 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  // Clip W is camera-space depth for the perspective projection.
  float depth=matchView.m[3]*x+matchView.m[7]*.9f+matchView.m[11]*z+matchView.m[15];
  using namespace characters;
- unsigned id=motion.actorId<12?motion.actorId:(blue?10:11);
- static MatchMotionState states[12];
+ unsigned id=motion.actorId<24?motion.actorId:(blue?22:23);
+ static MatchMotionState states[24];
  static MatchBuilder builder;
  static MatchClusters clusters;
- static MeshBuffer<Kit::limit> resident[12];
- static unsigned versions[12];
- static CharacterLOD detail[12];
+ static MeshBuffer<Kit::limit> resident[24];
+ static unsigned versions[24];
+ static CharacterLOD detail[24];
  auto lod=character_lod(depth);
  auto& cached=resident[id];
  // Keep the finer mesh slightly longer while moving away. Never defer
@@ -303,7 +303,7 @@ inline void match_actor(MatchActorMesh& m,float x,float z,bool blue,bool active,
  }
  bool corrected=cutting||(active&&lod==CharacterLOD::Full)||animated.position(6).y>animated.position(5).y||
                 animated.position(9).y>animated.position(8).y;
- bool gpu=matchGpuSkin&&!corrected&&matchSkinCount<12;
+ bool gpu=matchGpuSkin&&!corrected&&matchSkinCount<24;
  if(gpu&&detail[id]!=lod){cached.clear();detail[id]=lod;}
  if(gpu&&!cached.count){
   builder.prepare(id,lod==CharacterLOD::Far);

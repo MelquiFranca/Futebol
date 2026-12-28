@@ -21,7 +21,7 @@ int main(){
  s.match_begin();check(s.match().half==1&&s.team().blue_goals==0&&s.match().played==0,"new match");
  const auto& c=s.config();
  auto r=Match::classify({2,.11,34.11},false,4,c);check(r.kind==RestartKind::Touchline&&r.side==1&&r.aim.z<0,"touchline last touch");
- r=Match::classify({52.61,.11,8},false,7,c);check(r.kind==RestartKind::Corner&&r.side==0,"corner after defender");
+ r=Match::classify({52.61,.11,8},false,21,c);check(r.kind==RestartKind::Corner&&r.side==0,"corner after defender");
  r=Match::classify({52.61,3,0},false,4,c);check(r.kind==RestartKind::GoalKick&&r.side==1,"goal kick after attacker");
  r=Match::classify({-52.61,.11,8},false,2,c);check(r.kind==RestartKind::Corner&&r.side==1,"opposite end corner");
  start();s.team().owner=-1;s.team().last_touch=4;s.ball().reset({52.45,.11,1.8});s.ball().launch({24,0,0},{});tick(4);

@@ -241,25 +241,25 @@ template<unsigned N> inline void build_dynamic(MeshBuffer<N>& m,float x,float z,
     const auto position=ball?ball->interpolated(alpha):physics::V3{2,physics::Ball::radius,0};
     const auto visual=ball_presentation({float(position.x),float(position.y),float(position.z)},view);
     auto actor=[&](MeshBuffer<N>& out,float px,float pz,bool blue,bool active,Vec2 dir,Pose pose={},bool keeper=false){if(ball){float dx=float(position.x)-px,dz=float(position.z)-pz;pose.ballTarget={dx*float(dir.x)+dz*float(dir.z),float(position.y),-dx*float(dir.z)+dz*float(dir.x)};pose.hasBallTarget=true;pose.ballWorld=visual.center;pose.ballVisualRadius=visual.radius;}if(model)model(out,px,pz,blue,active,dir,pose,keeper);else if constexpr(N==16000)player(out,px,pz,blue,active,dir,pose,keeper);};
-    m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.carrying=controlled;if(controlled&&activeMotion.ballMotion==BallMotion::None&&((team&&team->enabled&&team->shield)||(duel&&duel->enabled&&duel->shield))){activeMotion.ballMotion=BallMotion::Shield;activeMotion.ballElapsed=activeMotion.clock;activeMotion.ballLeft=ball&&(-facing.z*(ball->position.x-x)+facing.x*(ball->position.z-z)>0);}activeMotion.lateralSpeed=float(-facing.z*velocity.x+facing.x*velocity.z);activeMotion.actorId=team&&team->enabled?unsigned(team->active):10;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
+    m.clear();auto activeMotion=active_state?pose(*active_state,alpha):Pose{};activeMotion.carrying=controlled;if(controlled&&activeMotion.ballMotion==BallMotion::None&&((team&&team->enabled&&team->shield)||(duel&&duel->enabled&&duel->shield))){activeMotion.ballMotion=BallMotion::Shield;activeMotion.ballElapsed=activeMotion.clock;activeMotion.ballLeft=ball&&(-facing.z*(ball->position.x-x)+facing.x*(ball->position.z-z)>0);}activeMotion.lateralSpeed=float(-facing.z*velocity.x+facing.x*velocity.z);activeMotion.actorId=team&&team->enabled?unsigned(team->active):22;actor(m,x,z,true,true,facing,activeMotion,team&&team->enabled&&team->active==0);
     if(controlled)m.ring(x,z,.61f,.055f,.043f,{.25f,1,.45f});
     if(team&&team->enabled){
         for(int i=0;i<gameplay::Team::count;++i)if(i!=team->active){
-            auto p=team->position(i,alpha);auto motion=pose(team->players[i],alpha);motion.actorId=unsigned(i);motion.carrying=team->owner==i;auto dir=team->facing(i,alpha);motion.lateralSpeed=float(-dir.z*team->players[i].velocity.x+dir.x*team->players[i].velocity.z);if(active_state)motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),i<5,false,team->facing(i,alpha),motion,i%5==0);
-            if(i==team->owner)m.ring(float(p.x),float(p.z),.62f,.055f,.043f,i<5?RGB{.25f,1,.45f}:RGB{1,.42f,.24f});
+            auto p=team->position(i,alpha);auto motion=pose(team->players[i],alpha);motion.actorId=unsigned(i);motion.carrying=team->owner==i;auto dir=team->facing(i,alpha);motion.lateralSpeed=float(-dir.z*team->players[i].velocity.x+dir.x*team->players[i].velocity.z);if(active_state)motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),i<gameplay::Team::per_side,false,team->facing(i,alpha),motion,i%gameplay::Team::per_side==0);
+            if(i==team->owner)m.ring(float(p.x),float(p.z),.62f,.055f,.043f,i<gameplay::Team::per_side?RGB{.25f,1,.45f}:RGB{1,.42f,.24f});
             if(i==team->receiver)m.ring(float(p.x),float(p.z),.65f,.035f,.04f,{.75f,.85f,1});
             if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
         }
         if(team->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
     }else if(duel&&duel->enabled){
-        auto p=duel->position(alpha);auto motion=pose(duel->rival,alpha);motion.actorId=11;motion.carrying=duel->rival_has_ball;motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),false,false,duel->facing(alpha),motion);
+        auto p=duel->position(alpha);auto motion=pose(duel->rival,alpha);motion.actorId=23;motion.carrying=duel->rival_has_ball;motion.clock=activeMotion.clock;actor(m,float(p.x),float(p.z),false,false,duel->facing(alpha),motion);
         m.ring(float(p.x),float(p.z),.70f,.065f,.04f,duel->rival_has_ball?RGB{1,.42f,.24f}:RGB{.95f,.27f,.23f});
         if(duel->shield&&controlled)m.ring(x,z,.85f,.045f,.045f,{.35f,.85f,1});
         if(debug)m.ring(float(p.x),float(p.z),float(PlayerController::radius),.025f,.043f,{.2f,.95f,1});
     }else for(int i=0;i<9;++i){
         auto a=static_actor(i,f.half_length,f.half_width);
         Pose idle{};
-        // Reserve slot 10 for the controlled player and 11 for the duel
+        // Reserve slot 22 for the controlled player and 23 for the duel
         // opponent. Static actors must never overwrite their gait history.
         idle.actorId=unsigned(i<4?i:i+1);
         actor(m,float(a.position.x),float(a.position.z),a.blue,false,

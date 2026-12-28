@@ -23,7 +23,7 @@ struct ScaleLab {
  characters::MatchBuilder builder;
  unsigned clip=99,cm=0,hit=0,turnImpact=0;
  float report[44]{};
- float shadows[44]{};
+ float shadows[92]{};
  void prepare(unsigned action,unsigned height){
   using namespace characters;
   if(action==clip&&height==cm)return;
