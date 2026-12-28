@@ -2,11 +2,11 @@
 
 **Etapa anterior: 4 — integração do 11 × 11.** Implementada e validada tecnicamente, aguardando aprovação visual. A main contém o jogo aprovado até a Etapa 3. Para continuar a implementação ou reproduzir a prévia de 22 atletas, use a branch [futebol-11-etapa-4](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-4). O marco de código é [873b1de](https://github.com/MelquiFranca/Futebol/commit/873b1de).
 
-**Etapa atual: 5 — tática coletiva (prévia de revisão).** Desenvolvida sobre a branch da Etapa 4, sem integrá-la à main e sem presumir aprovação visual. Branch `futebol-11-etapa-5`. Três estruturas (4-3-3, 4-4-2, 4-2-3-1), funções por posição e planos independentes por equipe com largura, profundidade, pressão, compactação e transição. O painel de tática permite aplicar ajustes em jogo, sem reset. A IA diferencia posse, recepção e defesa, com cobertura central, apoio e recomposição. Persistência dos novos planos e editor visual de escalação ficam na Etapa 6.
+**Etapa atual: 5 — tática coletiva (prévia de revisão).** Desenvolvida sobre a branch da Etapa 4, sem integrá-la à main e sem presumir aprovação visual. Branch `futebol-11-etapa-5`. Quatro estruturas (4-3-3, 4-4-2, 4-2-3-1 e 3-5-2), funções por posição e planos independentes por equipe com largura, profundidade, pressão, compactação e transição. O painel de tática permite aplicar ajustes em jogo, sem reset. A IA diferencia posse, recepção e defesa, com cobertura central, apoio e recomposição. Persistência dos novos planos e editor visual de escalação ficam na Etapa 6.
 
-**Validação:** novos testes nativos e WebAssembly foram incluídos; execução local indisponível (sem acesso de rede ao checkout). CI da branch acionado por push, resultados ainda não confirmados. A prévia não publica no GitHub Pages principal.
+**Validação local:** passaram os 32 testes de equipe, 24 de partida e 12 de MVP. No Chrome, as suítes web de equipe e partida passaram. A troca do mandante para 3-5-2 alterou sua posição de referência e preservou a do visitante. A aprovação visual continua pendente.
 
-**Próxima ação:** após CI, revisar 4-3-3 da Etapa 4 e comparar os três esquemas da Etapa 5, em câmeras abertas, com ambas as equipes em posse e sem posse. Registrar aprovação explícita antes da integração na main. Só depois avançar à Etapa 6.
+**Próxima ação:** revisar 4-3-3 da Etapa 4 e comparar os quatro esquemas da Etapa 5, em câmeras abertas, com ambas as equipes em posse e sem posse. Registrar aprovação explícita antes da integração na main. Só depois avançar à Etapa 6.
 
 ## Retomar em outro chat
 

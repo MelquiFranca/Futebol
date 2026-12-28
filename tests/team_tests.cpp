@@ -47,14 +47,14 @@ int main(){
  // Compare both tactical plans at the same game state without moving any athlete.
  fresh();t.formation=Formation::Balanced;t.configure_tactics(0,{});t.configure_tactics(1,{});
  bool shapes=true;
- for(auto shape:{Shape11::F433,Shape11::F442,Shape11::F4231}){
+ for(auto shape:{Shape11::F433,Shape11::F442,Shape11::F4231,Shape11::F352}){
      for(int i=0;i<Team::per_side;++i){
          auto h=Formation11::home(i,false,s.config(),shape),a=Formation11::home(i,true,s.config(),shape);
          shapes &= h.x==-a.x&&h.z==-a.z;
          for(int j=0;j<i;++j)shapes &= magnitude(h-Formation11::home(j,false,s.config(),shape))>1.;
      }
  }
- check(shapes,"three distinct mirrored formations");
+ check(shapes,"four mirrored formations");
  auto red=t.home(16,s.config());
  t.configure_tactics(0,{Shape11::F442,1,0,.5,.5,.5});
  check(t.position_role(10)==PositionRole::Striker&&magnitude(t.home(16,s.config())-red)<1e-9,"independent team plans and roles");

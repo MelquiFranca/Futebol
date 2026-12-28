@@ -2,7 +2,7 @@
 #include "gameplay/football/duel.hpp"
 
 namespace futebol::gameplay {
-enum class Shape11 : unsigned { F433, F442, F4231 };
+enum class Shape11 : unsigned { F433, F442, F4231, F352 };
 enum class PositionRole : unsigned { Keeper, Fullback, CentreBack, Holding, Midfield, Wing, Striker };
 struct TacticalPlan {
     Shape11 shape=Shape11::F433;
@@ -11,7 +11,7 @@ struct TacticalPlan {
         return v==v?clamp_value(v,lo,hi):fallback;
     }
     void normalize(){
-        if(static_cast<unsigned>(shape)>2)shape=Shape11::F433;
+        if(static_cast<unsigned>(shape)>3)shape=Shape11::F433;
         width=bounded(width,.65,1.2,1);depth=bounded(depth,-1,1,0);
         pressure=bounded(pressure,0,1,.5);compactness=bounded(compactness,0,1,.5);
         transition=bounded(transition,0,1,.5);
@@ -35,8 +35,18 @@ struct Formation11 {
         {-.93,0}, {-.54,-.77},{-.63,-.25},{-.63,.25},{-.54,.77},
         {-.31,-.23},{-.31,.23},{-.02,-.72},{-.02,.72},{.19,0},{-.03,0}
     };
+    static constexpr Vec2 slots352[per_side] = {
+        {-.93,0},{-.58,-.44},{-.66,0},{-.58,.44},{-.13,.82},
+        {-.13,-.82},{-.32,0},{-.09,-.30},{-.09,.30},{.19,-.27},{.19,.27}
+    };
     static constexpr PositionRole role(int slot,Shape11 shape){
         if(slot==0)return PositionRole::Keeper;
+        if(shape==Shape11::F352){
+            if(slot<=3)return PositionRole::CentreBack;
+            if(slot<=5)return PositionRole::Wing;
+            if(slot==6)return PositionRole::Holding;
+            return slot>=9?PositionRole::Striker:PositionRole::Midfield;
+        }
         if(slot==1||slot==4)return PositionRole::Fullback;
         if(slot==2||slot==3)return PositionRole::CentreBack;
         if(shape==Shape11::F442){
@@ -54,7 +64,7 @@ struct Formation11 {
     }
     static constexpr Vec2 home(int slot, bool away, const Config& field,Shape11 shape=Shape11::F433) {
         const double sign = away ? -1 : 1;
-        const Vec2 p=shape==Shape11::F442?slots442[slot]:shape==Shape11::F4231?slots4231[slot]:home_slots[slot];
+        const Vec2 p=shape==Shape11::F442?slots442[slot]:shape==Shape11::F4231?slots4231[slot]:shape==Shape11::F352?slots352[slot]:home_slots[slot];
         return {sign*p.x*field.half_length,sign*p.z*field.half_width};
     }
 };
