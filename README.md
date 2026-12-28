@@ -2,7 +2,7 @@
 
 [Estado atual, próxima etapa e instruções de retomada](docs/ROADMAP_FUTEBOL_11.md)
 
-Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 5 × 5 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
+Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 11 × 11 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
 
 ## Validação imediata
 Abra `dist/index.html` em um navegador com JavaScript e WebAssembly habilitados após o build web. O HTML contém o binário WASM integralmente, não requer internet nem servidor. Alguns visualizadores de arquivos móveis não executam JS; nesses casos utilize um site HTTPS (veja abaixo). Direcionais por toque, WASD/setas, Shift/sprint, P/pausa, R/reset. Gamepad padrão: analógico esquerdo e RT, sujeito ao suporte do navegador. O botão **Executar testes C++** cria uma segunda instância do mesmo módulo WASM, sem afetar o marcador atual. `Simular travamento` demonstra o limite de recuperação do loop.

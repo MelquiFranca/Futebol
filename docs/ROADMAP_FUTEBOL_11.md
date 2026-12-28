@@ -1,17 +1,13 @@
 # Futebol de campo · roteiro de implementação
 
-**Etapa anterior: 4 — integração do 11 × 11.** Implementada e validada tecnicamente, aguardando aprovação visual. A main contém o jogo aprovado até a Etapa 3. Para continuar a implementação ou reproduzir a prévia de 22 atletas, use a branch [futebol-11-etapa-4](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-4). O marco de código é [873b1de](https://github.com/MelquiFranca/Futebol/commit/873b1de).
+**Etapas 4 e 5 aprovadas pelo usuário e integradas à main.** A partida usa 22 jogadores e planos independentes em quatro esquemas. Marcos de código: 873b1de e 23e7437.
 
-**Etapa atual: 5 — tática coletiva (prévia de revisão).** Desenvolvida sobre a branch da Etapa 4, sem integrá-la à main e sem presumir aprovação visual. Branch `futebol-11-etapa-5`. Quatro estruturas (4-3-3, 4-4-2, 4-2-3-1 e 3-5-2), funções por posição e planos independentes por equipe com largura, profundidade, pressão, compactação e transição. O painel de tática permite aplicar ajustes em jogo, sem reset. A IA diferencia posse, recepção e defesa, com cobertura central, apoio e recomposição. Persistência dos novos planos e editor visual de escalação ficam na Etapa 6.
-
-**Validação local:** passaram os 32 testes de equipe, 24 de partida e 12 de MVP. No Chrome, as suítes web de equipe e partida passaram. A troca do mandante para 3-5-2 alterou sua posição de referência e preservou a do visitante. A aprovação visual continua pendente.
-
-**Próxima ação:** revisar 4-3-3 da Etapa 4 e comparar os quatro esquemas da Etapa 5, em câmeras abertas, com ambas as equipes em posse e sem posse. Registrar aprovação explícita antes da integração na main. Só depois avançar à Etapa 6.
+**Etapa atual: 6 — editor visual, elencos e planos de jogo.** Branch de trabalho: `futebol-11-etapa-6`. Critério de aceite: editar posições no campo, salvar e recuperar elencos e planos, alternar planos durante a partida preservando jogadores, posse, placar e relógio.
 
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
-2. Para a revisão atual, use `git switch futebol-11-etapa-5`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
+2. Para a revisão atual, use `git switch futebol-11-etapa-6`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
 3. Consulte as alterações posteriores ao marco com `git log --oneline 873b1de..HEAD`. Antes de encerrar a sessão, registre aqui o que foi implementado, testado e aprovado e para onde seguir.
 
 ## Marcos e evidências
@@ -22,7 +18,7 @@
 | 1 · Campo real | Aprovada e integrada | Campo de 105 × 68 m, gol de 7,32 × 2,44 m, bola de 22 cm e laboratório de diagnóstico de movimento. Marco 0854cf1. |
 | 2 · Movimento e condução | Aprovada e integrada | Passada com e sem bola, toques de condução, cortes para ambos os lados, puxada de 180°, contato da chuteira, recuperação e liberação da bola. Marco f89ad0e. |
 | 3 · Física e leitura da bola | Aprovada e integrada | Gravidade, arrasto do ar, atrito por piso, quique, repouso, giro dependente do chute e escala visual adaptativa nas câmeras distantes. 28/28 testes da bola no fechamento. Marco 0bf1505. |
-| 4 · Partida 11 × 11 | Em revisão visual | Dois times com goleiro, quatro defensores, três meias e três atacantes. IA, seleção, passe, interceptação, colisões, reposições, perfis, uniformes, sombras e renderização abrangem os 22 atletas. |
+| 4 · Partida 11 × 11 | Aprovada e integrada | Dois times com goleiro, quatro defensores, três meias e três atacantes. IA, seleção, passe, interceptação, colisões, reposições, perfis, uniformes, sombras e renderização abrangem os 22 atletas. |
 
 Na Etapa 4 foram observados 22 perfis, 22 posições distintas e 22 lotes de renderização no Chrome durante a partida. Passaram 12/12 verificações de equipe e 12/12 de partida no navegador, além de 25/25 testes nativos de equipe e 24/24 de partida. O editor tático completo, as substituições profissionais e a arbitragem completa continuam pendentes.
 
