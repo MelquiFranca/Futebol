@@ -4,6 +4,12 @@
 
 **Etapa atual: 6 — editor visual, elencos e planos de jogo.** Branch de trabalho: `futebol-11-etapa-6`. Critério de aceite: editar posições no campo, salvar e recuperar elencos e planos, alternar planos durante a partida preservando jogadores, posse, placar e relógio.
 
+**Situação da Etapa 6:** implementada na [branch de revisão](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-6), aguardando aprovação visual. No painel tático da partida, abra **Editor tático e elencos**. Arraste uma camisa ou use as setas. Salve planos nomeados com esquema, parâmetros e posições. Salve separadamente os onze perfis da equipe, incluindo nomes, números, atributos, visual e uniforme. Cada equipe tem sua própria biblioteca no armazenamento local do navegador. Para recuperar um item após reabrir o jogo, selecione-o e clique em aplicar.
+
+**Verificação:** no Chrome, a alteração de uma posição chegou à simulação. A aplicação do plano preservou, no instante da troca, posição do jogador, posse, gols e relógio. Depois de recarregar, o plano e o nome editado do atleta foram recuperados. A biblioteca do adversário permaneceu independente.
+
+**Próxima ação:** revisar a distribuição dos atletas no campo após arrastar as camisas, alternar dois planos durante uma partida e aprovar o editor. A Etapa 7 trata dos efeitos da bola e dos duelos.
+
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
@@ -20,7 +26,7 @@
 | 3 · Física e leitura da bola | Aprovada e integrada | Gravidade, arrasto do ar, atrito por piso, quique, repouso, giro dependente do chute e escala visual adaptativa nas câmeras distantes. 28/28 testes da bola no fechamento. Marco 0bf1505. |
 | 4 · Partida 11 × 11 | Aprovada e integrada | Dois times com goleiro, quatro defensores, três meias e três atacantes. IA, seleção, passe, interceptação, colisões, reposições, perfis, uniformes, sombras e renderização abrangem os 22 atletas. |
 
-Na Etapa 4 foram observados 22 perfis, 22 posições distintas e 22 lotes de renderização no Chrome durante a partida. Passaram 12/12 verificações de equipe e 12/12 de partida no navegador, além de 25/25 testes nativos de equipe e 24/24 de partida. O editor tático completo, as substituições profissionais e a arbitragem completa continuam pendentes.
+Na Etapa 4 foram observados 22 perfis, 22 posições distintas e 22 lotes de renderização no Chrome durante a partida. Passaram 12/12 verificações de equipe e 12/12 de partida no navegador, além de 25/25 testes nativos de equipe e 24/24 de partida. Substituições profissionais e arbitragem completa seguem nas etapas posteriores.
 
 ## Etapas seguintes
 

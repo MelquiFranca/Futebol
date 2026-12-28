@@ -10,6 +10,7 @@ public:
  bool enabled=false,auto_select=true,shield=false;
  Formation formation=Formation::Balanced;
  TacticalPlan plans[2]{};
+ Vec2 anchor_offsets[count]{}; // Fractions of field dimensions in team attacking coordinates.
  State players[count]{};
  Physique bodies[count]{};
  Strike attempts[count]{};
@@ -42,6 +43,8 @@ public:
     }
     if(slot&&formation!=Formation::Balanced)
         anchor.x+=direction(i)*c.half_length*(formation==Formation::Attacking?.15:-.15);
+    anchor.x+=direction(i)*anchor_offsets[i].x*c.half_length;
+    anchor.z+=direction(i)*anchor_offsets[i].z*c.half_width;
     anchor.x=clamp_value(anchor.x,-c.half_length+.5,c.half_length-.5);
     anchor.z=clamp_value(anchor.z,-c.half_width+.5,c.half_width-.5);
     return anchor;
