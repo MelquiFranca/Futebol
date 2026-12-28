@@ -92,6 +92,14 @@ struct Ball {
     void launch(V3 speed,V3 omega){
         ++launch_serial;velocity={};impulse(speed*mass,omega);
     }
+    void kick(V3 speed){
+        // A low strike rolls forward. Contact beneath the centre imparts backspin.
+        const double horizontal=length({speed.x,0,speed.z});
+        const double loft=bound(speed.y/(horizontal+.001),0,1);
+        const double rate=bound(horizontal*(.48-1.6*loft)/radius,-45,65);
+        const double factor=horizontal>0?rate/horizontal:0;
+        launch(speed,{speed.z*factor,0,-speed.x*factor});
+    }
     V3 interpolated(double a)const{return previous+(position-previous)*bound(a,0,1);}
     BallRotation visual_rotation(double a)const{
         return BallRotation::interpolate(previous_rotation,rotation,bound(a,0,1));

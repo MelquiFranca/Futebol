@@ -115,7 +115,7 @@ public:
         Vec2 goal{-field.half_length,0};
         Vec2 dir=unit(goal-rival.position);
         if(magnitude(goal-rival.position)<7&&dot(rival.facing,dir)>.80&&!rival_cooldown){
-            b.launch(Sandbox::xyz(dir*20,1.6),{});rival_has_ball=false;free_lock=36;rival_cooldown=72;
+            b.kick(Sandbox::xyz(dir*20,1.6));rival_has_ball=false;free_lock=36;rival_cooldown=72;
             ++rival_shots;event=DuelEvent::RivalShot;
         }else{
             control::dribble(rival,b,field,.68,10,false,rival.facing);

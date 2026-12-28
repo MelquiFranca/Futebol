@@ -69,7 +69,7 @@ public:
     // Small-sided rules: automatic ground kick-ins / set pieces, not throw-in animation.
     Vec2 aim=restart.aim;
     double speed=restart.kind==RestartKind::Corner?13:restart.kind==RestartKind::GoalKick?14:8;
-    b.launch(Sandbox::xyz(aim*speed,restart.kind==RestartKind::Corner?3:0),{});
+    b.kick(Sandbox::xyz(aim*speed,restart.kind==RestartKind::Corner?3:0));
     t.last_touch=taker;t.release_player=taker;t.release_ticks=18;t.players[taker].kick_ticks=24;t.last_passer=-1;t.owner=t.receiver=-1;t.lock=18;t.ai_cooldown=24;t.decision=0;
     s.possession=Possession::Free;s.cancel();phase=MatchPhase::Playing;
  }

@@ -8,6 +8,8 @@ int main(){
  auto close=[](double a,double b,double e=1e-6){return std::abs(a-b)<e;};
  constexpr double dt=1./120.;
  Ball b;for(int i=0;i<240;++i)b.step(dt);check(b.grounded&&close(b.position.y,Ball::radius)&&close(length(b.velocity),0),"rest stability");
+ b.kick({12,.1,0});check(b.spin.z<0&&b.spin.y==0,"forward rotation on a low pass");
+ b.kick({0,7,10});check(b.spin.x<0&&b.spin.z==0,"backspin follows loft and shot direction");
  b.launch({10,0,0},{});check(close(b.velocity.x,10),"impulse conversion");
  b.configure({9.81,.55,0,0,0,0,.72});b.reset({0,10,0});for(int i=0;i<60;++i)b.step(dt);check(close(b.velocity.y,-4.905)&&close(b.position.y,10-9.81*dt*dt*60*61/2),"semi-implicit free fall");
  b.reset({0,1,0});b.launch({0,-12,0},{});b.step(dt);for(int i=0;i<20&&b.contacts==0;++i)b.step(dt);check(b.contacts>0&&b.velocity.y>0&&b.position.y>=Ball::radius,"ground CCD and rebound");

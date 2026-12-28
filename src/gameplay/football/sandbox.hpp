@@ -129,12 +129,12 @@ public:
         return score>0?control::blend(dir,best,config.pass_assist):dir;
     }
     void kick(const State& p,physics::Ball& b,const Config& field,Action a){
-        Vec2 dir=action_aim(p.facing);double speed=0,vertical=0,spin=0;
+        Vec2 dir=action_aim(p.facing);double speed=0,vertical=0;
         if(a==Action::Pass){dir=pass_direction(p,field,dir);speed=12;vertical=.1;++passes;event=Event::Pass;}
-        else if(a==Action::Lob){dir=pass_direction(p,field,dir);speed=config.lob_speed*.8;vertical=config.lob_speed*.6;spin=-12;++passes;event=Event::Lob;}
+        else if(a==Action::Lob){dir=pass_direction(p,field,dir);speed=config.lob_speed*.8;vertical=config.lob_speed*.6;++passes;event=Event::Lob;}
         else{speed=(10+(config.shot_max-10)*last_power)*.94;vertical=(10+(config.shot_max-10)*last_power)*.342;++shots;event=Event::Shot;}
         // A kick changes velocity at the actual ball position; never teleports it.
-        b.launch(xyz(dir*speed,vertical),{0,spin,0});possession=Possession::Free;lock=36;finish_action();
+        b.kick(xyz(dir*speed,vertical));possession=Possession::Free;lock=36;finish_action();
     }
     void lose(physics::Ball& b,Vec2 away){
         possession=Possession::Free;event=Event::Lost;++losses;lock=48;
