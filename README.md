@@ -1,5 +1,7 @@
 # Futebol 2.0 — 0.1.4 Campo de Várzea
 
+[Estado atual, próxima etapa e instruções de retomada](docs/ROADMAP_FUTEBOL_11.md)
+
 Campo 3D, geometria e câmera compartilhadas em C++23; renderização própria via OpenGL 3.3 no desktop e WebGL 2 no navegador. Sem engine. Partida 5 × 5 contra IA, física independente da bola, domínio, condução, passe, lançamento, chute, desarme e troca de jogador. Também inclui treino e laboratório.
 
 ## Validação imediata
