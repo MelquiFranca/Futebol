@@ -195,7 +195,7 @@ with sync_playwright() as p:
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
         page.locator('#teamtests').click();page.wait_for_function("document.querySelector('#teamResults').dataset.passed !== undefined")
         assert page.locator('#teamResults').get_attribute('data-passed')=='true', page.locator('#teamResults').inner_text()
-        assert '12/12' in page.locator('#teamResults').inner_text()
+        assert '15/15' in page.locator('#teamResults').inner_text()
         page.locator('#teamMode').click()
         page.wait_for_function("document.querySelector('#duelStats').dataset.active !== undefined")
         assert page.locator('#field').get_attribute('data-gl-error')=='0'
@@ -277,7 +277,7 @@ with sync_playwright() as p:
         assert not errors,errors
         if not mobile: assert not page.evaluate('window.ciRenderErrors'), 'WebGL errors during functional checks'
         print(f"Functional checks elapsed: {time.monotonic()-functional_started:.1f}s",flush=True)
-        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 12/12, match 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
+        print(('Mobile touch' if mobile else 'Desktop keyboard')+': PASS; WASM foundation 12/12, ball 12/12, player 12/12, football 12/12, duel 10/10, team 15/15, match 12/12; live pass, charged shot, lob and analog; pause; no JS errors; no horizontal overflow')
         print(f"Browser suite elapsed: {time.monotonic()-started:.1f}s",flush=True)
         context.close()
     browser.close()

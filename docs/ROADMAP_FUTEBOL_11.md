@@ -1,13 +1,17 @@
 # Futebol de campo · roteiro de implementação
 
-**Etapa atual: 4 — integração do 11 × 11.** Implementada e validada tecnicamente, aguardando aprovação visual. A main contém o jogo aprovado até a Etapa 3. Para continuar a implementação ou reproduzir a prévia de 22 atletas, use a branch [futebol-11-etapa-4](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-4). O marco de código é [873b1de](https://github.com/MelquiFranca/Futebol/commit/873b1de).
+**Etapa anterior: 4 — integração do 11 × 11.** Implementada e validada tecnicamente, aguardando aprovação visual. A main contém o jogo aprovado até a Etapa 3. Para continuar a implementação ou reproduzir a prévia de 22 atletas, use a branch [futebol-11-etapa-4](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-4). O marco de código é [873b1de](https://github.com/MelquiFranca/Futebol/commit/873b1de).
 
-**Próxima ação:** revisar visualmente uma partida em 4-3-3, observando saída de bola, movimentação sem bola, trocas de controle, goleiros e distribuição nas câmeras abertas. Registrar o resultado. Após aprovação, integrar a Etapa 4 na main e iniciar a Etapa 5.
+**Etapa atual: 5 — tática coletiva (prévia de revisão).** Desenvolvida sobre a branch da Etapa 4, sem integrá-la à main e sem presumir aprovação visual. Branch `futebol-11-etapa-5`. Três estruturas (4-3-3, 4-4-2, 4-2-3-1), funções por posição e planos independentes por equipe com largura, profundidade, pressão, compactação e transição. O painel de tática permite aplicar ajustes em jogo, sem reset. A IA diferencia posse, recepção e defesa, com cobertura central, apoio e recomposição. Persistência dos novos planos e editor visual de escalação ficam na Etapa 6.
+
+**Validação:** novos testes nativos e WebAssembly foram incluídos; execução local indisponível (sem acesso de rede ao checkout). CI da branch acionado por push, resultados ainda não confirmados. A prévia não publica no GitHub Pages principal.
+
+**Próxima ação:** após CI, revisar 4-3-3 da Etapa 4 e comparar os três esquemas da Etapa 5, em câmeras abertas, com ambas as equipes em posse e sem posse. Registrar aprovação explícita antes da integração na main. Só depois avançar à Etapa 6.
 
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
-2. Para a revisão atual, use `git switch futebol-11-etapa-4`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
+2. Para a revisão atual, use `git switch futebol-11-etapa-5`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
 3. Consulte as alterações posteriores ao marco com `git log --oneline 873b1de..HEAD`. Antes de encerrar a sessão, registre aqui o que foi implementado, testado e aprovado e para onde seguir.
 
 ## Marcos e evidências
@@ -28,7 +32,7 @@ A divisão abaixo organiza os requisitos já escolhidos. A ordem a partir da Eta
 
 | Etapa | Entrega planejada | Critério de aceite |
 |---|---|---|
-| 5 · Tática coletiva | Evoluir o 4-3-3 para formações configuráveis, funções por posição, largura, profundidade, pressão, cobertura e transições com e sem posse. | Os dois times recompõem suas linhas e oferecem opções de passe. Comparar planos distintos na mesma situação de jogo. |
+| 5 · Tática coletiva (em revisão técnica e visual) | Evoluir o 4-3-3 para formações configuráveis, funções por posição, largura, profundidade, pressão, cobertura e transições com e sem posse. | Os dois times recompõem suas linhas e oferecem opções de passe. Comparar planos distintos na mesma situação de jogo. |
 | 6 · Editor e persistência | Editor tático visual dinâmico, planos de jogo alternáveis em tempo real, gestão e salvamento de elencos e táticas. Integrar à personalização 3D de atletas e uniformes. | Criar um plano, salvar, reabrir e trocar durante a partida preservando jogadores, posse, placar e relógio. |
 | 7 · Ações de bola e duelos | Completar efeitos automáticos com modificadores manuais opcionais. Refinar aproximação adaptativa, contatos, cabeceios contextuais e disputas com físico e atributos. Preservar a resposta rápida e a condução por toques. | Validar passes, lançamentos, chutes e bolas aéreas com diferentes atletas, direções e efeitos. Conferir apoio, contato e retomada nos dois lados. |
 | 8 · Arbitragem e tempo | Equipe de arbitragem visível, faltas, vantagem, cartões, impedimento, pênaltis e reposições conforme a infração. Apresentação contextual das decisões, relógio oficial com duração configurável e acréscimos. | Reproduzir decisões dos dois lados, conferir posicionamento e retomada, tempo de jogo e comunicação visual. |

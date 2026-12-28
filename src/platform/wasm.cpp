@@ -76,6 +76,13 @@ void game_team_mode(int enabled){sim.set_team(enabled!=0);}
 int game_team_enabled(){return sim.team().enabled?1:0;}
 void game_team_switch(){sim.team_switch();}
 void game_team_config(int formation,int automatic){if(formation>=0&&formation<=2)sim.team().formation=static_cast<futebol::gameplay::Formation>(formation);sim.team().auto_select=automatic!=0;}
+void game_team_tactics(int side,int shape,double width,double depth,double pressure,double compactness,double transition){
+    futebol::gameplay::TacticalPlan plan{static_cast<futebol::gameplay::Shape11>(shape),width,depth,pressure,compactness,transition};
+    sim.team().configure_tactics(side,plan);
+}
+int game_team_role(int i){return i>=0&&i<sim.team().count?static_cast<int>(sim.team().position_role(i)):-1;}
+double game_team_target_x(int i){return i>=0&&i<sim.team().count?sim.team().targets[i].x:0;}
+double game_team_target_z(int i){return i>=0&&i<sim.team().count?sim.team().targets[i].z:0;}
 int game_team_active(){return sim.team().active;}
 int game_team_owner(){return sim.team().owner;}
 int game_team_receiver(){return sim.team().receiver;}

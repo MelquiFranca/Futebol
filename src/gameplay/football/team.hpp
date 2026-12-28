@@ -9,6 +9,7 @@ public:
  static constexpr int per_side=Formation11::per_side, count=2*per_side, striker=9;
  bool enabled=false,auto_select=true,shield=false;
  Formation formation=Formation::Balanced;
+ TacticalPlan plans[2]{};
  State players[count]{};
  Physique bodies[count]{};
  Strike attempts[count]{};
@@ -26,11 +27,23 @@ public:
  static double direction(int i){return i<per_side?1:-1;}
  static TeamRole role(int i){int j=i%per_side;return j==0?TeamRole::Keeper:j<=4?TeamRole::Back:j>=8?TeamRole::Forward:TeamRole::Wide;}
  static Vec2 flat(physics::V3 p){return {p.x,p.z};}
+ void configure_tactics(int team,TacticalPlan plan){
+    if(team<0||team>1)return;
+    plan.normalize();plans[team]=plan;decision=0;
+ }
+ PositionRole position_role(int i)const{return Formation11::role(i%per_side,plans[side(i)].shape);}
  Vec2 home(int i,const Config& c)const{
     int slot=i%per_side;
-    Vec2 anchor=Formation11::home(slot,side(i)!=0,c);
+    const auto& plan=plans[side(i)];
+    Vec2 anchor=Formation11::home(slot,side(i)!=0,c,plan.shape);
+    if(slot){
+        anchor.x+=direction(i)*c.half_length*.18*plan.depth;
+        anchor.z*=plan.width;
+    }
     if(slot&&formation!=Formation::Balanced)
         anchor.x+=direction(i)*c.half_length*(formation==Formation::Attacking?.15:-.15);
+    anchor.x=clamp_value(anchor.x,-c.half_length+.5,c.half_length-.5);
+    anchor.z=clamp_value(anchor.z,-c.half_width+.5,c.half_width-.5);
     return anchor;
  }
  void reset(const Config& c,physics::Ball& b,bool keep=false){
@@ -60,20 +73,54 @@ public:
  void plan(const physics::Ball& b,const Config& c){
     Vec2 bp=flat(b.position),prediction=bp+flat(b.velocity)*.25;
     for(int t=0;t<2;++t){
-        int first=t*per_side,chaser=nearest(t,prediction);bool attack=owner>=0&&side(owner)==t;
-        if(t==0&&chaser==active){/* human is the primary chaser */}
+        const auto& tactic=plans[t];
+        int first=t*per_side,chaser=nearest(t,prediction);
+        // Only one primary presser; a second player covers the passing lane, not the ball.
+        int cover=-1;double cover_dist=1e9;
+        const bool attack=owner>=0&&side(owner)==t;
+        const bool receiving=owner<0&&receiver>=0&&side(receiver)==t;
+        const double sign=t?-1:1;
+        for(int i=first+1;i<first+per_side;++i){
+            if(i==chaser||i==receiver||(t==0&&i==active))continue;
+            auto r=position_role(i);
+            if(r!=PositionRole::Holding&&r!=PositionRole::Midfield&&r!=PositionRole::CentreBack)continue;
+            double d=magnitude(players[i].position-prediction);
+            if(d<cover_dist){cover_dist=d;cover=i;}
+        }
         for(int i=first;i<first+per_side;++i){
-            Vec2 h=home(i,c);double sign=direction(i);
-            if(i==first){targets[i]={-sign*c.half_length*.90,clamp_value(bp.z*.40,-c.half_width*.21,c.half_width*.21)};
+            Vec2 h=home(i,c);auto r=position_role(i);
+            if(i==first){
+                targets[i]={-sign*c.half_length*.90,clamp_value(bp.z*.40,-c.half_width*.21,c.half_width*.21)};
                 if(owner<0&&sign*bp.x<-c.half_length*.73&&magnitude(bp-players[i].position)<4)targets[i]=prediction;
             }else if(owner==i){targets[i]={sign*c.half_length*.85,clamp_value(-bp.z*.15,-3,3)};}
             else if(receiver==i&&owner<0){targets[i]=prediction;}
-            else if(!attack&&i==chaser){targets[i]=prediction;}
-            else{
-                double shift=clamp_value(bp.x*.27,-c.half_length*.24,c.half_length*.24);
-                targets[i]={h.x+shift+(attack?sign*1.6:0),h.z+bp.z*.18};
-                // Keep at least one defender behind the ball.
-                if(role(i)==TeamRole::Back&&sign*targets[i].x>sign*bp.x-2)targets[i].x=bp.x-sign*2;
+            else if(!attack&&!receiving&&i==chaser){
+                // A low block closes only nearby balls; loose balls still have a designated chaser.
+                double range=10+35*tactic.pressure;
+                targets[i]=(owner<0||magnitude(players[i].position-prediction)<range)?prediction:
+                    h+control::limited(prediction-h,range*.4);
+            }else{
+                double shift=clamp_value(bp.x*(.20+.14*tactic.transition),-c.half_length*.24,c.half_length*.24);
+                double advance=attack?1.6+4*(tactic.transition-.5):receiving?.8:0;
+                double lateral=bp.z*(.12+.12*tactic.compactness);
+                targets[i]={h.x+shift+sign*advance,h.z+lateral};
+                if(attack||receiving){
+                    // Hold a central outlet, let wide players stretch the block and stagger forward runs.
+                    if(r==PositionRole::Holding)targets[i].x-=sign*2;
+                    if(r==PositionRole::Wing)targets[i].z+= (h.z<0?-1:1)*c.half_width*.08*tactic.width;
+                    if(r==PositionRole::Striker)targets[i].x+=sign*2*tactic.transition;
+                    if(r==PositionRole::Fullback)targets[i].x+=sign*3*tactic.transition;
+                }else{
+                    targets[i].z=h.z*(1-.38*tactic.compactness)+lateral;
+                    targets[i].x-=sign*3*tactic.compactness;
+                    if(i==cover&&magnitude(players[i].position-prediction)<12+20*tactic.pressure){
+                        Vec2 screen=prediction+Vec2{-sign*(3+3*(1-tactic.pressure)),0};
+                        targets[i]=targets[i]+control::limited(screen-targets[i],4+8*tactic.pressure);
+                    }
+                }
+                // Centre backs protect depth; fullbacks can overlap when the side has possession.
+                if(r==PositionRole::CentreBack||(!attack&&r==PositionRole::Fullback))
+                    if(sign*targets[i].x>sign*bp.x-2)targets[i].x=bp.x-sign*2;
             }
             targets[i].x=clamp_value(targets[i].x,-c.half_length+.5,c.half_length-.5);
             targets[i].z=clamp_value(targets[i].z,-c.half_width+.5,c.half_width-.5);

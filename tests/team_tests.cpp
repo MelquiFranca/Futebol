@@ -44,5 +44,35 @@ int main(){
  auto cfg=s.sandbox().config;cfg.pass_assist=0;s.sandbox().configure(cfg);
  t.kick(Team::striker,Action::Pass,s.sandbox(),s.ball(),s.config());tick(13);
  check(t.release_player==Team::striker&&t.release_ticks>0&&s.ball().velocity.x< -5,"pass clears own collision capsule");
+ // Compare both tactical plans at the same game state without moving any athlete.
+ fresh();t.formation=Formation::Balanced;t.configure_tactics(0,{});t.configure_tactics(1,{});
+ bool shapes=true;
+ for(auto shape:{Shape11::F433,Shape11::F442,Shape11::F4231}){
+     for(int i=0;i<Team::per_side;++i){
+         auto h=Formation11::home(i,false,s.config(),shape),a=Formation11::home(i,true,s.config(),shape);
+         shapes &= h.x==-a.x&&h.z==-a.z;
+         for(int j=0;j<i;++j)shapes &= magnitude(h-Formation11::home(j,false,s.config(),shape))>1.;
+     }
+ }
+ check(shapes,"three distinct mirrored formations");
+ auto red=t.home(16,s.config());
+ t.configure_tactics(0,{Shape11::F442,1,0,.5,.5,.5});
+ check(t.position_role(10)==PositionRole::Striker&&magnitude(t.home(16,s.config())-red)<1e-9,"independent team plans and roles");
+ t.configure_tactics(0,{Shape11::F4231,1,0,.5,.5,.5});
+ check(t.position_role(5)==PositionRole::Holding&&t.position_role(10)==PositionRole::Midfield,"double pivot and attacking midfielder");
+ t.owner=Team::striker;s.ball().reset({0,.11,0});
+ t.configure_tactics(0,{Shape11::F433,.65,-.5,.2,.8,.2});t.plan(s.ball(),s.config());
+ auto narrow=t.targets[1];auto deep=t.home(2,s.config());
+ t.configure_tactics(0,{Shape11::F433,1.2,.5,.8,.2,.8});t.plan(s.ball(),s.config());
+ check(std::abs(t.targets[1].z)>std::abs(narrow.z)&&t.home(2,s.config()).x>deep.x,"width and depth affect tactical targets");
+ auto beforePlan=t.players[2].position;auto oldOwner=t.owner;auto oldGoals=t.blue_goals;
+ t.configure_tactics(0,{Shape11::F442,5,5,-1,2,2});
+ check(t.plans[0].width==1.2&&t.plans[0].depth==1&&t.plans[0].pressure==0&&t.plans[0].compactness==1&&t.plans[0].transition==1,"tactical bounds");
+ check(magnitude(t.players[2].position-beforePlan)<1e-9&&t.owner==oldOwner&&t.blue_goals==oldGoals&&t.decision==0,"live replan preserves game state");
+ t.configure_tactics(1,{Shape11::F433,1,0,.1,1,.5});t.plan(s.ball(),s.config());
+ auto compact=std::abs(t.targets[15].z);
+ t.configure_tactics(1,{Shape11::F433,1,0,.1,0,.5});t.plan(s.ball(),s.config());
+ check(std::abs(t.targets[15].z)>compact,"defensive compactness changes lateral spacing");
+ t.configure_tactics(0,{});t.configure_tactics(1,{});
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;
 }

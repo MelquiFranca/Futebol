@@ -1,7 +1,7 @@
 name: Validate and publish lab
 on:
   push:
-    branches: [main]
+    branches: [main, futebol-11-etapa-5]
   pull_request:
   workflow_dispatch:
 permissions:
