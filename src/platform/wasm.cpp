@@ -87,8 +87,8 @@ unsigned game_team_saves(){return sim.team().saves;}
 unsigned game_team_switches(){return sim.team().switches;}
 unsigned game_team_tackles(){return sim.team().tackles;}
 unsigned game_team_cooldown(){return sim.team().tackle_cooldown;}
-double game_team_x(int i){return i>=0&&i<10?sim.team().players[i].position.x:0;}
-double game_team_z(int i){return i>=0&&i<10?sim.team().players[i].position.z:0;}
+double game_team_x(int i){return i>=0&&i<sim.team().count?sim.team().players[i].position.x:0;}
+double game_team_z(int i){return i>=0&&i<sim.team().count?sim.team().players[i].position.z:0;}
 void game_match_mode(int enabled){sim.set_match(enabled!=0);}
 int game_match_enabled(){return sim.match().enabled?1:0;}
 void game_match_begin(){sim.match_begin();}

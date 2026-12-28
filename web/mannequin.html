@@ -30,7 +30,7 @@ details{margin-top:14px}summary{cursor:pointer;color:#c5f678}#styles select{widt
 <footer><select id="clip" aria-label="Movimento"></select><button id="play">Reproduzir</button><button id="prev" aria-label="Quadro anterior">‹</button><input id="time" aria-label="Posição" type="range" min="0" max="1000" value="0"><button id="next" aria-label="Próximo quadro">›</button><output id="frame"></output></footer>
 </section><aside>
 <div id="squad" hidden>
-<h3>Escalação · 5 × 5</h3>
+<h3>Escalação · 11 × 11</h3>
 <select id="slot" style="width:100%" aria-label="Atleta da partida"></select>
 <p>O uniforme e o número do capitão valem para o time. Números repetidos são trocados. Goleiros usam cores próprias.</p>
 <label>Força<input type="number" id="strength" min="70" max="130" value="100" style="width:72px"></label>
@@ -472,9 +472,9 @@ if(window!==parent&&typeof parent.readSlot==='function'){
  const list=$('slot');
  function refresh(id){
   list.replaceChildren();
-  for(let i=0;i<10;i++){
+  for(let i=0;i<22;i++){
    const p=parent.readSlot(i),k=p.kit;
-   list.add(new Option((i<5?'A':'B')+' · '+k.number+' '+k.name+(i%5?'':' · GOL')+(k.number===p.gear.captain?' · C':''),i));
+   list.add(new Option((i<11?'A':'B')+' · '+k.number+' '+k.name+(i%11?'':' · GOL')+(k.number===p.gear.captain?' · C':''),i));
   }
   list.value=id;
  }

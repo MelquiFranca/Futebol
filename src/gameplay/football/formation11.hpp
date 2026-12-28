@@ -1,5 +1,5 @@
 #pragma once
-#include "gameplay/football/team.hpp"
+#include "gameplay/football/duel.hpp"
 
 namespace futebol::gameplay {
 // Positions in fractions of the pitch half-length and half-width.

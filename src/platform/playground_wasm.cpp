@@ -39,7 +39,7 @@ const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_sim
 unsigned game_actors_count(){return actors.count;}
 unsigned game_match_skin_count(){return futebol::render::matchSkinCount;}
 const unsigned* game_match_skin_batch(unsigned i){static unsigned range[4];if(i>=futebol::render::matchSkinCount)return range;auto& b=futebol::render::matchSkinBatches[i];range[0]=b.first;range[1]=b.count;range[2]=b.key;range[3]=reinterpret_cast<unsigned>(b.vertices);return range;}
-const float* game_match_skin_palette(unsigned i){return futebol::render::matchSkinBatches[i<12?i:0].palette.bones[0].m;}
+const float* game_match_skin_palette(unsigned i){return futebol::render::matchSkinBatches[i<24?i:0].palette.bones[0].m;}
 const float* game_camera(float aspect,int mode,float x,float z,float zoom,float dt){auto p=game_simulation().ball().interpolated(game_simulation().alpha());view=rig.update(aspect,mode,x,z,float(p.x),float(p.z),zoom,dt);futebol::render::matchView=view;return view.m;}
 }
 
@@ -54,8 +54,8 @@ unsigned game_animation_state(){return unsigned(web_animation_player().state);}
 extern "C" unsigned* game_roster(unsigned id,int write){
  using namespace futebol::render::characters;
  static unsigned data[59];
- if(id>=10)return nullptr;
- auto p=roster.players[id];auto s=roster.teams[id/5];
+ if(id>=22)return nullptr;
+ auto p=roster.players[id];auto s=roster.teams[id/11];
  unsigned i=0;
  auto field=[&](unsigned& value,unsigned hi,unsigned lo=0){
   if(write){if(data[i]<lo||data[i]>hi)return false;value=data[i];}

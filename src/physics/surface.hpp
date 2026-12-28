@@ -38,7 +38,7 @@ inline Kind at(Kind k,physics::V3 p,const Config& c){
 struct Particle {physics::V3 pos{},prev{},velocity{};float age=0,life=0,size=0;Profile material{};float angle=0;bool fragment=false;};
 class Particles {
  unsigned seed=0x37c451u,next=0;
- float carry[11]{};
+ float carry[23]{};
  float random(){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return float(seed&65535u)/65535;}
 public:
  static constexpr unsigned capacity=384;
@@ -62,7 +62,7 @@ public:
  }
  void travel(unsigned id,physics::V3 a,physics::V3 b,physics::V3 v,float rate,Kind kind,bool /*ball_contact*/,const futebol::Config& c){
     double distance=physics::length({b.x-a.x,0,b.z-a.z});
-    if(id>=11||!contains(b,c)||distance>.8||distance<.001||rate<=0){if(id<11)carry[id]=0;return;}
+    if(id>=23||!contains(b,c)||distance>.8||distance<.001||rate<=0){if(id<23)carry[id]=0;return;}
     carry[id]+=float(distance)*rate;
     unsigned count=0;
     while(carry[id]>=1&&count<8){carry[id]-=1;++count;auto point=a+(b-a)*random();auto local=profile(at(kind,point,c));spawn(point,v,local,float(physics::length(v)));}
@@ -75,8 +75,8 @@ public:
  void ball(const physics::Ball& b,unsigned before,Kind kind,const futebol::Config& c){
     auto s=profile(at(kind,b.position,c));
     if(b.position.y<=physics::Ball::radius+.025&&b.previous.y<=physics::Ball::radius+.025)
-      travel(10,b.previous,b.position,b.velocity,s.ball_rate,kind,true,c);
-    else carry[10]=0;
+      travel(22,b.previous,b.position,b.velocity,s.ball_rate,kind,true,c);
+    else carry[22]=0;
     s=profile(at(kind,b.ground_point,c));if(b.ground_serial!=before&&contains(b.ground_point,c)&&s.impact>0){
       unsigned n=unsigned(physics::bound(b.ground_speed*s.impact*.35,1,6));
       for(unsigned i=0;i<n;++i)spawn(b.ground_point,b.velocity,s,float(b.ground_speed));

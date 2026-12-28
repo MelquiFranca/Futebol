@@ -13,7 +13,7 @@ void Simulation::configure(Config v) noexcept {
 }
 void Simulation::pause(bool value) noexcept { if(paused_!=value){paused_=value;if(value){sandbox_.cancel();duel_.cancel();team_.cancel();} accumulator_=0; state_.previous=state_.position; state_.previous_facing=state_.facing; ball_.previous=ball_.position;ball_.previous_rotation=ball_.rotation;duel_.rival.previous=duel_.rival.position;duel_.rival.previous_facing=duel_.rival.facing;for(auto& p:team_.players){p.previous=p.position;p.previous_facing=p.facing;}} }
 void Simulation::set_surface(surface::Kind kind) noexcept {surface_=kind;particles_.reset();auto p=surface::profile(kind);auto b=ball_.config;b.rolling=p.rolling;b.restitution=p.bounce;b.ground_friction=p.ball_friction;ball_.configure(b);}
-void Simulation::effects(unsigned ground,bool moving) noexcept {auto p=surface::profile(surface_);particles_.advance(step,p);if(!moving)return;if(team_.enabled){for(unsigned i=0;i<10;++i)particles_.player(i,team_.players[i],surface_,config_);}else{particles_.player(0,state_,surface_,config_);if(duel_.enabled)particles_.player(1,duel_.rival,surface_,config_);}particles_.ball(ball_,ground,surface_,config_);}
+void Simulation::effects(unsigned ground,bool moving) noexcept {auto p=surface::profile(surface_);particles_.advance(step,p);if(!moving)return;if(team_.enabled){for(unsigned i=0;i<gameplay::Team::count;++i)particles_.player(i,team_.players[i],surface_,config_);}else{particles_.player(0,state_,surface_,config_);if(duel_.enabled)particles_.player(1,duel_.rival,surface_,config_);}particles_.ball(ball_,ground,surface_,config_);}
 void Simulation::tick(Input in) noexcept {
     if(surface_==surface::Kind::Mixed){
         const auto base=surface::profile(surface_);

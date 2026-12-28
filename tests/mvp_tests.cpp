@@ -33,7 +33,7 @@ int main(){
         auto& b=s.ball();auto& t=s.team();auto& m=s.match();
         valid=valid&&std::isfinite(b.position.x)&&std::isfinite(b.position.y)&&std::isfinite(b.position.z)
           &&b.position.y>=physics::Ball::radius-1e-6&&physics::length(b.velocity)<=50.001
-          &&t.owner>=-1&&t.owner<10&&t.active>=0&&t.active<5&&t.receiver>=-1&&t.receiver<10
+          &&t.owner>=-1&&t.owner<Team::count&&t.active>=0&&t.active<Team::per_side&&t.receiver>=-1&&t.receiver<Team::count
           &&m.played<=3600&&t.blue_goals>=previous_blue&&t.red_goals>=previous_red
           &&(m.half!=previous_half||m.played>=previous_clock);
         for(auto& a:t.players)valid=valid&&std::isfinite(a.position.x)&&std::isfinite(a.position.z)

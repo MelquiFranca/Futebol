@@ -12,19 +12,19 @@ int main(){
  auto tick=[&](int n){while(n--)sim.advance(Simulation::step,{});};
  auto& t=sim.team();auto& b=sim.ball();auto& s=sim.sandbox();
  sim.reset();tick(1);sim.football_action(Action::Pass);tick(1);
- REQUIRE(t.attempts[4].busy()&&s.passes==0);
- REQUIRE(pose(t.players[4],1).ballElapsed<0);
+ REQUIRE(t.attempts[Team::striker].busy()&&s.passes==0);
+ REQUIRE(pose(t.players[Team::striker],1).ballElapsed<0);
  auto serial=b.launch_serial;tick(9);REQUIRE(b.launch_serial==serial);
  tick(1);REQUIRE(s.passes==1&&b.launch_serial==serial+1);
  tick(5);REQUIRE(b.launch_serial==serial+1);
  sim.reset();tick(1);sim.football_action(Action::Pass);tick(2);
- t.acquire(7,s,b);tick(12);REQUIRE(!s.passes);
+ t.acquire(21,s,b);tick(12);REQUIRE(!s.passes);
  sim.reset();tick(1);sim.football_action(Action::Pass);tick(1);
  b.reset({10,.11,2});tick(15);REQUIRE(!s.passes);
  REQUIRE(sweep({-1,0,0},{1,0,0},.2)<.41);
  REQUIRE(sweep({-1,1,0},{1,1,0},.2)>1);
  sim.reset();t.owner=-1;
- for(int i:{2,7}){
+ for(int i:{2,21}){
   t.players[i].position={0,0};t.bodies[i].height=1.8;
   b.reset({.12,2.10,0});
   t.kick(i,Action::Pass,s,b,sim.config());
@@ -36,8 +36,8 @@ int main(){
   t.contacts(s,b,sim.config());
  }
  REQUIRE(t.last_touch==2&&b.launch_serial==serial+1);
- t.owner=-1;b.reset({0,4,0});t.kick(4,Action::Pass,s,b,sim.config());
- REQUIRE(!t.attempts[4].busy());
+ t.owner=-1;b.reset({0,4,0});t.kick(Team::striker,Action::Pass,s,b,sim.config());
+ REQUIRE(!t.attempts[Team::striker].busy());
  State a{},d{};Physique strong{},normal{};strong.strength=1.3;
  auto displacement=[&](Physique body){
   a={};d={};d.position.x=.35;
@@ -70,8 +70,8 @@ int main(){
  auto& roster=characters::roster;
  auto athlete=roster.players[4];athlete.number=7;athlete.body.height=1.95f;
  roster.assign(4,athlete,roster.teams[0]);
- REQUIRE(roster.captain(4)&&!roster.captain(2)&&roster.captain(7));
- REQUIRE(roster.players[2].number==10);
+ REQUIRE(roster.captain(4)&&!roster.captain(8)&&roster.captain(19));
+ REQUIRE(roster.players[8].number==5);
  static MatchActorMesh actors;
  unsigned counts[7]{};
  constexpr float distances[]={11.99f,12.01f,13,25.01f,26.1f,24.99f,11.99f};
@@ -94,11 +94,11 @@ int main(){
   begin_match_skin();
   build_dynamic(actors,0,0,{},&b,1,false,{1,0},{},false,false,nullptr,&t,&sim.state(),match_actor);
   end_match_skin();
-  REQUIRE(matchSkinCount>=9&&matchSkinCount<=10&&!actors.overflow);
-  bool seen[10]{};
+  REQUIRE(matchSkinCount>=21&&matchSkinCount<=22&&!actors.overflow);
+  bool seen[22]{};
   for(unsigned j=0;j<matchSkinCount;j++){
    auto& batch=matchSkinBatches[j];
-   REQUIRE(batch.key<10&&!seen[batch.key]&&batch.vertices!=nullptr);
+   REQUIRE(batch.key<22&&!seen[batch.key]&&batch.vertices!=nullptr);
    seen[batch.key]=true;
    REQUIRE(batch.count>5000&&batch.count%3==0&&batch.count<=characters::Kit::limit);
    if(i<7)for(unsigned k=0;k<batch.count;k++){

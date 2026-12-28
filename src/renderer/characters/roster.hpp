@@ -14,24 +14,24 @@ struct MatchProfile {
 };
 struct Strip {unsigned color[6];unsigned pattern=0,captain=7,badge=0;};
 struct Roster {
- MatchProfile players[12];
+ MatchProfile players[24];
  Strip teams[2]={{{0x2876da,0x102956,0xffffff,0x142647,0x2876da,0x195498}},
                  {{0xc82a37,0x154739,0xffdf89,0xb71e32,0x124837,0x9f1b29}}};
  unsigned revision=1;
- bool captain(unsigned id)const{return id<10&&players[id].number==teams[id/5].captain;}
+ bool captain(unsigned id)const{return id<22&&players[id].number==teams[id/11].captain;}
  void assign(unsigned id,MatchProfile profile,Strip strip){
-  if(id>=10)return;
-  unsigned team=id/5;
-  for(unsigned i=team*5;i<team*5+5;i++)
+  if(id>=22)return;
+  unsigned team=id/11;
+  for(unsigned i=team*11;i<team*11+11;i++)
    if(players[i].number==profile.number)players[i].number=players[id].number;
   players[id]=profile;teams[team]=strip;++revision;
  }
  constexpr Roster(){
-  constexpr unsigned numbers[]={1,3,7,9,10};
+  constexpr unsigned numbers[]={1,2,3,4,5,6,8,10,7,9,11};
   constexpr unsigned tones[]={0xe6ab81,0x854d32,0xd59875,0x623824,0xbf825b};
-  for(unsigned i=0;i<12;i++){
-   auto& p=players[i];p.number=numbers[i%5];p.face.hair=1+i%3;p.face.beard=i%4;
-   p.pigment[0]=tones[(i+i/5)%5];p.body.height=i%5==0?1.91f:1.71f+.035f*(i%5);
+  for(unsigned i=0;i<24;i++){
+   auto& p=players[i];p.number=numbers[i%11];p.face.hair=1+i%3;p.face.beard=i%4;
+   p.pigment[0]=tones[(i+i/11)%5];p.body.height=i%11==0?1.91f:1.71f+.016f*(i%11);
    p.cut.base=i%2?0:2;p.gear.boot=1+i%2;p.gear.studs=1+i%2;
    if(i%2)p.equipment[0]=0xf3ede3;
   }
@@ -101,7 +101,7 @@ struct MatchBuilder {
    }else if(part==Trunks){
     color=c[3];
 #ifdef __wasm__
-    if(g.x>0&&g.z<0&&slot<10){
+    if(g.x>0&&g.z<0&&slot<22){
      unsigned s=unsigned(clamp(68-(g.z+.11f)*625,1,127));
      unsigned t=unsigned(clamp(118+(.79f-g.y)*1250,1,209));
      mat=float(32+slot*262144+t*512+s);
@@ -121,8 +121,8 @@ struct MatchBuilder {
 #ifdef __wasm__
      if(p.style!=2&&part==Band){
       unsigned u=unsigned(clamp(224+(g.x-.5f)*(g.z>1.5f?480:-480),196,252));
-      unsigned t=unsigned(12+(slot/2)*100+g.y*80);
-      mat=float(32+(10+slot%2)*262144+t*512+u);
+      unsigned t=unsigned(366+g.y*80);
+      mat=float(32+slot*262144+t*512+u);
      }
 #endif
     }

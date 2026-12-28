@@ -11,9 +11,9 @@ public:
  Restart restart{};
  unsigned half=1,half_seconds=180,played=0,delay=0;
  unsigned possession_ticks[2]{},restarters[5]{};
- int taker=4;
+ int taker=Team::striker;
  void configure(unsigned seconds){if(phase==MatchPhase::Ready||phase==MatchPhase::Finished)half_seconds=seconds<30?30:seconds>600?600:seconds;}
- void reset(){phase=MatchPhase::Ready;half=1;played=delay=0;restart={};taker=4;for(int i=0;i<2;++i)possession_ticks[i]=0;for(int i=0;i<5;++i)restarters[i]=0;}
+ void reset(){phase=MatchPhase::Ready;half=1;played=delay=0;restart={};taker=Team::striker;for(int i=0;i<2;++i)possession_ticks[i]=0;for(int i=0;i<5;++i)restarters[i]=0;}
  bool playing()const{return phase==MatchPhase::Playing;}
  unsigned elapsed_seconds()const{return played/120;}
  unsigned remaining_seconds()const{return half_seconds>elapsed_seconds()?half_seconds-elapsed_seconds():0;}
@@ -33,10 +33,10 @@ public:
     ++restarters[static_cast<unsigned>(r.kind)];
     s.possession=Possession::Free;s.event=Event::None;s.cancel();
     t.owner=t.receiver=t.last_passer=t.last_touch=-1;t.lock=t.decision=t.ai_cooldown=t.tackle_cooldown=0;t.cancel();
-    if(r.kind==RestartKind::Kickoff||r.kind==RestartKind::Goal){t.reset(c,b,true);taker=r.side*5+4;
+    if(r.kind==RestartKind::Kickoff||r.kind==RestartKind::Goal){t.reset(c,b,true);taker=r.side*Team::per_side+Team::striker;
         // Start each half and after goals from the centre, with opponents in their own half.
         for(int i=0;i<Team::count;++i){double sign=Team::direction(i);auto& p=t.players[i];p.position.x=sign*clamp_value(sign*p.position.x,-c.half_length+.5,-.9);}
-    }else taker=r.kind==RestartKind::GoalKick?r.side*5:t.nearest(r.side,r.spot);
+    }else taker=r.kind==RestartKind::GoalKick?r.side*Team::per_side:t.nearest(r.side,r.spot);
     Vec2 approach=r.spot-r.aim*.68;
     approach.x=clamp_value(approach.x,-c.half_length+PlayerController::radius,c.half_length-PlayerController::radius);
     approach.z=clamp_value(approach.z,-c.half_width+PlayerController::radius,c.half_width-PlayerController::radius);
@@ -54,7 +54,7 @@ public:
     t.players[taker].position=approach;t.players[taker].facing=r.aim;
     if(r.side==0)t.select(taker);
     for(int i=0;i<Team::count;++i)if(i!=taker){
-        auto& p=t.players[i];Vec2 d=p.position-r.spot;double min_dist=Team::side(i)==r.side?1.1:2.4;
+        auto& p=t.players[i];Vec2 d=p.position-r.spot;double min_dist=Team::side(i)==r.side?1.1:(r.kind==RestartKind::Kickoff||r.kind==RestartKind::Goal?9.15:2.4);
         if(magnitude(d)<min_dist){Vec2 n=unit(d);if(magnitude(n)<.5)n={-r.aim.x,-r.aim.z};p.position=r.spot+n*min_dist;PlayerController::bounds(p,c);}
     }
     for(int i=0;i<Team::count;++i){auto& p=t.players[i];p.velocity={};p.previous=p.position;p.previous_facing=p.facing;t.targets[i]=p.position;}
