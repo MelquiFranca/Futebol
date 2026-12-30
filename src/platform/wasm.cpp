@@ -76,6 +76,17 @@ void game_team_mode(int enabled){sim.set_team(enabled!=0);}
 int game_team_enabled(){return sim.team().enabled?1:0;}
 void game_team_switch(){sim.team_switch();}
 void game_team_config(int formation,int automatic){if(formation>=0&&formation<=2)sim.team().formation=static_cast<futebol::gameplay::Formation>(formation);sim.team().auto_select=automatic!=0;}
+double game_anchor(int id,int axis){
+    auto& team=sim.team();
+    if(id<0||id>=team.count)return 0;
+    auto home=team.home(id,sim.config());
+    return team.direction(id)*(axis?home.z/sim.config().half_width:home.x/sim.config().half_length);
+}
+void game_anchor_offset(int id,double x,double z){
+    auto& team=sim.team();
+    if(id<0||id>=team.count||!(x>=-2&&x<=2&&z>=-2&&z<=2))return;
+    team.anchor_offsets[id]={x,z};team.decision=0;
+}
 void game_team_tactics(int side,int shape,double width,double depth,double pressure,double compactness,double transition){
     futebol::gameplay::TacticalPlan plan{static_cast<futebol::gameplay::Shape11>(shape),width,depth,pressure,compactness,transition};
     sim.team().configure_tactics(side,plan);
