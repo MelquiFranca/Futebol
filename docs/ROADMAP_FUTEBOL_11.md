@@ -20,7 +20,9 @@ Segundo amarelo e vermelho direto retiram o atleta do jogo até o fim da partida
 
 Validação: 46/46 testes de partida. Equipe, contatos, MVP e iluminação passaram durante a revisão. Em cenas controladas no Chrome foram examinados saída, falta, escanteio, pênalti antes e após o chute e deslocamento dos oficiais. O árbitro foi reposicionado nas cobranças e os assistentes ganharam passada e limite de velocidade. Uma expulsão deixou 21 atletas renderizados.
 
-Próxima ação: revisão visual pelo usuário e conferência dos critérios de contato em partidas livres. Após aprovação, integrar a Etapa 8 e iniciar substituições.
+Revisão de movimentos na Etapa 8: carrinho e reações corporais bloqueiam a mudança de direção durante a recuperação, com desaceleração e resposta aos impactos. Segurar J, o botão de passe na tela ou o botão de passe do controle carrega o passe rasteiro em 0,9 s. A assistência considera até 40 m e 45 graus para cada lado da mira. A carga máxima prioriza o companheiro mais distante nesse setor. Testes nativos de recuperação e seleção de alvo passaram. No Chrome, foram verificados passe completo no treino e rápido em equipe pelo teclado.
+
+Próxima ação: revisar visualmente a retomada após colisões e carrinhos, testar a força em partida e concluir a revisão visual pelo usuário e conferência dos critérios de contato em partidas livres. Após aprovação, integrar a Etapa 8 e iniciar substituições.
 
 ## Retomar em outro chat
 
