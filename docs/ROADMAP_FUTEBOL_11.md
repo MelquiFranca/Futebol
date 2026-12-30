@@ -2,20 +2,20 @@
 
 **Etapas 4 e 5 aprovadas pelo usuário e integradas à main.** A partida usa 22 jogadores e planos independentes em quatro esquemas. Marcos de código: 873b1de e 23e7437.
 
-**Etapa atual: 7 — efeitos, cabeceios contextuais e disputas físicas.** Branch de trabalho `futebol-11-etapa-7`. Validar curvas opostas, contato único no salto e equilíbrio em disputas.
+**Etapa atual: 8 — arbitragem e tempo de partida.** Branch `futebol-11-etapa-8`. Validar decisões em ambos os sentidos de ataque, retomadas, intervalo e acréscimos.
 
 **Etapa 6 aprovada e integrada à main** (5f25553). No painel tático da partida, abra **Editor tático e elencos**. Arraste uma camisa ou use as setas. Salve planos nomeados com esquema, parâmetros e posições. Salve separadamente os onze perfis da equipe, incluindo nomes, números, atributos, visual e uniforme. Cada equipe tem sua própria biblioteca no armazenamento local do navegador. Para recuperar um item após reabrir o jogo, selecione-o e clique em aplicar.
 
 **Verificação:** no Chrome, a alteração de uma posição chegou à simulação. A aplicação do plano preservou, no instante da troca, posição do jogador, posse, gols e relógio. Depois de recarregar, o plano e o nome editado do atleta foram recuperados. A biblioteca do adversário permaneceu independente.
 
-**Etapa 7 em revisão visual.** No 11 × 11, o giro automático considera o ângulo entre corpo e mira. Segure Z ou X ao passar, lançar ou soltar o chute para curvar à esquerda ou à direita. Também é possível selecionar o efeito no painel. A IA procura finalizar de cabeça a menos de 16 m do gol, afastar na zona defensiva ou passar. O atleta controlado usa os comandos de passe e chute na bola alta. O alcance do desarme considera porte, força, equilíbrio, pernas e velocidade de aproximação.
+**Etapa 7 aprovada e integrada à main (8a25df0).** No 11 × 11, o giro automático considera o ângulo entre corpo e mira. Segure Z ou X ao passar, lançar ou soltar o chute para curvar à esquerda ou à direita. Também é possível selecionar o efeito no painel. A IA procura finalizar de cabeça a menos de 16 m do gol, afastar na zona defensiva ou passar. O atleta controlado usa os comandos de passe e chute na bola alta. O alcance do desarme considera porte, força, equilíbrio, pernas e velocidade de aproximação.
 
-**Verificação da Etapa 7:** passaram as suítes nativas de contato, equipe, partida, bola, MVP e duelo. O módulo WebAssembly produziu giros opostos nas três ações. Falta revisar visualmente o apoio, o cabeceio e a retomada da passada em jogo. Após aprovação, integrar a branch e iniciar a Etapa 8, arbitragem e tempo.
+**Verificação da Etapa 7:** passaram as suítes nativas de contato, equipe, partida, bola, MVP e duelo. O módulo WebAssembly produziu giros opostos nas três ações.
 
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
-2. Para a revisão atual, use `git switch futebol-11-etapa-7`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
+2. Para a revisão atual, use `git switch futebol-11-etapa-8`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
 3. Consulte as alterações posteriores ao marco com `git log --oneline 873b1de..HEAD`. Antes de encerrar a sessão, registre aqui o que foi implementado, testado e aprovado e para onde seguir.
 
 ## Marcos e evidências
