@@ -2,18 +2,16 @@
 
 **Etapas 4 e 5 aprovadas pelo usuário e integradas à main.** A partida usa 22 jogadores e planos independentes em quatro esquemas. Marcos de código: 873b1de e 23e7437.
 
-**Etapa atual: 6 — editor visual, elencos e planos de jogo.** Branch de trabalho: `futebol-11-etapa-6`. Critério de aceite: editar posições no campo, salvar e recuperar elencos e planos, alternar planos durante a partida preservando jogadores, posse, placar e relógio.
+**Etapa atual: 7 — efeitos, cabeceios contextuais e disputas físicas.** Branch de trabalho `futebol-11-etapa-7`. Validar curvas opostas, contato único no salto e equilíbrio em disputas.
 
-**Situação da Etapa 6:** implementada na [branch de revisão](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-6), aguardando aprovação visual. No painel tático da partida, abra **Editor tático e elencos**. Arraste uma camisa ou use as setas. Salve planos nomeados com esquema, parâmetros e posições. Salve separadamente os onze perfis da equipe, incluindo nomes, números, atributos, visual e uniforme. Cada equipe tem sua própria biblioteca no armazenamento local do navegador. Para recuperar um item após reabrir o jogo, selecione-o e clique em aplicar.
+**Etapa 6 aprovada e integrada à main** (5f25553). No painel tático da partida, abra **Editor tático e elencos**. Arraste uma camisa ou use as setas. Salve planos nomeados com esquema, parâmetros e posições. Salve separadamente os onze perfis da equipe, incluindo nomes, números, atributos, visual e uniforme. Cada equipe tem sua própria biblioteca no armazenamento local do navegador. Para recuperar um item após reabrir o jogo, selecione-o e clique em aplicar.
 
 **Verificação:** no Chrome, a alteração de uma posição chegou à simulação. A aplicação do plano preservou, no instante da troca, posição do jogador, posse, gols e relógio. Depois de recarregar, o plano e o nome editado do atleta foram recuperados. A biblioteca do adversário permaneceu independente.
-
-**Próxima ação:** revisar a distribuição dos atletas no campo após arrastar as camisas, alternar dois planos durante uma partida e aprovar o editor. A Etapa 7 trata dos efeitos da bola e dos duelos.
 
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
-2. Para a revisão atual, use `git switch futebol-11-etapa-6`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
+2. Para a revisão atual, use `git switch futebol-11-etapa-7`. Gere a prévia com `python3 tools/build_web.py` no ambiente de compilação WebAssembly descrito no README. Abra `dist/index.html` e escolha **Nova partida 11 × 11**.
 3. Consulte as alterações posteriores ao marco com `git log --oneline 873b1de..HEAD`. Antes de encerrar a sessão, registre aqui o que foi implementado, testado e aprovado e para onde seguir.
 
 ## Marcos e evidências
