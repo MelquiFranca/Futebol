@@ -14,6 +14,15 @@ public:
  State players[count]{};
  Physique bodies[count]{};
  Strike attempts[count]{};
+ int curve_command=0;
+ double tackle_range(int challenger,int carrier,double base)const{
+    const auto& attacker=bodies[challenger];
+    const auto& defender=bodies[carrier];
+    Vec2 toward=unit(players[carrier].position-players[challenger].position);
+    double closing=dot(players[challenger].velocity-players[carrier].velocity,toward);
+    double leverage=attacker.resistance()/defender.resistance()-1;
+    return base+clamp_value(.25*leverage+.018*closing+.18*(attacker.legs-1),-.16,.16);
+ }
  constexpr Team(){
   for(int i=0;i<count;i++)bodies[i].height=i%per_side==0?1.91:1.71+.016*(i%per_side);
  }
@@ -146,15 +155,38 @@ public:
     }
     return best;
  }
- void kick(int from,Action action,Sandbox& s,physics::Ball& b,const Config&){
+ void kick(int from,Action action,Sandbox& s,physics::Ball& b,const Config& c){
     bool user=from==active;
-    if(attempts[from].begin(players[from],b,bodies[from],action,user?s.action_aim(players[from].facing):players[from].facing,s.last_power,owner<0)&&user)s.finish_action();
+    auto& player=players[from];
+    auto& attempt=attempts[from];
+    Vec2 aim=user?s.action_aim(player.facing):player.facing;
+    double power=s.last_power;
+    if(owner<0&&!user){
+        Vec2 goal{direction(from)*c.half_length,0};
+        double progress=direction(from)*player.position.x;
+        if(magnitude(goal-player.position)<16){
+            action=Action::ShootRelease;
+            aim=unit(goal-player.position);
+            power=.68;
+        }else if(progress<-c.half_length*.68){
+            action=Action::Lob;
+            aim={direction(from),0};
+        }else{
+            int target=pass_target(from,aim);
+            if(target>=0)aim=unit(players[target].position-player.position);
+        }
+    }
+    if(!attempt.begin(player,b,bodies[from],action,aim,power,owner<0))return;
+    double angle=player.facing.z*aim.x-player.facing.x*aim.z;
+    attempt.curve=user&&curve_command?curve_command:angle*.36;
+    if(user)s.finish_action();
  }
  void impact(int from,Strike strike,Sandbox& s,physics::Ball& b,const Config& c){
     Action action=strike.action;
     Vec2 aim=strike.aim;double speed=12,vertical=.08;receiver=-1;last_passer=-1;pass_ticks=0;
     if(action==Action::Pass||action==Action::Lob){
         int dest=pass_target(from,aim);
+        if(strike.aerial&&action==Action::Lob)dest=-1;
         if(dest>=0&&s.config.pass_assist>0){
             Vec2 lead=control::lead(flat(b.position),players[dest],c)-flat(b.position);
             aim=control::blend(aim,lead,s.config.pass_assist);
@@ -169,9 +201,15 @@ public:
         double strength=10+(s.config.shot_max-10)*strike.power;speed=strength*.94;vertical=strength*.342;
         ++shots_by_side[side(from)];++s.shots;s.event=Event::Shot;
     }
-    if(strike.aerial){speed*=.72;vertical=action==Action::ShootRelease?-1:1.25;}
+    if(strike.aerial){
+        double incoming=physics::length(b.velocity);
+        speed=clamp_value(speed*.55+incoming*.22,6,18);
+        vertical=action==Action::ShootRelease?-1:action==Action::Lob?5:1.25;
+    }
     mark_kick_contact(players[from],b.position.x,b.position.y,b.position.z);
-    b.kick(Sandbox::xyz(aim*speed,vertical));last_touch=from;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;
+    b.kick(Sandbox::xyz(aim*speed,vertical));
+    if(!strike.aerial)b.spin.y=strike.curve*clamp_value(speed*2,0,48);
+    last_touch=from;release_player=from;release_ticks=18;owner=-1;lock=18;s.lock=0;
  }
  void contacts(Sandbox& s,physics::Ball& b,const Config& c){
     int first=-1;double earliest=2;
@@ -227,7 +265,7 @@ public:
     for(int iteration=0;iteration<2;++iteration)for(int i=0;i<count;++i)for(int j=i+1;j<count;++j)Duel::separate(players[i],players[j],c,bodies[i],bodies[j]);
     if(owner>=0&&(magnitude(flat(b.position)-players[owner].position)>1.8||b.position.y>1.5)){owner=-1;lock=8;}
     if(tackle_buffer){
-        if(owner>=per_side&&Duel::reach(players[active],b,1.10)&&magnitude(players[active].position-players[owner].position)<1.6){
+        if(owner>=per_side&&Duel::reach(players[active],b,tackle_range(active,owner,1.10))&&magnitude(players[active].position-players[owner].position)<1.6){
             auto contact=flat(b.position);acquire(active,s,b);mark_tackle(players[active],contact);++tackles;tackle_buffer=0;tackle_cooldown=42;ai_cooldown=60;
         }else if(!--tackle_buffer){mark_tackle(players[active],flat(b.position));tackle_cooldown=42;}
     }
@@ -240,7 +278,7 @@ public:
     if(owner==active&&s.pending!=Action::None)kick(active,s.pending,s,b,c);
     if(owner>=0&&owner<per_side&&!ai_cooldown){
         int rival=nearest(1,flat(b.position),true);
-        if(Duel::reach(players[rival],b,.93)&&magnitude(players[rival].position-players[owner].position)<1.6&&!Duel::protected_ball(players[owner],players[rival],b,shield&&owner==active)){
+        if(Duel::reach(players[rival],b,tackle_range(rival,owner,.93))&&magnitude(players[rival].position-players[owner].position)<1.6&&!Duel::protected_ball(players[owner],players[rival],b,shield&&owner==active)){
             auto contact=flat(b.position);acquire(rival,s,b);mark_tackle(players[rival],contact);++s.losses;s.cancel();ai_cooldown=60;
         }
     }

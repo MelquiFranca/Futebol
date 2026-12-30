@@ -30,7 +30,7 @@ struct Strike {
  Vec2 aim{},offset{};
  unsigned age=0,delay=0;
  bool aerial=false;
- double power=0,jump=0;
+ double power=0,jump=0,curve=0;
  physics::V3 previous{};
  bool busy()const{return action!=Action::None;}
  physics::V3 center(const State& p,const Physique& body)const{

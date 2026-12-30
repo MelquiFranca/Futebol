@@ -151,6 +151,12 @@ struct Ball {
         // cannot reverse the ball or add kinetic energy on a large step.
         double speed=length(velocity);
         velocity=velocity*(1/(1+config.drag*speed*dt));
+        if(onGround&&spin.y!=0){
+            // Residual sidespin bends a rolling pass less than a lofted strike.
+            const auto lateral=cross(V3{0,spin.y,0},velocity);
+            const auto curved=velocity+lateral*(.45*config.magnus*dt);
+            if(length(curved)>1e-9)velocity=curved*(length(velocity)/length(curved));
+        }
         if(!onGround){
             speed=length(velocity);
             const auto curved=velocity+cross(spin,velocity)*(config.magnus*dt);
@@ -203,7 +209,7 @@ struct Ball {
         if(absolute(position.x)>80||absolute(position.z)>80||position.y>50){reset();return;}
         if(grounded&&length({velocity.x,0,velocity.z})<.025){velocity={};spin={};}
         const auto travel=position-previous;
-        const V3 angular=grounded?V3{travel.z/radius,0,-travel.x/radius}:spin*dt;
+        const V3 angular=grounded?V3{travel.z/radius,spin.y*dt,-travel.x/radius}:spin*dt;
         rotation=(BallRotation::from_step(angular)*rotation).normalized();
         if(++trail_tick>=6){trail_tick=0;if(trail_count==0||length(position-trail_at(trail_count-1))>.06)sample();}
     }
