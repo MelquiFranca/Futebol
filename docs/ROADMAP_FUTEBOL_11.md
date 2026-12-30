@@ -12,6 +12,14 @@
 
 **Verificação da Etapa 7:** passaram as suítes nativas de contato, equipe, partida, bola, MVP e duelo. O módulo WebAssembly produziu giros opostos nas três ações.
 
+## Etapa 8 em desenvolvimento
+
+A [prévia web](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-8) apresenta árbitro central e dois assistentes, tempo escalado para dois períodos de 45 minutos e acréscimos proporcionais às interrupções. A simulação usa a posição no passe e sinaliza impedimento na aquisição da posse. Avalia velocidade de aproximação e distância em disputas para marcar faltas, pênaltis, vantagem e amarelo. Cobranças automáticas.
+
+Validação: 34/34 testes nativos de partida, incluindo posição de impedimento e área penal nos dois sentidos e conversão do relógio. No Chrome passaram as suítes de equipe e partida. A revisão visual está pendente.
+
+Próxima ação: completar segundo amarelo, expulsão e retirada do atleta, tratar interferência sem domínio e desvios no impedimento, revisar vantagens e posicionamento nas cobranças, testar incidentes completos e avaliar visualmente os oficiais. Concluir antes de avançar para substituições.
+
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
