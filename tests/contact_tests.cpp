@@ -11,6 +11,22 @@ int main(){
  Simulation sim;sim.set_team(true);
  auto tick=[&](int n){while(n--)sim.advance(Simulation::step,{});};
  auto& t=sim.team();auto& b=sim.ball();auto& s=sim.sandbox();
+ for(int sign:{-1,1}){
+  sim.reset();tick(1);t.curve_command=sign;
+  sim.football_action(Action::Lob);tick(16);
+  REQUIRE(sign*b.spin.y>0);
+ }
+ t.curve_command=0;
+ sim.reset();t.players[21].position={48,0};b.reset({48,1.9,0});
+ t.kick(21,Action::Pass,s,b,sim.config());
+ REQUIRE(t.attempts[21].action==Action::Lob);
+ sim.reset();t.players[21].position={-46,0};b.reset({-46,1.9,0});
+ t.kick(21,Action::Pass,s,b,sim.config());
+ REQUIRE(t.attempts[21].action==Action::ShootRelease);
+ double neutral=t.tackle_range(1,12,1);
+ t.bodies[1].strength=1.3;
+ REQUIRE(t.tackle_range(1,12,1)>neutral);
+ t.bodies[1].strength=1;
  sim.reset();tick(1);sim.football_action(Action::Pass);tick(1);
  REQUIRE(t.attempts[Team::striker].busy()&&s.passes==0);
  REQUIRE(pose(t.players[Team::striker],1).ballElapsed<0);

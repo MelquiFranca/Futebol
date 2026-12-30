@@ -40,6 +40,7 @@ unsigned game_ball_trail_count(){return sim.ball().trail_count;}
 void game_football_mode(int enabled){sim.set_sandbox(enabled!=0);}
 int game_football_enabled(){return sim.sandbox().enabled?1:0;}
 void game_football_restart(){sim.restart_drill();}
+void game_curve(int sign){sim.team().curve_command=sign<0?-1:sign>0?1:0;}
 void game_football_action(int action){if(action>=1&&action<=5)sim.football_action(static_cast<futebol::gameplay::Action>(action));}
 void game_football_config(double reach,double gain,double assist,double power,double pace){auto c=sim.sandbox().config;c.control_radius=reach;c.dribble_gain=gain;c.pass_assist=assist;c.shot_max=power;c.possession_speed=pace;sim.sandbox().configure(c);}
 unsigned game_action_latency(){return sim.sandbox().last_latency;}
