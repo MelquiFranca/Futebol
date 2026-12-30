@@ -117,7 +117,10 @@ unsigned game_match_half(){return sim.match().half;}
 unsigned game_official_time(){return sim.match().official_seconds();}
 int game_referee_notice(){
     auto& match=sim.match();
-    if(match.notice)return match.booked+1;
+    if(match.notice){
+        int code=match.direct_red?2:match.cautions[match.booked]>=2?1:0;
+        return code*22+match.booked+1;
+    }
     return match.advantage?-1:0;
 }
 unsigned game_match_seconds(){return sim.match().elapsed_seconds();}

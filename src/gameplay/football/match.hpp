@@ -12,9 +12,66 @@ public:
  unsigned half=1,half_seconds=180,played=0,delay=0;
  unsigned possession_ticks[2]{},restarters[8]{};
  int taker=Team::striker;
- State referee{};
+ State referee{},assistants[2]{};
+ void track_assistants(const Team& team,const physics::Ball& ball,const Config& c,double dt,bool place){
+    for(int side=0;side<2;side++){
+        double sign=side?-1:1;
+        auto& official=assistants[side];
+        double edge=clamp_value(sign*ball.position.x,0,c.half_length);
+        double x=sign*clamp_value(line(team,side),edge,c.half_length);
+        if(restart.kind==RestartKind::Penalty&&phase==MatchPhase::Restart&&restart.side==side)
+            x=sign*c.half_length;
+        if(place){
+            official={};
+            official.previous=official.position={x,sign*(c.half_width+1.55)};
+            official.facing={0,-sign};
+            continue;
+        }
+        double dx=clamp_value(x-official.position.x,-8*dt,8*dt);
+        official.previous=official.position;
+        official.position.x+=dx;
+        official.velocity={dx/dt,0};
+        official.previous_stride=official.stride;
+        official.stride+=physics::absolute(dx);
+        if(physics::absolute(dx)>.001)official.facing={dx>0?1.:-1.,0};
+        else official.facing={0,-sign};
+    }
+ }
  unsigned stopped=0,advantage=0,notice=0;
  int booked=-1;
+ bool direct_red=false;
+ void sanction(Team& t,int id,bool red){
+    if(t.dismissed[id])return;
+    booked=id;notice=420;direct_red=red;
+    if(red||++cautions[id]>=2){
+        t.dismiss(id);
+        if(t.remaining(Team::side(id))<7)phase=MatchPhase::Finished;
+    }
+ }
+ int interference(const Team& t,const physics::Ball& ball)const{
+    if(ball.position.y>2.3)return -1;
+    Vec2 spot=Team::flat(ball.position);
+    for(int i=0;i<Team::count;++i){
+        if(!flagged[i]||t.dismissed[i])continue;
+        Vec2 delta=spot-t.players[i].position;
+        // A stationary attacker can still obstruct the keeper's view of a shot.
+        int defending=1-Team::side(i);
+        Vec2 keeper=t.players[t.keeper_id[defending]].position;
+        Vec2 sight=spot-keeper;
+        double distance=magnitude(sight);
+        if(distance>.5&&dot(Team::flat(ball.velocity),unit(sight))<-5){
+            Vec2 screen=t.players[i].position-keeper;
+            double along=dot(screen,unit(sight));
+            if(along>0&&along<distance&&along<3&&magnitude(screen-unit(sight)*along)<.32)
+                return i;
+        }
+        if(magnitude(delta)>1.05)continue;
+        int opponent=t.nearest(1-Team::side(i),spot,true);
+        if(magnitude(t.players[opponent].position-spot)<1.15&&
+           (t.attempts[i].busy()||dot(t.players[i].velocity,unit(delta))>.6))return i;
+    }
+    return -1;
+ }
  unsigned cautions[Team::count]{};
  bool flagged[Team::count]{};
  Restart pending{};
@@ -25,6 +82,7 @@ public:
     double sign=attack?-1:1,first=-100,second=-100;
     int start=(1-attack)*Team::per_side;
     for(int i=start;i<start+Team::per_side;i++){
+        if(t.dismissed[i])continue;
         double x=sign*t.players[i].position.x;
         if(x>first){second=first;first=x;}
         else if(x>second)second=x;
@@ -36,7 +94,7 @@ public:
     double sign=Team::direction(passer),limit=line(t,attack);
     for(int i=0;i<Team::count;i++){
         double x=t.players[i].position.x*sign;
-        flagged[i]=i!=passer&&Team::side(i)==attack&&x>0&&x>sign*ballX&&x>limit;
+        flagged[i]=!t.dismissed[i]&&i!=passer&&Team::side(i)==attack&&x>0&&x>sign*ballX&&x>limit;
     }
  }
  static Restart foul(int side,Vec2 spot,const Config& c){
@@ -71,7 +129,8 @@ public:
     if(r.kind==RestartKind::Kickoff||r.kind==RestartKind::Goal){t.reset(c,b,true);taker=r.side*Team::per_side+Team::striker;
         // Start each half and after goals from the centre, with opponents in their own half.
         for(int i=0;i<Team::count;++i){double sign=Team::direction(i);auto& p=t.players[i];p.position.x=sign*clamp_value(sign*p.position.x,-c.half_length+.5,-.9);}
-    }else taker=r.kind==RestartKind::GoalKick?r.side*Team::per_side:t.nearest(r.side,r.spot);
+    }else taker=r.kind==RestartKind::GoalKick?t.keeper_id[r.side]:t.nearest(r.side,r.spot);
+    if(t.dismissed[taker])taker=t.nearest(r.side,r.spot);
     Vec2 approach=r.spot-r.aim*.68;
     approach.x=clamp_value(approach.x,-c.half_length+PlayerController::radius,c.half_length-PlayerController::radius);
     approach.z=clamp_value(approach.z,-c.half_width+PlayerController::radius,c.half_width-PlayerController::radius);
@@ -88,10 +147,10 @@ public:
     }
     t.players[taker].position=approach;t.players[taker].facing=r.aim;
     if(r.side==0)t.select(taker);
-    for(int i=0;i<Team::count;++i)if(i!=taker){
+    for(int i=0;i<Team::count;++i)if(i!=taker&&!t.dismissed[i]){
         auto& p=t.players[i];Vec2 d=p.position-r.spot;double min_dist=Team::side(i)==r.side?1.1:(r.kind==RestartKind::Kickoff||r.kind==RestartKind::Goal?9.15:2.4);
         if(r.kind==RestartKind::Penalty){
-            if(i==(1-r.side)*Team::per_side)p.position={r.aim.x*(c.half_length-.32),0};
+            if(i==t.keeper_id[1-r.side])p.position={r.aim.x*(c.half_length-.32),0};
             else if(r.aim.x*p.position.x>c.half_length-20.2)p.position.x=r.aim.x*(c.half_length-20.2);
             continue;
         }
@@ -100,6 +159,12 @@ public:
     }
     for(int i=0;i<Team::count;++i){auto& p=t.players[i];p.velocity={};p.previous=p.position;p.previous_facing=p.facing;t.targets[i]=p.position;}
     b.reset({r.spot.x,physics::Ball::radius,r.spot.z});
+    referee={};
+    referee.position={clamp_value(r.spot.x-r.aim.x*4,-c.half_length+2,c.half_length-2),
+                      r.spot.z+(r.spot.z>0?-6:6)};
+    referee.previous=referee.position;
+    referee.facing=unit(r.spot-referee.position);
+    track_assistants(t,b,c,0,true);
  }
  void begin(Team& t,Sandbox& s,physics::Ball& b,const Config& c){
     if(phase==MatchPhase::Ready||phase==MatchPhase::Finished){
@@ -115,6 +180,8 @@ public:
         aim=unit(Vec2{aim.x,t.players[taker].position.z>=0?.20:-.20});
     }
     b.kick(Sandbox::xyz(aim*speed,restart.kind==RestartKind::Penalty?2:restart.kind==RestartKind::Corner?3:0));
+    if(restart.kind==RestartKind::FreeKick||restart.kind==RestartKind::Offside||restart.kind==RestartKind::Penalty)
+        snapshot(t,taker,b.position.x);
     t.last_touch=taker;t.release_player=taker;t.release_ticks=18;t.players[taker].kick_ticks=24;t.last_passer=-1;t.owner=t.receiver=-1;t.lock=18;t.ai_cooldown=24;t.decision=0;
     s.possession=Possession::Free;s.cancel();phase=MatchPhase::Playing;
  }
@@ -125,6 +192,7 @@ public:
         if(played&&restart.kind!=RestartKind::Kickoff)++stopped;
         if(delay&&!--delay)release(t,s,b);return;}
     if(!playing())return;
+    track_assistants(t,b,c,dt,false);
     Config running=c;
     running.static_roster=false;
     Vec2 target{b.position.x*.76-4,b.position.z*.65+6};
@@ -145,7 +213,23 @@ public:
     auto serial=b.launch_serial;
     double ballX=b.position.x;
     t.tick(s,b,c,in,dt);++played;
-    if(b.launch_serial!=serial&&t.release_player>=0)snapshot(t,t.release_player,ballX);
+    bool struck=b.launch_serial!=serial&&t.release_player>=0;
+    int offender=struck?t.release_player:t.owner;
+    if(offender<0&&b.last_body_hit>=0)offender=t.last_touch;
+    if(offender<0||!flagged[offender])offender=interference(t,b);
+    if(offender>=0&&flagged[offender]){
+        int side=1-Team::side(offender);
+        if(s.possession==Possession::Goal){
+            auto& goals=b.position.x>0?t.blue_goals:t.red_goals;
+            if(goals)--goals;
+        }
+        prepare({RestartKind::Offside,side,t.players[offender].position,{side?-1.:1.,0}},t,s,b,c);
+        return;
+    }
+    if(struck)snapshot(t,t.release_player,ballX);
+    else if(b.last_body_hit>=0&&t.last_touch>=0&&t.release_player>=0&&
+            Team::side(t.last_touch)==Team::side(t.release_player))
+        snapshot(t,t.last_touch,b.position.x);
     if(t.owner>=0)++possession_ticks[Team::side(t.owner)];
     if(played>=half_seconds*120){
         played=half_seconds*120;phase=half==1?MatchPhase::Interval:MatchPhase::Finished;
@@ -154,11 +238,6 @@ public:
         return;
     }
     if(!s.terminal()&&t.owner>=0){
-        if(flagged[t.owner]){
-            int side=1-Team::side(t.owner);
-            prepare({RestartKind::Offside,side,t.players[t.owner].position,{side?-1.:1.,0}},t,s,b,c);
-            return;
-        }
         for(auto& f:flagged)f=false;
     }
     if(advantage){
@@ -169,7 +248,11 @@ public:
     }
     if(impact>4.2&&!s.terminal()&&!advantage){
         pending=foul(Team::side(carrier),spot,c);
-        if(impact>6){booked=challenger;++cautions[challenger];notice=300;}
+        if(impact>6){
+            sanction(t,challenger,impact>9);
+            if(phase==MatchPhase::Finished){t.cancel();s.cancel();b.velocity={};return;}
+            if(t.dismissed[challenger]){prepare(pending,t,s,b,c);return;}
+        }
         if(t.owner==carrier&&pending.kind!=RestartKind::Penalty)advantage=180;
         else{prepare(pending,t,s,b,c);return;}
     }

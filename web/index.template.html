@@ -151,7 +151,7 @@ function matchTelemetry(){
  const kind=api.game_match_restart_kind(),side=api.game_match_restart_side(),name=side===0?'Azul':'Vermelho',blue=api.game_team_blue_goals(),red=api.game_team_red_goals();
  const result=blue===red?'Empate':blue>red?'Vitória azul':'Vitória vermelha';
  const call=api.game_referee_notice();
- const decision=call<0?'Vantagem':call>0?'Amarelo · '+readSlot(call-1).kit.name:'';
+ const decision=call<0?'Vantagem':call>0?(call>44?'Vermelho direto':call>22?'Segundo amarelo · Expulsão':'Amarelo')+' · '+readSlot((call-1)%22).kit.name:'';
  $('matchNotice').textContent=(decision?decision+' · ':'')+(phase===0?'Escolha a duração e inicie':phase===1?['Saída de bola','Gol! Saída de bola','Lateral','Escanteio','Tiro de meta','Falta','Pênalti','Impedimento'][kind]+' · '+name+' · '+(api.game_match_delay()/120).toFixed(1)+' s':phase===2?'Partida em andamento':phase===3?'Intervalo · '+blue+' × '+red:'Fim de jogo · '+result+' · '+blue+' × '+red);
  const begin=$('matchBegin');begin.hidden=phase===1||phase===2;begin.textContent=phase===3?'Iniciar segundo tempo':phase===4?'Nova partida':'Iniciar partida';$('matchDuration').disabled=phase!==0&&phase!==4;
  if(phase!==2)$('practiceState').textContent=$('matchPhase').textContent;

@@ -26,6 +26,23 @@ public:
  constexpr Team(){
   for(int i=0;i<count;i++)bodies[i].height=i%per_side==0?1.91:1.71+.016*(i%per_side);
  }
+ bool dismissed[count]{};
+ int keeper_id[2]={0,per_side};
+ bool keeper(int i)const{return i==keeper_id[side(i)];}
+ int remaining(int team)const{
+    int n=0;
+    for(int i=team*per_side;i<(team+1)*per_side;i++)if(!dismissed[i])++n;
+    return n;
+ }
+ void dismiss(int i){
+    dismissed[i]=true;
+    attempts[i]={};players[i].velocity={};
+    if(i==owner)owner=-1;
+    if(i==receiver)receiver=-1;
+    if(keeper(i))keeper_id[side(i)]=nearest(side(i),players[i].position);
+    if(i==active)select(nearest(0,players[i].position));
+    decision=0;
+ }
  int active=striker,owner=-1,receiver=-1,last_passer=-1,last_touch=-1;
  int release_player=-1;unsigned release_ticks=0;
  unsigned pass_ticks=0;
@@ -41,7 +58,7 @@ public:
     if(team<0||team>1)return;
     plan.normalize();plans[team]=plan;decision=0;
  }
- PositionRole position_role(int i)const{return Formation11::role(i%per_side,plans[side(i)].shape);}
+ PositionRole position_role(int i)const{return keeper(i)?PositionRole::Keeper:Formation11::role(i%per_side,plans[side(i)].shape);}
  Vec2 home(int i,const Config& c)const{
     int slot=i%per_side;
     const auto& plan=plans[side(i)];
@@ -60,26 +77,31 @@ public:
  }
  void reset(const Config& c,physics::Ball& b,bool keep=false){
     for(auto& a:attempts)a={};
+    if(!keep){
+        for(auto& absent:dismissed)absent=false;
+        keeper_id[0]=0;keeper_id[1]=per_side;
+    }
     active=striker;owner=receiver=last_passer=last_touch=-1;lock=decision=tackle_buffer=tackle_cooldown=ai_cooldown=0;shield=false;release_player=-1;release_ticks=0;pass_ticks=0;
     for(int i=0;i<count;++i){players[i]={};players[i].position=players[i].previous=home(i,c);
         if(i==striker)players[i].position=players[i].previous={-1.2,0};
         if(i==per_side+striker)players[i].position=players[i].previous={3,0};
         players[i].facing=players[i].previous_facing={direction(i),0};targets[i]=players[i].position;}
+    if(dismissed[active])active=nearest(0,{});
     if(!keep){blue_goals=red_goals=completed=interceptions=saves=switches=tackles=0;for(int i=0;i<2;++i)passes_by_side[i]=shots_by_side[i]=completed_by_side[i]=saves_by_side[i]=0;}
     if(enabled)b.reset({-.52,physics::Ball::radius,0});
  }
  void cancel(){for(auto& a:attempts)a={};shield=false;tackle_buffer=0;}
  void tackle(){if(!tackle_cooldown&&!tackle_buffer)tackle_buffer=12;}
- void select(int id){if(id>=0&&id<per_side&&id!=active){active=id;++switches;}}
+ void select(int id){if(id>=0&&id<per_side&&!dismissed[id]&&id!=active){active=id;++switches;}}
  void switch_player(const physics::Ball& b){
     if(owner>=0&&owner<per_side){select(owner);return;}
     int best=-1;double distance=1e9;
-    for(int i=1;i<per_side;++i)if(i!=active){double d=magnitude(players[i].position-flat(b.position));if(d<distance){distance=d;best=i;}}
+    for(int i=1;i<per_side;++i)if(!dismissed[i]&&!keeper(i)&&i!=active){double d=magnitude(players[i].position-flat(b.position));if(d<distance){distance=d;best=i;}}
     select(best);
  }
  int nearest(int team,Vec2 p,bool keeper=false)const{
-    int best=team*per_side+(keeper?0:1);double distance=1e9;
-    for(int i=best;i<team*per_side+per_side;++i){double d=magnitude(players[i].position-p);if(d<distance){best=i;distance=d;}}
+    int best=keeper_id[team];double distance=1e9;
+    for(int i=team*per_side;i<(team+1)*per_side;++i){if(dismissed[i]||(!keeper&&this->keeper(i)))continue;double d=magnitude(players[i].position-p);if(d<distance){best=i;distance=d;}}
     return best;
  }
  void plan(const physics::Ball& b,const Config& c){
@@ -93,15 +115,16 @@ public:
         const bool receiving=owner<0&&receiver>=0&&side(receiver)==t;
         const double sign=t?-1:1;
         for(int i=first+1;i<first+per_side;++i){
-            if(i==chaser||i==receiver||(t==0&&i==active))continue;
+            if(dismissed[i]||i==chaser||i==receiver||(t==0&&i==active))continue;
             auto r=position_role(i);
             if(r!=PositionRole::Holding&&r!=PositionRole::Midfield&&r!=PositionRole::CentreBack)continue;
             double d=magnitude(players[i].position-prediction);
             if(d<cover_dist){cover_dist=d;cover=i;}
         }
         for(int i=first;i<first+per_side;++i){
+            if(dismissed[i])continue;
             Vec2 h=home(i,c);auto r=position_role(i);
-            if(i==first){
+            if(keeper(i)){
                 targets[i]={-sign*c.half_length*.90,clamp_value(bp.z*.40,-c.half_width*.21,c.half_width*.21)};
                 if(owner<0&&sign*bp.x<-c.half_length*.73&&magnitude(bp-players[i].position)<4)targets[i]=prediction;
             }else if(owner==i){targets[i]={sign*c.half_length*.85,clamp_value(-bp.z*.15,-3,3)};}
@@ -141,7 +164,7 @@ public:
  }
  int pass_target(int from,Vec2 aim)const{
     int first=side(from)*per_side,best=-1;double score=-1e9;
-    for(int i=first;i<first+per_side;++i)if(i!=from){
+    for(int i=first;i<first+per_side;++i)if(i!=from&&!dismissed[i]){
         Vec2 d=players[i].position-players[from].position;double dist=magnitude(d);
         if(dist<1||dist>32)continue;
         double alignment=dot(unit(d),aim);if(alignment<-.2)continue;
@@ -149,8 +172,8 @@ public:
         double space=magnitude(players[enemy].position-players[i].position);
         double lane=3;
         for(int j=(1-side(from))*per_side;j<(1-side(from))*per_side+per_side;++j)
-            lane=clamp_value(control::lane_clearance(players[from].position,players[i].position,players[j].position),0,lane);
-        double rank=alignment*3+clamp_value(space,0,5)*.15+lane*.32-dist*.025-(i%per_side==0?.5:0);
+            if(!dismissed[j])lane=clamp_value(control::lane_clearance(players[from].position,players[i].position,players[j].position),0,lane);
+        double rank=alignment*3+clamp_value(space,0,5)*.15+lane*.32-dist*.025-(keeper(i)?.5:0);
         if(rank>score){score=rank;best=i;}
     }
     return best;
@@ -227,10 +250,10 @@ public:
  }
  bool can_receive(int i,const physics::Ball& b,const Sandbox& s)const{
     auto& p=players[i];Vec2 d=flat(b.position)-p.position;double dist=magnitude(d);
-    double reach=s.config.control_radius*bodies[i].legs+(i%per_side==0?.12:0);
+    double reach=s.config.control_radius*bodies[i].legs+(keeper(i)?.12:0);
     double relative=magnitude(flat(b.velocity)-p.velocity);
     // High keeper contacts sweep a reachable hand toward the incoming ball.
-    if(i%per_side==0&&b.position.y>.48){
+    if(keeper(i)&&b.position.y>.48){
         Vec2 hand=control::limited(d,.85*bodies[i].height/1.8);
         double y=clamp_value(b.position.y,.55,bodies[i].height);
         auto start=b.previous-Sandbox::xyz(p.previous+hand,y);
@@ -238,14 +261,14 @@ public:
         return relative<=22&&physics::absolute(b.velocity.y)<=9&&sweep(start,end,.22)<=1;
     }
     // Intended receiver may cushion a faster pass. Keepers may catch low aerial balls.
-    return dist<=reach&&b.position.y<=(i%per_side==0?bodies[i].height+.16:.48)&&physics::absolute(b.velocity.y)<=(i%per_side==0?9:4)
-      &&relative<=(i==receiver?17:(i%per_side==0?22:s.config.control_speed))
-      &&(dist<.40||i==receiver||i%per_side==0||dot(unit(d),p.facing)>-.6);
+    return dist<=reach&&b.position.y<=(keeper(i)?bodies[i].height+.16:.48)&&physics::absolute(b.velocity.y)<=(keeper(i)?9:4)
+      &&relative<=(i==receiver?17:(keeper(i)?22:s.config.control_speed))
+      &&(dist<.40||i==receiver||keeper(i)||dot(unit(d),p.facing)>-.6);
  }
  void acquire(int i,Sandbox& s,physics::Ball& b){
     if(last_passer>=0&&i!=last_passer){if(side(i)==side(last_passer)){++completed;++completed_by_side[side(i)];}else ++interceptions;}
-    if(i%per_side==0&&magnitude(flat(b.velocity))>4){++saves;++saves_by_side[side(i)];}
-    if(i%per_side==0&&magnitude(flat(b.velocity))>4)mark_keeper_save(players[i],flat(b.position),b.position.y);else mark_ball_motion(players[i],BallMotion::Receive,flat(b.position));owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
+    if(keeper(i)&&magnitude(flat(b.velocity))>4){++saves;++saves_by_side[side(i)];}
+    if(keeper(i)&&magnitude(flat(b.velocity))>4)mark_keeper_save(players[i],flat(b.position),b.position.y);else mark_ball_motion(players[i],BallMotion::Receive,flat(b.position));owner=i;last_touch=i;receiver=last_passer=-1;pass_ticks=0;lock=12;control::cushion(players[i],b);
     if(i<per_side){++s.controls;s.event=Event::Control;if(auto_select)select(i);}
  }
  void tick(Sandbox& s,physics::Ball& b,const Config& c,Input input,double dt){
@@ -256,13 +279,14 @@ public:
     if(!decision){plan(b,c);decision=12;}else --decision;
     Config movement=c;movement.static_roster=false;
     for(int i=0;i<count;++i){
+        if(dismissed[i])continue;
         Config p=movement;Input in=input;
         if(i==owner)p.speed*=s.config.possession_speed;
         if(i==active&&shield&&owner==i){p.speed*=.65;in.sprint=false;}
         if(i!=active){p.response_curve=0;Vec2 d=targets[i]-players[i].position;double m=magnitude(d);Vec2 v=unit(d)*clamp_value(m*1.5,0,1);in={v.x,v.z,m>4&&i!=owner};}
         PlayerController::step(players[i],in,p,dt);++players[i].ticks;
     }
-    for(int iteration=0;iteration<2;++iteration)for(int i=0;i<count;++i)for(int j=i+1;j<count;++j)Duel::separate(players[i],players[j],c,bodies[i],bodies[j]);
+    for(int iteration=0;iteration<2;++iteration)for(int i=0;i<count;++i)for(int j=i+1;j<count;++j)if(!dismissed[i]&&!dismissed[j])Duel::separate(players[i],players[j],c,bodies[i],bodies[j]);
     if(owner>=0&&(magnitude(flat(b.position)-players[owner].position)>1.8||b.position.y>1.5)){owner=-1;lock=8;}
     if(tackle_buffer){
         if(owner>=per_side&&Duel::reach(players[active],b,tackle_range(active,owner,1.10))&&magnitude(players[active].position-players[owner].position)<1.6){
@@ -272,7 +296,7 @@ public:
     contacts(s,b,c);
     if(owner<0&&!lock&&b.position.y>1.1){
         if(s.pending!=Action::None)kick(active,s.pending,s,b,c);
-        for(int i=0;i<count;i++)if(i!=active&&i%per_side&&(!release_ticks||i!=release_player))
+        for(int i=0;i<count;i++)if(!dismissed[i]&&i!=active&&!keeper(i)&&(!release_ticks||i!=release_player))
             kick(i,Action::Pass,s,b,c);
     }
     if(owner==active&&s.pending!=Action::None)kick(active,s.pending,s,b,c);
@@ -284,7 +308,7 @@ public:
     }
     if(owner<0&&!lock){
         int best=-1;double dist=1e9;
-        for(int i=0;i<count;++i)if(can_receive(i,b,s)){double d=magnitude(flat(b.position)-players[i].position);if(d<dist){dist=d;best=i;}}
+        for(int i=0;i<count;++i)if(!dismissed[i]&&can_receive(i,b,s)){double d=magnitude(flat(b.position)-players[i].position);if(d<dist){dist=d;best=i;}}
         if(best>=0)acquire(best,s,b);
     }
     if(owner==active&&s.pending!=Action::None)kick(active,s.pending,s,b,c);
@@ -293,7 +317,7 @@ public:
         int i=owner;Vec2 goal{direction(i)*c.half_length,0};Vec2 d=goal-players[i].position;
         int enemy=nearest(1-side(i),players[i].position,true);
         if(magnitude(d)<8&&dot(unit(d),players[i].facing)>.75){s.last_power=.72;kick(i,Action::ShootRelease,s,b,c);ai_cooldown=72;}
-        else if(i%per_side==0||magnitude(players[enemy].position-players[i].position)<2.5){
+        else if(keeper(i)||magnitude(players[enemy].position-players[i].position)<2.5){
             if(pass_target(i,players[i].facing)>=0){kick(i,Action::Pass,s,b,c);ai_cooldown=72;}
         }
     }
@@ -308,7 +332,7 @@ public:
         if(b.position.y>.20)b.velocity.y=clamp_value(b.velocity.y,-3,0);
     }
     physics::Capsule capsules[count]{};int ids[count]{};int n=0;
-    for(int i=0;i<count;++i)if(i!=owner&&i!=receiver&&!(release_ticks&&i==release_player)){auto p=players[i].position;ids[n]=i;capsules[n++]={{p.x,.30,p.z},{p.x,bodies[i].height-.61,p.z},.29*bodies[i].width};}
+    for(int i=0;i<count;++i)if(!dismissed[i]&&i!=owner&&i!=receiver&&!(release_ticks&&i==release_player)){auto p=players[i].position;ids[n]=i;capsules[n++]={{p.x,.30,p.z},{p.x,bodies[i].height-.61,p.z},.29*bodies[i].width};}
     b.step(dt,c.half_length,c.half_width,capsules,c.collisions?n:0);
     if(b.last_body_hit>=0&&b.last_body_hit<n)last_touch=ids[b.last_body_hit];
     s.possession=owner==active?Possession::Controlled:Possession::Free;

@@ -9,7 +9,7 @@ struct ShadowCasters {
   for(int i=0;i<23;++i)data[i*4+3]=0;
   auto put=[&](int i,float x,float z,float height,float radius){data[i*4]=x;data[i*4+1]=z;data[i*4+2]=height;data[i*4+3]=radius;};
   put(0,x,z,1.65f,.28f);
-  if(team&&team->enabled){int n=1;for(int i=0;i<gameplay::Team::count;++i)if(i!=team->active){auto p=team->position(i,alpha);put(n++,float(p.x),float(p.z),1.65f,.28f);}}
+  if(team&&team->enabled){int n=1;for(int i=0;i<gameplay::Team::count;++i)if(!team->dismissed[i]&&i!=team->active){auto p=team->position(i,alpha);put(n++,float(p.x),float(p.z),1.65f,.28f);}}
   else if(duel&&duel->enabled){auto p=duel->position(alpha);put(1,float(p.x),float(p.z),1.65f,.28f);}
   else for(int i=0;i<9;++i){auto p=static_actor(i,20,12).position;put(i+1,float(p.x),float(p.z),1.65f,.28f);}
   auto p=ball.interpolated(alpha);put(22,float(p.x),float(p.z),float(p.y),.15f);

@@ -38,16 +38,16 @@ unsigned game_field_count(){game_field();return field.count;}
 const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor,&view);futebol::render::end_match_skin();
  if(sim.match().enabled){
     using namespace futebol::render;
-    auto ball=sim.ball().interpolated(sim.alpha());
+
     const auto& ref=sim.match().referee;
     auto position=ref.previous+(ref.position-ref.previous)*sim.alpha();
     player(actors,position.x,position.z,false,false,ref.facing,pose(ref,sim.alpha()),false,true);
     for(int side=0;side<2;side++){
         float sign=side?-1.f:1.f;
-        float line=float(futebol::gameplay::Match::line(sim.team(),side));
-        line=clamp(line,float(sign*ball.x)>0?float(sign*ball.x):0,52.5f);
-        float z=sign*34.65f;
-        player(actors,line*sign,z,false,false,{0,-sign},{},false,true);
+        const auto& assistant=sim.match().assistants[side];
+        auto point=assistant.previous+(assistant.position-assistant.previous)*sim.alpha();
+        float line=point.x*sign,z=point.z;
+        player(actors,point.x,z,false,false,assistant.facing,pose(assistant,sim.alpha()),false,true);
         actors.box({line*sign+.33f,.86f,z},{.02f,.32f,.02f},{.14f,.14f,.14f});
         actors.box({line*sign+.48f,1.06f,z},{.15f,.13f,.03f},{1,.42f,.04f});
     }
