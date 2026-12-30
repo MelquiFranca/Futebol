@@ -16,9 +16,11 @@
 
 A [prévia web](https://github.com/MelquiFranca/Futebol/tree/futebol-11-etapa-8) apresenta árbitro central e dois assistentes, tempo escalado para dois períodos de 45 minutos e acréscimos proporcionais às interrupções. A simulação usa a posição no passe e sinaliza impedimento na aquisição da posse. Avalia velocidade de aproximação e distância em disputas para marcar faltas, pênaltis, vantagem e amarelo. Cobranças automáticas.
 
-Validação: 34/34 testes nativos de partida, incluindo posição de impedimento e área penal nos dois sentidos e conversão do relógio. No Chrome passaram as suítes de equipe e partida. A revisão visual está pendente.
+Segundo amarelo e vermelho direto retiram o atleta do jogo até o fim da partida. Um atleta de linha assume o gol em caso de expulsão do goleiro. Com menos de sete, a partida termina. O impedimento considera toque, disputa próxima, obstrução da visão do goleiro e desvios. A avaliação usa limites de velocidade, distância e posição dos jogadores.
 
-Próxima ação: completar segundo amarelo, expulsão e retirada do atleta, tratar interferência sem domínio e desvios no impedimento, revisar vantagens e posicionamento nas cobranças, testar incidentes completos e avaliar visualmente os oficiais. Concluir antes de avançar para substituições.
+Validação: 46/46 testes de partida. Equipe, contatos, MVP e iluminação passaram durante a revisão. Em cenas controladas no Chrome foram examinados saída, falta, escanteio, pênalti antes e após o chute e deslocamento dos oficiais. O árbitro foi reposicionado nas cobranças e os assistentes ganharam passada e limite de velocidade. Uma expulsão deixou 21 atletas renderizados.
+
+Próxima ação: revisão visual pelo usuário e conferência dos critérios de contato em partidas livres. Após aprovação, integrar a Etapa 8 e iniciar substituições.
 
 ## Retomar em outro chat
 
