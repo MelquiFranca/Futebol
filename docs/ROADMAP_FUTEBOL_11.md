@@ -8,6 +8,10 @@
 
 **Verificação:** no Chrome, a alteração de uma posição chegou à simulação. A aplicação do plano preservou, no instante da troca, posição do jogador, posse, gols e relógio. Depois de recarregar, o plano e o nome editado do atleta foram recuperados. A biblioteca do adversário permaneceu independente.
 
+**Etapa 7 em revisão visual.** No 11 × 11, o giro automático considera o ângulo entre corpo e mira. Segure Z ou X ao passar, lançar ou soltar o chute para curvar à esquerda ou à direita. Também é possível selecionar o efeito no painel. A IA procura finalizar de cabeça a menos de 16 m do gol, afastar na zona defensiva ou passar. O atleta controlado usa os comandos de passe e chute na bola alta. O alcance do desarme considera porte, força, equilíbrio, pernas e velocidade de aproximação.
+
+**Verificação da Etapa 7:** passaram as suítes nativas de contato, equipe, partida, bola, MVP e duelo. O módulo WebAssembly produziu giros opostos nas três ações. Falta revisar visualmente o apoio, o cabeceio e a retomada da passada em jogo. Após aprovação, integrar a branch e iniciar a Etapa 8, arbitragem e tempo.
+
 ## Retomar em outro chat
 
 1. Leia este arquivo e o AGENTS.md da raiz. Execute `git fetch origin` e confira a branch indicada acima.
