@@ -33,7 +33,9 @@ int main(){
  check(near(control::lane_clearance({0,0},{10,0},{5,0}),0)&&near(control::lane_clearance({0,0},{10,0},{5,3}),3),"pass lane clearance");
  s.set_team(true);s.reset();auto& t=s.team();
  t.players[4].position={0,0};t.players[1].position={8,1};t.players[2].position={8,-1};t.players[3].position={-9,0};t.players[0].position={-15,0};
- for(int i=5;i<10;++i)t.players[i].position={18,9};t.players[5].position={4,.5};
+ for(int i=5;i<Team::per_side;++i)t.players[i].position={-18,9};
+ for(int i=Team::per_side;i<Team::count;++i)t.players[i].position={18,9};
+ t.players[Team::per_side].position={4,.5};
  check(t.pass_target(4,{1,0})==2,"pass prefers unobstructed lane");
  auto cfg=s.sandbox().config;cfg.pass_assist=0;s.sandbox().configure(cfg);t.owner=4;t.active=4;t.players[4].facing={1,0};s.ball().reset({.68,.11,0});
  s.sandbox().command(Action::Pass);s.sandbox().sample_aim({0,1,false},{1,0});t.kick(4,Action::Pass,s.sandbox(),s.ball(),s.config());

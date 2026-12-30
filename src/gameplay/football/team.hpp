@@ -91,7 +91,7 @@ public:
     if(enabled)b.reset({-.52,physics::Ball::radius,0});
  }
  void cancel(){for(auto& a:attempts)a={};shield=false;tackle_buffer=0;}
- void tackle(){if(!tackle_cooldown&&!tackle_buffer)tackle_buffer=12;}
+ void tackle(){if(!players[active].recovery_ticks&&!tackle_cooldown&&!tackle_buffer)tackle_buffer=12;}
  void select(int id){if(id>=0&&id<per_side&&!dismissed[id]&&id!=active){active=id;++switches;}}
  void switch_player(const physics::Ball& b){
     if(owner>=0&&owner<per_side){select(owner);return;}
@@ -162,18 +162,22 @@ public:
         }
     }
  }
- int pass_target(int from,Vec2 aim)const{
+ int pass_target(int from,Vec2 aim,double power=-1)const{
     int first=side(from)*per_side,best=-1;double score=-1e9;
     for(int i=first;i<first+per_side;++i)if(i!=from&&!dismissed[i]){
         Vec2 d=players[i].position-players[from].position;double dist=magnitude(d);
-        if(dist<1||dist>32)continue;
-        double alignment=dot(unit(d),aim);if(alignment<-.2)continue;
+        if(dist<1||dist>(power<0?32:40))continue;
+        double alignment=dot(unit(d),aim);
+        if(alignment<(power<0?-.2:.70710678))continue;
         int enemy=nearest(1-side(from),players[i].position,true);
         double space=magnitude(players[enemy].position-players[i].position);
         double lane=3;
         for(int j=(1-side(from))*per_side;j<(1-side(from))*per_side+per_side;++j)
             if(!dismissed[j])lane=clamp_value(control::lane_clearance(players[from].position,players[i].position,players[j].position),0,lane);
         double rank=alignment*3+clamp_value(space,0,5)*.15+lane*.32-dist*.025-(keeper(i)?.5:0);
+        // Target distance grows with charge. Keep a preference for clear lanes.
+        if(power>=1)rank=dist;
+        else if(power>=0)rank-=.32*physics::absolute(dist-(2+38*power));
         if(rank>score){score=rank;best=i;}
     }
     return best;
@@ -183,7 +187,7 @@ public:
     auto& player=players[from];
     auto& attempt=attempts[from];
     Vec2 aim=user?s.action_aim(player.facing):player.facing;
-    double power=s.last_power;
+    double power=!user&&action==Action::Pass?-1:s.last_power;
     if(owner<0&&!user){
         Vec2 goal{direction(from)*c.half_length,0};
         double progress=direction(from)*player.position.x;
@@ -208,7 +212,8 @@ public:
     Action action=strike.action;
     Vec2 aim=strike.aim;double speed=12,vertical=.08;receiver=-1;last_passer=-1;pass_ticks=0;
     if(action==Action::Pass||action==Action::Lob){
-        int dest=pass_target(from,aim);
+        bool charged=action==Action::Pass&&!strike.aerial&&strike.power>=0;
+        int dest=pass_target(from,aim,charged?strike.power:-1);
         if(strike.aerial&&action==Action::Lob)dest=-1;
         if(dest>=0&&s.config.pass_assist>0){
             Vec2 lead=control::lead(flat(b.position),players[dest],c)-flat(b.position);
@@ -218,6 +223,10 @@ public:
             // Manual mode leaves direction untouched; no special receiver privileges.
             speed=control::pass_speed(magnitude(players[dest].position-flat(b.position)));last_passer=from;pass_ticks=360;
         }else{last_passer=from;pass_ticks=360;}
+        if(charged){
+            double requested=8+16*strike.power;
+            speed=receiver>=0?clamp_value(speed*.65+requested*.35,8,24):requested;
+        }
         if(action==Action::Lob){speed*=.85;vertical=7;}
         ++passes_by_side[side(from)];++s.passes;s.event=action==Action::Lob?Event::Lob:Event::Pass;
     }else{

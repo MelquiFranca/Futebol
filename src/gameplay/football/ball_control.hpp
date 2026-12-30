@@ -39,6 +39,7 @@ inline bool dribble(State& p,physics::Ball& b,const Config& field,double offset,
         dot(stopTarget-nextPlayer,p.facing)>.40;
     const bool needsControl=magnitude(projected)>controlLimit||
         (!stopping&&distance>.78&&dot(delta,direction)<-.35);
+    if(p.recovery_ticks)intent={};
     auto& touch=p.turn_touch;
     if(stopping){
         touch.remaining=0;

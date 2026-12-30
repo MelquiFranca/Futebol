@@ -20,6 +20,7 @@ struct TurningTouch {
 };
 struct State {
     Vec2 position{},previous{},velocity{},facing{1,0},previous_facing{1,0};
+    unsigned recovery_ticks{};
     unsigned ticks{},contacts{},kick_ticks{}; BallMotion ball_motion=BallMotion::None; bool ball_left=false; unsigned ball_motion_ticks=0;double jump=0;
     double stride{},previous_stride{};
     double contact_x{},contact_y{},contact_z{};
@@ -29,7 +30,19 @@ struct State {
     TurningTouch turn_touch{};
 };
 inline bool tackling_motion(const State& s){return s.ball_motion_ticks&&(s.ball_motion==BallMotion::StandingTackle||s.ball_motion==BallMotion::SlidingTackle);}
-inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){s.ball_motion=motion;s.ball_motion_ticks=72;s.kick_contact=false;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
+inline void mark_ball_motion(State& s,BallMotion motion,Vec2 ball){
+ if(s.recovery_ticks)return;
+ // At 120 Hz the slide starts at the contact key (0.55 of 1.60 s).
+ switch(motion){
+ case BallMotion::SlidingTackle:s.recovery_ticks=126;break;
+ case BallMotion::Fall:s.recovery_ticks=240;break;
+ case BallMotion::Stumble:s.recovery_ticks=144;break;
+ case BallMotion::Stagger:case BallMotion::Absorb:s.recovery_ticks=96;break;
+ case BallMotion::Shoulder:s.recovery_ticks=120;break;
+ default:break;
+ }
+ if(s.recovery_ticks){s.turn_touch={};s.dribble_intent={};}
+ s.ball_motion=motion;s.ball_motion_ticks=72;s.kick_contact=false;auto d=ball-s.position;s.ball_left=(-s.facing.z*d.x+s.facing.x*d.z)>0;}
 inline void mark_kick_contact(State& s,double x,double y,double z){
  s.contact_x=x;s.contact_y=y;s.contact_z=z;s.kick_contact=true;
  s.ball_motion_ticks=72;
@@ -40,7 +53,7 @@ inline void mark_keeper_save(State& s,Vec2 ball,double height){
 }
 // Visual-only contact classification. Never interrupt an existing ball action.
 inline void mark_body_contact(State& s,Vec2 other,double closing,bool losing){
- if(s.ball_motion_ticks||closing<.6)return;
+ if(s.recovery_ticks||s.ball_motion_ticks||closing<.6)return;
  auto motion=closing>=6?BallMotion::Fall:closing>=4?BallMotion::Stumble:closing>=2.5?BallMotion::Stagger:losing?BallMotion::Absorb:BallMotion::Shoulder;
  mark_ball_motion(s,motion,other);
 }
@@ -129,6 +142,15 @@ public:
     static void step(State& s,Input in,const Config& c,double dt){
         s.previous=s.position;s.previous_facing=s.facing;s.previous_stride=s.stride;if(s.kick_ticks)--s.kick_ticks;if(s.ball_motion_ticks)--s.ball_motion_ticks;if(s.dribble_cooldown)--s.dribble_cooldown;
         if(s.turn_touch.remaining)--s.turn_touch.remaining;
+        if(s.recovery_ticks){
+            --s.recovery_ticks;
+            // Keep collision impulses, but remove steering until the feet recover.
+            double drag=s.ball_motion==BallMotion::SlidingTackle?9:14;
+            double speed=magnitude(s.velocity);
+            s.velocity=speed>drag*dt?s.velocity*(1-drag*dt/speed):Vec2{};
+            move(s,c,dt);
+            return;
+        }
         Vec2 wish=input_direction(in,c.response_curve);
         double m=magnitude(wish),v=magnitude(s.velocity),limit=c.speed*(in.sprint?c.sprint_multiplier:1);
         const bool pass=s.ball_motion==BallMotion::Pass||s.ball_motion==BallMotion::Lob;

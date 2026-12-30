@@ -7,6 +7,29 @@ using namespace futebol::gameplay;
 int main(){
  int n=0,f=0;auto check=[&](bool ok,const char* name){++n;if(!ok)++f;std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';};
  Simulation s;auto fresh=[&](){s.set_team(true);s.reset();};auto tick=[&](int n,Input in=Input{}){for(int i=0;i<n;++i)s.advance(Simulation::step,in);};
+ fresh();
+ auto& squad=s.team();
+ for(int i=0;i<Team::per_side;i++)squad.players[i].position={-10,0};
+ squad.players[9].position={0,0};
+ squad.players[1].position={6,0};squad.players[2].position={22,0};
+ squad.players[3].position={37,0};squad.players[4].position={41,0};
+ squad.players[5].position={1,39};
+ check(squad.pass_target(9,{1,0},0)==1&&squad.pass_target(9,{1,0},.52)==2&&
+       squad.pass_target(9,{1,0},1)==3,"charge selects near, medium and far inside vision");
+ for(bool slide:{false,true}){
+    State runner{};runner.velocity={6,0};runner.facing={1,0};
+    if(slide)mark_tackle(runner,{1,0});else mark_body_contact(runner,{1,0},7,true);
+    unsigned duration=runner.recovery_ticks;
+    Config field;field.static_roster=false;
+    for(unsigned i=0;i<duration;i++)PlayerController::step(runner,{0,1,true},field,Simulation::step);
+    check(duration==(slide?126:240)&&runner.facing.x==1&&runner.position.z==0,slide?"slide holds course":"fall holds course");
+    PlayerController::step(runner,{0,1,true},field,Simulation::step);
+    check(runner.velocity.z>0,"recovery returns control");
+ }
+ fresh();tick(1);s.football_action(Action::PassBegin);tick(54);
+ check(s.sandbox().power==.5&&s.sandbox().passes==0,"hold pass");
+ s.football_action(Action::PassRelease);tick(11);
+ check(s.sandbox().passes==1&&s.sandbox().last_power==.5,"release once at half power");
  bool validFormation=true;
  for(int i=0;i<Formation11::per_side;++i){
     auto home=Formation11::home(i,false,s.config()),away=Formation11::home(i,true,s.config());

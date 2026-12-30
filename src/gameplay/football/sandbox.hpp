@@ -2,7 +2,7 @@
 #include "gameplay/football/ball_control.hpp"
 namespace futebol::gameplay {
 enum class Possession : unsigned { Free, Controlled, Goal, Out };
-enum class Action : unsigned { None, Pass, ShootBegin, ShootRelease, Lob, Cancel };
+enum class Action : unsigned { None, Pass, ShootBegin, ShootRelease, Lob, Cancel, PassBegin, PassRelease };
 enum class Event : unsigned { None, Control, Pass, Shot, Lob, Lost, Goal, Out, Miss };
 struct SandboxConfig {
     double control_radius=.95, control_speed=5.5, dribble_offset=.68, dribble_gain=10, sprint_offset=.28;
@@ -41,7 +41,7 @@ struct Strike {
   return {q.x,y,q.z};
  }
  bool begin(State& p,const physics::Ball& b,const Physique& body,Action a,Vec2 dir,double force,bool high){
-  if(busy()||a==Action::None)return false;
+  if(p.recovery_ticks||busy()||a==Action::None)return false;
   Vec2 delta={b.position.x-p.position.x,b.position.z-p.position.z};
   unsigned wait=a==Action::Pass?10:14;
   if(high){
@@ -74,6 +74,7 @@ public:
     Event event=Event::None;
     unsigned goals=0,outs=0,passes=0,shots=0,controls=0,losses=0;
     unsigned lock=0,buffer=0,charge_ticks=0;
+    bool passing=false;
     bool charging=false,aim_ready=false;
     Vec2 pending_aim{};
     unsigned command_ticks=0,last_latency=0;
@@ -88,7 +89,7 @@ public:
     bool controlled()const{return possession==Possession::Controlled;}
     bool terminal()const{return possession==Possession::Goal||possession==Possession::Out;}
     void clear_pending(){pending=Action::None;buffer=0;aim_ready=false;pending_aim={};command_ticks=0;}
-    void cancel(){strike={};charging=false;charge_ticks=0;power=0;clear_pending();}
+    void cancel(){strike={};passing=false;charging=false;charge_ticks=0;power=0;clear_pending();}
     void reset(physics::Ball& ball,bool keep_score=false){
         possession=Possession::Free;event=Event::None;lock=0;cancel();last_power=0;last_latency=0;
         if(!keep_score)goals=outs=passes=shots=controls=losses=0;
@@ -97,7 +98,16 @@ public:
     void command(Action action){
         if(action==Action::Cancel){cancel();return;}
         if(!enabled||terminal())return;
-        if(action==Action::ShootBegin){if(!charging){charging=true;charge_ticks=0;power=0;}return;}
+        if(action==Action::PassBegin||action==Action::ShootBegin){
+            if(!charging){charging=true;passing=action==Action::PassBegin;charge_ticks=0;power=0;}
+            return;
+        }
+        if(action==Action::PassRelease){
+            if(!charging||!passing)return;
+            last_power=power;charging=passing=false;charge_ticks=0;power=0;
+            action=Action::Pass;
+        }else if(action==Action::Pass)last_power=-1;
+        if(action==Action::ShootRelease&&passing)return;
         if(action==Action::ShootRelease){if(!charging)return;last_power=clamp_value(power,.12,1);charging=false;charge_ticks=0;power=0;}
         if(action==Action::Pass||action==Action::Lob||action==Action::ShootRelease){clear_pending();pending=action;buffer=24;}
     }
@@ -117,20 +127,22 @@ public:
             &&magnitude(flat(b.velocity)-p.velocity)<=config.control_speed
             &&(magnitude(d)<.42||dot(unit(d),p.facing)>-.45);
     }
-    Vec2 pass_direction(const State& p,const Config& field,Vec2 aim)const{
-        Vec2 dir=aim,best{};double score=0;if(!field.static_roster)return dir;
+    Vec2 pass_direction(const State& p,const Config& field,Vec2 aim,double force=-1)const{
+        Vec2 dir=aim,best{};double score=-1e9;if(!field.static_roster)return dir;
         for(int i=0;i<4;++i){
             Vec2 d=static_actor(i,field.half_length,field.half_width).position-p.position;
-            double m=magnitude(d);if(m<2||m>25)continue;
+            double m=magnitude(d);if(m<2||m>(force<0?25:40))continue;
             Vec2 n=d*(1/m);double alignment=dot(n,dir);
             if(alignment<.72)continue;
-            double s=alignment-.012*m;if(s>score){score=s;best=n;}
+            double s=alignment-.012*m;
+            if(force>=0)s=force>=1?m:alignment-.15*physics::absolute(m-(2+38*force));
+            if(s>score){score=s;best=n;}
         }
-        return score>0?control::blend(dir,best,config.pass_assist):dir;
+        return score>-1e9?control::blend(dir,best,config.pass_assist):dir;
     }
     void kick(const State& p,physics::Ball& b,const Config& field,Action a){
         Vec2 dir=action_aim(p.facing);double speed=0,vertical=0;
-        if(a==Action::Pass){dir=pass_direction(p,field,dir);speed=12;vertical=.1;++passes;event=Event::Pass;}
+        if(a==Action::Pass){dir=pass_direction(p,field,dir,last_power);speed=last_power<0?12:8+16*last_power;vertical=.1;++passes;event=Event::Pass;}
         else if(a==Action::Lob){dir=pass_direction(p,field,dir);speed=config.lob_speed*.8;vertical=config.lob_speed*.6;++passes;event=Event::Lob;}
         else{speed=(10+(config.shot_max-10)*last_power)*.94;vertical=(10+(config.shot_max-10)*last_power)*.342;++shots;event=Event::Shot;}
         // A kick changes velocity at the actual ball position; never teleports it.
