@@ -131,6 +131,12 @@ async function teamTests(){
 $('teamtests').onclick=()=>teamTests().catch(e=>{$('teamResults').textContent=String(e);$('teamResults').dataset.passed='false'});
 
 
+function displayTime(seconds,half){
+ const end=half*2700;
+ const extra=seconds>end;
+ const value=extra?seconds-end:seconds;
+ return (extra?half*45+'+':'')+String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+}
 function matchActive(){return !!api?.game_match_enabled()}
 function matchConfig(){api?.game_match_config(+$('matchDuration').value)}
 function matchMode(){if(!api)return;clear();api.game_match_mode(1);config();motionConfig();ballConfig();footballConfig();teamConfig();matchConfig();syncPause();modeDisplay()}
@@ -139,12 +145,14 @@ function matchBegin(){if(matchActive()&&!paused&&!hidden&&!menuOpen){clear();mat
 $('matchBegin').onclick=matchBegin;
 function matchTelemetry(){
  if(!matchActive())return;
- const phase=api.game_match_phase(),half=api.game_match_half(),seconds=api.game_match_remaining();
- $('matchHalf').textContent=half+'º tempo';$('matchClock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ const phase=api.game_match_phase(),half=api.game_match_half(),seconds=api.game_official_time();
+ $('matchHalf').textContent=half+'º tempo';$('matchClock').textContent=displayTime(seconds,half);
  $('matchPhase').textContent=['Preparação','Reposição','Em jogo','Intervalo','Fim'][phase];$('matchPhase').dataset.phase=String(phase);
  const kind=api.game_match_restart_kind(),side=api.game_match_restart_side(),name=side===0?'Azul':'Vermelho',blue=api.game_team_blue_goals(),red=api.game_team_red_goals();
  const result=blue===red?'Empate':blue>red?'Vitória azul':'Vitória vermelha';
- $('matchNotice').textContent=phase===0?'Escolha a duração e inicie':phase===1?['Saída de bola','Gol! Saída de bola','Lateral','Escanteio','Tiro de meta'][kind]+' · '+name+' · '+(api.game_match_delay()/120).toFixed(1)+' s':phase===2?'Partida em andamento':phase===3?'Intervalo · '+blue+' × '+red:'Fim de jogo · '+result+' · '+blue+' × '+red;
+ const call=api.game_referee_notice();
+ const decision=call<0?'Vantagem':call>0?'Amarelo · '+readSlot(call-1).kit.name:'';
+ $('matchNotice').textContent=(decision?decision+' · ':'')+(phase===0?'Escolha a duração e inicie':phase===1?['Saída de bola','Gol! Saída de bola','Lateral','Escanteio','Tiro de meta','Falta','Pênalti','Impedimento'][kind]+' · '+name+' · '+(api.game_match_delay()/120).toFixed(1)+' s':phase===2?'Partida em andamento':phase===3?'Intervalo · '+blue+' × '+red:'Fim de jogo · '+result+' · '+blue+' × '+red);
  const begin=$('matchBegin');begin.hidden=phase===1||phase===2;begin.textContent=phase===3?'Iniciar segundo tempo':phase===4?'Nova partida':'Iniciar partida';$('matchDuration').disabled=phase!==0&&phase!==4;
  if(phase!==2)$('practiceState').textContent=$('matchPhase').textContent;
  const a=api.game_match_possession(0),b=api.game_match_possession(1),pct=a+b?Math.round(100*a/(a+b)):0;
@@ -200,7 +208,7 @@ function sportHUD(){
  if(el.hidden)return;
  $('sportBlue').textContent=teamActive()?api.game_team_blue_goals():api.game_duel_blue_goals();
  $('sportRed').textContent=teamActive()?api.game_team_red_goals():api.game_duel_red_goals();
- if(matchActive()){const sec=api.game_match_remaining();$('sportClock').textContent=api.game_match_half()+'T '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}else $('sportClock').textContent=teamActive()?'11 × 11':'1 × 1';
+ if(matchActive()){const sec=api.game_official_time();$('sportClock').textContent=api.game_match_half()+'T '+displayTime(sec,api.game_match_half())}else $('sportClock').textContent=teamActive()?'11 × 11':'1 × 1';
 }
 
 

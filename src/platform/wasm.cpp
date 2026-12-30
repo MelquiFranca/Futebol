@@ -114,6 +114,12 @@ void game_match_begin(){sim.match_begin();}
 void game_match_config(int seconds){sim.match().configure(seconds<0?30:static_cast<unsigned>(seconds));}
 unsigned game_match_phase(){return static_cast<unsigned>(sim.match().phase);}
 unsigned game_match_half(){return sim.match().half;}
+unsigned game_official_time(){return sim.match().official_seconds();}
+int game_referee_notice(){
+    auto& match=sim.match();
+    if(match.notice)return match.booked+1;
+    return match.advantage?-1:0;
+}
 unsigned game_match_seconds(){return sim.match().elapsed_seconds();}
 unsigned game_match_remaining(){return sim.match().remaining_seconds();}
 unsigned game_match_duration(){return sim.match().half_seconds;}
@@ -127,5 +133,5 @@ unsigned game_match_shots(int side){return side>=0&&side<2?sim.team().shots_by_s
 unsigned game_match_saves(int side){return side>=0&&side<2?sim.team().saves_by_side[side]:0;}
 unsigned game_sound_kicks(){return sim.ball().launch_serial;}
 unsigned game_sound_impacts(){return sim.ball().impact_serial;}
-unsigned game_match_restarts(int kind){return kind>=0&&kind<5?sim.match().restarters[kind]:0;}
+unsigned game_match_restarts(int kind){return kind>=0&&kind<8?sim.match().restarters[kind]:0;}
 }

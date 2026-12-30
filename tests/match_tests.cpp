@@ -32,6 +32,24 @@ int main(){
  tick(120);check(s.match().playing()&&s.ball().velocity.z<0,"automatic kick-in");
  tick(4);check(s.match().playing()&&s.ball().velocity.z<0,"kick-in clears taker after release");
  start();s.team().owner=4;s.team().players[4].position={-1,0};s.ball().reset({-.32,.11,0});tick(1);check(s.match().possession_ticks[0]>0,"possession statistic");
+ for(int side=0;side<2;side++){
+    start();
+    double sign=side?-1:1;
+    auto& team=s.team();
+    int receiver=side*11+8;
+    team.players[receiver].position={sign*44,0};
+    s.match().snapshot(team,side*11+9,0);
+    check(s.match().flagged[receiver],"runner beyond penultimate defender");
+    s.match().snapshot(team,side*11+9,sign*46);
+    check(!s.match().flagged[receiver],"behind ball at pass");
+    auto call=Match::foul(side,{sign*46,2},c);
+    check(call.kind==RestartKind::Penalty&&call.spot.x==sign*41.5,"penalty spot");
+    check(Match::foul(side,{sign*28,2},c).kind==RestartKind::FreeKick,"outside area");
+ }
+ start();s.match().played=1800;
+ check(s.match().official_seconds()==1350,"scaled first half");
+ s.match().stopped=120;s.match().played=3600;
+ check(s.match().official_seconds()==2790,"added time");
  s.set_team(true);check(!s.match().enabled&&s.team().enabled,"team practice preserved");
  s.set_match(true);s.set_sandbox(false);check(!s.match().enabled&&!s.team().enabled,"isolated lab");
  std::cout<<n-f<<'/'<<n<<" passed\n";return f?1:0;

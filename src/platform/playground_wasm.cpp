@@ -35,7 +35,24 @@ const float* game_environment(){if(!environment_ready){futebol::render::varzea::
 unsigned game_environment_count(){game_environment();return environment.count;}
 const float* game_field(){auto kind=game_simulation().surface_kind();if(!ready||kind!=fieldKind){fieldKind=kind;futebol::render::build_field(field,{},kind);futebol::render::finish_field(field);ready=true;}return &field.data[0].x;}
 unsigned game_field_count(){game_field();return field.count;}
-const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor,&view);futebol::render::end_match_skin();return &actors.data[0].x;}
+const float* game_actors(float x,float z,int trail,int debug){auto& sim=game_simulation();futebol::render::begin_match_skin();futebol::render::build_dynamic(actors,x,z,{},&sim.ball(),sim.alpha(),trail!=0,sim.facing(),sim.state().velocity,debug!=0,sim.sandbox().enabled&&sim.sandbox().controlled(),&sim.duel(),&sim.team(),&sim.state(),futebol::render::match_actor,&view);futebol::render::end_match_skin();
+ if(sim.match().enabled){
+    using namespace futebol::render;
+    auto ball=sim.ball().interpolated(sim.alpha());
+    const auto& ref=sim.match().referee;
+    auto position=ref.previous+(ref.position-ref.previous)*sim.alpha();
+    player(actors,position.x,position.z,false,false,ref.facing,pose(ref,sim.alpha()),false,true);
+    for(int side=0;side<2;side++){
+        float sign=side?-1.f:1.f;
+        float line=float(futebol::gameplay::Match::line(sim.team(),side));
+        line=clamp(line,float(sign*ball.x)>0?float(sign*ball.x):0,52.5f);
+        float z=sign*34.65f;
+        player(actors,line*sign,z,false,false,{0,-sign},{},false,true);
+        actors.box({line*sign+.33f,.86f,z},{.02f,.32f,.02f},{.14f,.14f,.14f});
+        actors.box({line*sign+.48f,1.06f,z},{.15f,.13f,.03f},{1,.42f,.04f});
+    }
+ }
+ return &actors.data[0].x;}
 unsigned game_actors_count(){return actors.count;}
 unsigned game_match_skin_count(){return futebol::render::matchSkinCount;}
 const unsigned* game_match_skin_batch(unsigned i){static unsigned range[4];if(i>=futebol::render::matchSkinCount)return range;auto& b=futebol::render::matchSkinBatches[i];range[0]=b.first;range[1]=b.count;range[2]=b.key;range[3]=reinterpret_cast<unsigned>(b.vertices);return range;}

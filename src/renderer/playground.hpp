@@ -209,8 +209,9 @@ inline void finish_field(Mesh& m,Field f={}){
         for(int n=0;n<=5;++n){float h=height*n/5;m.box({back,h,0},{.012f,.012f,goal},net);m.box({(x+back)*.5f,h,-goal},{depth*.5f,.012f,.012f},net);m.box({(x+back)*.5f,h,goal},{depth*.5f,.012f,.012f},net);}
     }
 }
-inline void player(Mesh& m,float x,float z,bool blue,bool active,Vec2 facing={1,0},Pose a={},bool keeper=false){
+template<unsigned N> inline void player(MeshBuffer<N>& m,float x,float z,bool blue,bool active,Vec2 facing={1,0},Pose a={},bool keeper=false,bool official=false){
     RGB shirt=keeper?(blue?RGB{.95f,.67f,.15f}:RGB{.65f,.28f,.85f}):blue?RGB{.18f,.55f,.95f}:RGB{.91f,.23f,.20f};
+    if(official)shirt={.84f,1,.16f};
     RGB dark{.08f,.12f,.18f}, skin{.77f,.55f,.38f}, socks{.88f,.90f,.88f};
     m.ring(x,z,.48f,.48f,.025f,{.24f,.18f,.12f});
     m.ring(x+.09f,z+.06f,.32f,.32f,.027f,{.19f,.14f,.10f});
